@@ -1,0 +1,73 @@
+import type { DayStatus, IncomeItem, OtEntry, Profile } from '../domain/types'
+
+// แปลงระหว่างแถวในฐานข้อมูล (snake_case, ตาม supabase/schema.sql) กับชนิดข้อมูลในแอป
+
+export type ProfileRow = { user_id: string; salary: number | string; cutoff_day: number | null; payday: number | null }
+export type IncomeItemRow = {
+  id: string
+  user_id: string
+  name: string
+  amount: number | string
+  per_day: boolean
+  sort_order: number
+}
+export type OtEntryRow = {
+  user_id: string
+  work_date: string
+  status: DayStatus
+  hours_15: number | string
+  hours_1: number | string
+  hours_3: number | string
+  note: string | null
+}
+
+// คอลัมน์ numeric อาจส่งกลับมาเป็นสตริง จึงแปลงเป็นตัวเลขเสมอ
+const num = (v: number | string) => Number(v)
+
+export const profileFromRow = (r: ProfileRow): Profile => ({
+  salary: num(r.salary),
+  cutoffDay: r.cutoff_day,
+  payday: r.payday,
+})
+export const profileToRow = (userId: string, p: Profile) => ({
+  user_id: userId,
+  salary: p.salary,
+  cutoff_day: p.cutoffDay,
+  payday: p.payday,
+  updated_at: new Date().toISOString(),
+})
+
+export const itemFromRow = (r: IncomeItemRow): IncomeItem => ({
+  id: r.id,
+  name: r.name,
+  amount: num(r.amount),
+  perDay: r.per_day,
+  sortOrder: r.sort_order,
+})
+export const itemToRow = (userId: string, it: IncomeItem): IncomeItemRow => ({
+  id: it.id,
+  user_id: userId,
+  name: it.name,
+  amount: it.amount,
+  per_day: it.perDay,
+  sort_order: it.sortOrder,
+})
+
+export const entryFromRow = (r: OtEntryRow): OtEntry => ({
+  workDate: r.work_date,
+  status: r.status,
+  hours15: num(r.hours_15),
+  hours1: num(r.hours_1),
+  hours3: num(r.hours_3),
+  note: r.note ?? '',
+})
+export const entryToRow = (userId: string, e: OtEntry) => ({
+  user_id: userId,
+  work_date: e.workDate,
+  status: e.status,
+  hours_15: e.hours15,
+  hours_1: e.hours1,
+  hours_3: e.hours3,
+  note: e.note === '' ? null : e.note,
+  updated_at: new Date().toISOString(),
+})
