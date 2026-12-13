@@ -1,21 +1,127 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
-import PlaceholderPage from './PlaceholderPage'
+import { Card } from '../components/ui'
+import { useRepo } from '../data/useRepo'
+import { formatAmountInput } from '../domain/number'
+import type { IncomeItem, Profile } from '../domain/types'
 
+const dayText = (day: number | null, prefix: string) => (day ? `${prefix}วันที่ ${day}` : `${prefix}สิ้นเดือน`)
+
+/** ฟีเจอร์ 6: ตั้งค่า */
 export default function SettingsPage() {
+  const repo = useRepo()
   const { user, signOut } = useAuth()
+  const [data, setData] = useState<{ profile: Profile; items: IncomeItem[] } | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    Promise.all([repo.getProfile(), repo.listIncomeItems()]).then(([profile, items]) => {
+      if (alive && profile) setData({ profile, items })
+    })
+    return () => {
+      alive = false
+    }
+  }, [repo])
+
+  const handleSignOut = async () => {
+    const msg = user?.isGuest
+      ? 'ออกจากโหมดทดลองใช่ไหม ข้อมูลทดลองยังเก็บอยู่ในเครื่องนี้'
+      : 'ออกจากระบบใช่ไหม'
+    if (window.confirm(msg)) await signOut()
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <PlaceholderPage title="ตั้งค่า" feature="ฟีเจอร์ 6" />
-      <p className="px-1 text-sm text-ink-muted">
-        {user?.isGuest ? 'โหมดทดลอง (ข้อมูลเก็บในเครื่องนี้)' : user?.email}
-      </p>
+      <h1 className="px-1 text-[26px] leading-snug font-bold">ตั้งค่า</h1>
+
+      <Section title="รายได้">
+        {data ? (
+          <>
+            <Row label="เงินเดือน" value={`${formatAmountInput(data.profile.salary)} บาท`} />
+            {data.items.map((it) => (
+              <Row key={it.id} label={it.name} value={`${formatAmountInput(it.amount)} บาท/${it.perDay ? 'วัน' : 'เดือน'}`} />
+            ))}
+          </>
+        ) : (
+          <p className="py-4 text-ink-muted">กำลังโหลด…</p>
+        )}
+        <EditLink to="/settings/income">แก้ไขรายได้และรอบเงินเดือน</EditLink>
+      </Section>
+
+      <Section title="รอบเงินเดือนและโอที">
+        {data && (
+          <>
+            <Row label="รอบตัดเงินเดือน" value={dayText(data.profile.cutoffDay, 'ตัด')} />
+            <Row label="วันจ่ายเงินเดือน" value={dayText(data.profile.payday, 'จ่าย')} />
+          </>
+        )}
+        <div className="flex min-h-14 items-center gap-2">
+          <span className="flex flex-1 flex-col">
+            <span>เรท OT</span>
+            <span className="text-[13px] text-ink-muted">ตามกฎหมายแรงงาน</span>
+          </span>
+          <span className="flex gap-1.5 text-[13px] font-semibold">
+            <span className="rounded-lg bg-[#DCE7EF] px-2 py-0.5">1.5</span>
+            <span className="rounded-lg bg-sage-50 px-2 py-0.5">1</span>
+            <span className="rounded-lg bg-[#F4E2D4] px-2 py-0.5">3</span>
+          </span>
+        </div>
+      </Section>
+
+      <Section title="บัญชี">
+        <Row
+          label={user?.isGuest ? 'โหมดทดลอง' : 'บัญชี Google'}
+          value={user?.isGuest ? 'ข้อมูลเก็บในเครื่องนี้' : (user?.email ?? '')}
+        />
+      </Section>
+
       <button
         type="button"
-        onClick={() => signOut()}
-        className="h-13 rounded-2xl border border-[#E2CFC4] bg-card font-semibold text-danger"
+        onClick={handleSignOut}
+        className="flex h-13 items-center justify-center gap-2 rounded-2xl border border-[#E2CFC4] bg-card font-semibold text-danger"
       >
-        ออกจากระบบ
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+          <path d="M10 16l-4-4 4-4" />
+          <path d="M6 12h10" />
+        </svg>
+        {user?.isGuest ? 'ออกจากโหมดทดลอง' : 'ออกจากระบบ'}
       </button>
     </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="px-1 text-sm font-semibold text-ink-soft">{title}</h2>
+      <Card className="rounded-[20px] px-4 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-[#EFEDE7]">
+        {children}
+      </Card>
+    </section>
+  )
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-h-[50px] items-center justify-between gap-3">
+      <span className="min-w-0 truncate">{label}</span>
+      <span className="shrink-0 font-semibold">{value}</span>
+    </div>
+  )
+}
+
+function EditLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className="flex min-h-14 items-center gap-2 font-semibold text-sage-700">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M16 4.5a2 2 0 0 1 3 3L8 18.5l-4 1 1-4z" />
+      </svg>
+      <span className="flex-1">{children}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A8F91" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </Link>
   )
 }

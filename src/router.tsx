@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import AppLayout from './layouts/AppLayout'
 import RequireAuth from './layouts/RequireAuth'
 import RequireProfile from './layouts/RequireProfile'
+import EditIncomePage from './pages/EditIncomePage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import RecordRoute from './pages/RecordPage'
 import SettingsPage from './pages/SettingsPage'
@@ -16,6 +17,8 @@ export const router = createBrowserRouter([
       {
         Component: RequireProfile,
         children: [
+          // ฟีเจอร์ 6: หน้าแก้ไขรายได้ (เต็มจอ ไม่มีเมนูล่าง)
+          { path: 'settings/income', Component: EditIncomePage },
           {
             Component: AppLayout,
             children: [
@@ -25,6 +28,7 @@ export const router = createBrowserRouter([
               { path: 'record/:date', Component: RecordRoute },
               { path: 'calendar', element: <PlaceholderPage title="ปฏิทิน" feature="ฟีเจอร์ 4" /> },
               { path: 'summary', element: <PlaceholderPage title="สรุปรอบเงินเดือน" feature="ฟีเจอร์ 5" /> },
+              // ฟีเจอร์ 6: ตั้งค่า
               { path: 'settings', Component: SettingsPage },
             ],
           },
