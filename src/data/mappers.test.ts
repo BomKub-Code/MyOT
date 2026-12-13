@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profileToRow } from './mappers'
+
+describe('mappers', () => {
+  it('profile: แถว ↔ แอป (numeric ที่มาเป็นสตริงถูกแปลงเป็นตัวเลข)', () => {
+    expect(profileFromRow({ user_id: 'u', salary: '18000.00', cutoff_day: 20, payday: null })).toEqual({
+      salary: 18000, cutoffDay: 20, payday: null,
+    })
+    expect(profileToRow('u', { salary: 18000, cutoffDay: null, payday: 25 })).toMatchObject({
+      user_id: 'u', salary: 18000, cutoff_day: null, payday: 25,
+    })
+  })
+
+  it('income item: ไปแล้วกลับได้ค่าเดิม', () => {
+    const item = { id: 'i1', name: 'ค่าอาหาร', amount: 20, perDay: true, sortOrder: 1 }
+    expect(itemFromRow(itemToRow('u', item))).toEqual(item)
+  })
+
+  it('ot entry: หมายเหตุว่างเก็บเป็น null และอ่านกลับเป็นสตริงว่าง', () => {
+    const e = { workDate: '2026-12-18', status: 'work' as const, hours15: 2, hours1: 0, hours3: 0, note: '' }
+    const row = entryToRow('u', e)
+    expect(row.note).toBeNull()
+    expect(entryFromRow({ ...row, hours_15: '2.0' })).toEqual(e)
+  })
+})
