@@ -6,6 +6,7 @@ import PlaceholderPage from './pages/PlaceholderPage'
 import RecordRoute from './pages/RecordPage'
 import SettingsPage from './pages/SettingsPage'
 import SetupPage from './pages/SetupPage'
+import SummaryPage from './pages/SummaryPage'
 
 export const router = createBrowserRouter([
   {
@@ -24,7 +25,8 @@ export const router = createBrowserRouter([
               { path: 'record', Component: RecordRoute },
               { path: 'record/:date', Component: RecordRoute },
               { path: 'calendar', element: <PlaceholderPage title="ปฏิทิน" feature="ฟีเจอร์ 4" /> },
-              { path: 'summary', element: <PlaceholderPage title="สรุปรอบเงินเดือน" feature="ฟีเจอร์ 5" /> },
+              // ฟีเจอร์ 5: สรุปรอบเงินเดือน
+              { path: 'summary', Component: SummaryPage },
               { path: 'settings', Component: SettingsPage },
             ],
           },
