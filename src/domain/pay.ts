@@ -135,3 +135,28 @@ export function defaultStatusFor(date: ISODate): 'work' | 'off' {
 export function formatHours(h: number): string {
   return Number.isInteger(h) ? String(h) : h.toFixed(1)
 }
+
+export type WeekOt = { start: ISODate; end: ISODate; amount: number | null } // null = ยังไม่ถึง
+
+/** ยอดโอทีแต่ละสัปดาห์ในรอบ (สัปดาห์ที่ยังไม่เริ่มเป็น null) */
+export function weeklyOt(cycle: PayCycle, entries: OtEntry[], rate: number, today: ISODate): WeekOt[] {
+  return cycleWeeks(cycle).map((w) => {
+    if (w.start > today) return { ...w, amount: null }
+    const amount = entries
+      .filter((e) => inRange(e.workDate, w.start, w.end))
+      .reduce((sum, e) => sum + entryOtAmount(e, rate), 0)
+    return { ...w, amount }
+  })
+}
+
+/** สัปดาห์ที่มีวันนี้ ถ้าไม่มี (รอบเก่า) ใช้สัปดาห์สุดท้าย */
+export function currentWeekIndex(weeks: { start: ISODate; end: ISODate }[], today: ISODate): number {
+  const i = weeks.findIndex((w) => inRange(today, w.start, w.end))
+  return i >= 0 ? i : weeks.length - 1
+}
+
+/** ข้อความวันเงินเข้า */
+export function paydayText(payday: ISODate, today: ISODate): { label: string; daysLeft: number } {
+  const daysLeft = daysBetween(today, payday)
+  return { label: daysLeft > 0 ? `อีก ${daysLeft} วัน` : daysLeft === 0 ? 'วันนี้' : 'เข้าแล้ว', daysLeft }
+}
