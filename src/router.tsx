@@ -7,6 +7,7 @@ import PlaceholderPage from './pages/PlaceholderPage'
 import RecordRoute from './pages/RecordPage'
 import SettingsPage from './pages/SettingsPage'
 import SetupPage from './pages/SetupPage'
+import SummaryPage from './pages/SummaryPage'
 
 export const router = createBrowserRouter([
   {
