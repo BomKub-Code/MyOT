@@ -41,3 +41,6 @@ export const IconEyeOff = ({ className, size = 22 }: P) => (
 export const IconTrash = ({ className, size = 20 }: P) => (
   <svg {...base(size)} className={className}><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></svg>
 )
+export const IconChevronRight = ({ className, size = 20 }: P) => (
+  <svg {...base(size)} className={className}><path d="M9 6l6 6-6 6" /></svg>
+)
