@@ -63,3 +63,7 @@ export function formatDayMonth(s: ISODate): string {
 export function formatMonthYear(year: number, month: number): string {
   return `${MONTHS_LONG[month - 1]} ${be(year)}`
 }
+
+export function isISODate(s: string | undefined): s is ISODate {
+  return !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && toISO(fromISO(s)) === s
+}

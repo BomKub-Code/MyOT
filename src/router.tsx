@@ -3,6 +3,7 @@ import AppLayout from './layouts/AppLayout'
 import RequireAuth from './layouts/RequireAuth'
 import RequireProfile from './layouts/RequireProfile'
 import PlaceholderPage from './pages/PlaceholderPage'
+import RecordRoute from './pages/RecordPage'
 import SettingsPage from './pages/SettingsPage'
 import SetupPage from './pages/SetupPage'
 
@@ -19,7 +20,9 @@ export const router = createBrowserRouter([
             Component: AppLayout,
             children: [
               { index: true, element: <Navigate to="/record" replace /> },
-              { path: 'record', element: <PlaceholderPage title="บันทึกวันนี้" feature="ฟีเจอร์ 3" /> },
+              // ฟีเจอร์ 3: บันทึกวันนี้ / ย้อนหลัง / แก้ไข
+              { path: 'record', Component: RecordRoute },
+              { path: 'record/:date', Component: RecordRoute },
               { path: 'calendar', element: <PlaceholderPage title="ปฏิทิน" feature="ฟีเจอร์ 4" /> },
               { path: 'summary', element: <PlaceholderPage title="สรุปรอบเงินเดือน" feature="ฟีเจอร์ 5" /> },
               { path: 'settings', Component: SettingsPage },

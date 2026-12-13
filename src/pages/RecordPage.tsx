@@ -1,0 +1,215 @@
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { IconChevronDown, IconEye, IconEyeOff, IconTrash } from '../components/icons'
+import { Card, PrimaryButton, Segmented } from '../components/ui'
+import { useRepo } from '../data/useRepo'
+import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
+import { defaultStatusFor, entryOtAmount, formatBaht, hourlyRate } from '../domain/pay'
+import type { DayStatus, OtEntry, Profile } from '../domain/types'
+import HoursStepper from '../features/record/HoursStepper'
+import { MASK, useHideAmounts } from '../lib/useHideAmounts'
+
+const STATUS_OPTIONS: { value: DayStatus; label: string }[] = [
+  { value: 'work', label: 'วันทำงาน' },
+  { value: 'off', label: 'วันหยุด' },
+  { value: 'leave', label: 'ลา' },
+]
+
+/** /record = วันนี้, /record/:date = วันอื่น (ย้อนหลังหรือแก้ไข) */
+export default function RecordRoute() {
+  const { date } = useParams()
+  const today = todayISO()
+  if (date !== undefined && (!isISODate(date) || date > today)) return <Navigate to="/record" replace />
+  const target = date ?? today
+  // key ทำให้ฟอร์มเริ่มใหม่ทุกครั้งที่เปลี่ยนวัน
+  return <RecordPage key={target} date={target} isToday={target === today} today={today} />
+}
+
+type Loaded = { profile: Profile; entry: OtEntry | null }
+
+function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean; today: ISODate }) {
+  const repo = useRepo()
+  const navigate = useNavigate()
+  const { hidden, toggle } = useHideAmounts()
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [status, setStatus] = useState<DayStatus>(defaultStatusFor(date))
+  const [h15, setH15] = useState(0)
+  const [h1, setH1] = useState(0)
+  const [h3, setH3] = useState(0)
+  const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    Promise.all([repo.getProfile(), repo.getEntry(date)]).then(([profile, entry]) => {
+      if (!alive || !profile) return
+      setLoaded({ profile, entry })
+      if (entry) {
+        setStatus(entry.status)
+        setH15(entry.hours15)
+        setH1(entry.hours1)
+        setH3(entry.hours3)
+        setNote(entry.note)
+      }
+    })
+    return () => {
+      alive = false
+    }
+  }, [repo, date])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 2500)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  if (!loaded) return <p className="py-10 text-center text-ink-muted">กำลังโหลด…</p>
+
+  const isLeave = status === 'leave'
+  const draft: OtEntry = {
+    workDate: date,
+    status,
+    hours15: isLeave ? 0 : h15,
+    hours1: isLeave ? 0 : h1,
+    hours3: isLeave ? 0 : h3,
+    note: note.trim(),
+  }
+  const amount = entryOtAmount(draft, hourlyRate(loaded.profile.salary))
+  const existed = loaded.entry !== null
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      await repo.saveEntry(draft)
+      setLoaded({ ...loaded, entry: draft })
+      setToast(existed ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกแล้ว')
+    } catch {
+      setToast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const remove = async () => {
+    if (!window.confirm(`ลบบันทึกของ${formatThaiDate(date)} ใช่ไหม`)) return
+    await repo.deleteEntry(date)
+    setLoaded({ ...loaded, entry: null })
+    setStatus(defaultStatusFor(date))
+    setH15(0)
+    setH1(0)
+    setH3(0)
+    setNote('')
+    setToast('ลบบันทึกแล้ว')
+  }
+
+  const goToDate = (d: string) => {
+    if (!isISODate(d) || d > today) return
+    navigate(d === today ? '/record' : `/record/${d}`)
+  }
+
+  const subtitle = existed ? 'แก้ไขบันทึก' : isToday ? 'บันทึกวันนี้' : 'บันทึกย้อนหลัง'
+  const dayWord = isToday ? 'วันนี้' : 'วันนั้น'
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-col">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[15px] text-ink-muted">{subtitle} · แตะวันที่เพื่อเปลี่ยนวัน</p>
+          {!isToday && (
+            <Link to="/record" className="flex min-h-11 items-center text-sm font-semibold text-sage-700">
+              กลับไปวันนี้
+            </Link>
+          )}
+        </div>
+        <h1 className="text-2xl leading-snug font-bold">
+          <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-2">
+            {formatThaiDate(date)}
+            <IconChevronDown className="text-sage-600" />
+            <input
+              type="date"
+              aria-label={`เปลี่ยนวันที่ ตอนนี้คือ ${formatThaiDate(date)}`}
+              value={date}
+              max={today}
+              onChange={(e) => goToDate(e.target.value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+          </label>
+        </h1>
+      </header>
+
+      <Segmented label="สถานะวัน" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+
+      {isLeave ? (
+        <div className="flex min-h-[140px] flex-col justify-center gap-1.5 rounded-[20px] border border-[#E2E0DA] bg-[#ECEBE7] p-5">
+          <span className="text-[17px] font-semibold">วันลา</span>
+          <span className="text-[15px] leading-relaxed text-[#4A5053]">
+            {dayWord}ไม่มีชั่วโมงโอที ปฏิทินจะแสดงเป็นสีเทาพร้อมป้าย “ลา”
+          </span>
+        </div>
+      ) : (
+        <section className="flex flex-col gap-2" aria-labelledby="hours-title">
+          <h2 id="hours-title" className="text-[15px] font-semibold text-ink-soft">
+            ชั่วโมงโอทีแยกตามเรท
+          </h2>
+          <Card className="rounded-[20px] px-4 py-1">
+            <HoursStepper label="1.5 เท่า" hint="หลังเลิกงาน วันทำงาน" color="bg-rate-15" value={h15} onChange={setH15} />
+            <HoursStepper label="1 เท่า" hint="ทำงานในวันหยุด" color="bg-rate-1" value={h1} onChange={setH1} />
+            <HoursStepper label="3 เท่า" hint="โอทีในวันหยุด" color="bg-rate-3" value={h3} onChange={setH3} />
+          </Card>
+        </section>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="note" className="text-[15px] font-semibold text-ink-soft">
+          หมายเหตุ
+        </label>
+        <input
+          id="note"
+          maxLength={200}
+          placeholder="เช่น ช่วยไลน์ 2 / เข้ากะดึก"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          className="h-13 rounded-[14px] border border-[#D9D5CB] bg-card px-4 outline-none placeholder:text-[#7A8083] focus:border-sage-600"
+        />
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex h-15 items-center gap-1.5 rounded-2xl bg-[#EAF1EC] pr-1.5 pl-[18px]">
+          <span className="flex-1 text-[#3F4A45]">
+            {dayWord}ได้ <span className="text-[13px] text-ink-soft">(ประมาณ)</span>
+          </span>
+          <span className="text-[26px] font-bold tabular-nums">
+            {hidden ? MASK : formatBaht(amount)} <span className="text-base font-medium">บาท</span>
+          </span>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={hidden ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}
+            aria-pressed={hidden}
+            className="flex size-11 items-center justify-center rounded-full text-[#3F4A45]"
+          >
+            {hidden ? <IconEyeOff /> : <IconEye />}
+          </button>
+        </div>
+        <PrimaryButton onClick={save} disabled={saving}>
+          {saving ? 'กำลังบันทึก…' : existed ? 'บันทึกการแก้ไข' : 'บันทึก'}
+        </PrimaryButton>
+        {existed && (
+          <button
+            type="button"
+            onClick={remove}
+            className="flex h-13 items-center justify-center gap-2 rounded-2xl border border-[#E2CFC4] bg-card font-semibold text-danger"
+          >
+            <IconTrash />
+            ลบบันทึกของ{dayWord}
+          </button>
+        )}
+      </div>
+
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 flex justify-center px-4">
+        {toast && <p className="rounded-full bg-ink px-4 py-2.5 text-sm text-white shadow-lg">{toast}</p>}
+      </div>
+    </div>
+  )
+}

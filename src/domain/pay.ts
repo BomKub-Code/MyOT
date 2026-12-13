@@ -124,3 +124,14 @@ export function formatBaht(n: number): string {
 export function formatBahtWhole(n: number): string {
   return bahtWhole.format(n)
 }
+
+/** สถานะเริ่มต้นของวันที่ยังไม่ได้บันทึก: เสาร์–อาทิตย์เป็นวันหยุด */
+export function defaultStatusFor(date: ISODate): 'work' | 'off' {
+  const { weekday } = parts(date)
+  return weekday === 0 || weekday === 6 ? 'off' : 'work'
+}
+
+/** 2 → "2", 2.5 → "2.5" */
+export function formatHours(h: number): string {
+  return Number.isInteger(h) ? String(h) : h.toFixed(1)
+}

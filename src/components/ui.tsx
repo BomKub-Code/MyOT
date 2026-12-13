@@ -57,3 +57,30 @@ export function IconButton({ label, className = '', ...props }: ButtonHTMLAttrib
     />
   )
 }
+
+/** แถบเลือกแบบเม็ดยา (เช่น วันทำงาน / วันหยุด / ลา) */
+export function Segmented<T extends string>({
+  label, options, value, onChange,
+}: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-2xl bg-[#ECEAE4] p-1">
+      {options.map((o) => {
+        const selected = o.value === value
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(o.value)}
+            className={`h-11 flex-1 rounded-xl text-[15px] transition ${
+              selected ? 'bg-card font-bold text-sage-700 shadow-[0_1px_2px_rgba(47,52,55,0.1)]' : 'text-[#4A5053]'
+            }`}
+          >
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
