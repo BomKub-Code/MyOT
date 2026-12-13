@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { dayCell, monthGrid, parseYearMonth, shiftMonth } from './calendar'
+import type { OtEntry } from './types'
+
+const ctx = { today: '2026-12-18', cutoffDates: new Set(['2026-12-20']), paydays: new Set(['2026-12-31']) }
+const e = (h: Partial<OtEntry>): OtEntry => ({ workDate: '2026-12-09', status: 'work', hours15: 0, hours1: 0, hours3: 0, note: '', ...h })
+
+describe('monthGrid', () => {
+  it('ธ.ค. 2569 เริ่มวันอังคาร: เว้น 2 ช่อง แล้วมี 31 วัน', () => {
+    const g = monthGrid(2026, 12)
+    expect(g.slice(0, 3)).toEqual([null, null, '2026-12-01'])
+    expect(g.filter(Boolean)).toHaveLength(31)
+  })
+})
+
+describe('shiftMonth / parseYearMonth', () => {
+  it('ธ.ค. + 1 = ม.ค. ปีถัดไป', () => expect(shiftMonth(2026, 12, 1)).toEqual({ year: 2027, month: 1 }))
+  it('ม.ค. - 1 = ธ.ค. ปีก่อน', () => expect(shiftMonth(2027, 1, -1)).toEqual({ year: 2026, month: 12 }))
+  it('อ่าน "2026-12"', () => expect(parseYearMonth('2026-12')).toEqual({ year: 2026, month: 12 }))
+  it('ค่าผิดได้ null', () => expect(parseYearMonth('2026-13')).toBeNull())
+})
+
+describe('dayCell', () => {
+  it('วันที่บันทึกโอที 1.5 เท่า มีจุดฟ้า', () => {
+    const c = dayCell('2026-12-09', e({ hours15: 2 }), ctx)
+    expect(c.kind).toBe('recorded')
+    expect(c.dots).toEqual({ r15: true, r1: false, r3: false })
+  })
+  it('วันหยุด 8 + 3 ชม. มีจุด 1 เท่าและ 3 เท่า', () => {
+    expect(dayCell('2026-12-12', e({ status: 'off', hours1: 8, hours3: 3 }), ctx).dots).toEqual({ r15: false, r1: true, r3: true })
+  })
+  it('วันลาเป็นสีเทาและมีป้าย ลา แม้เป็นวันตัดรอบ', () => {
+    const c = dayCell('2026-12-20', e({ status: 'leave' }), ctx)
+    expect([c.kind, c.tag]).toEqual(['leave', 'ลา'])
+  })
+  it('วันที่ผ่านมาแล้วแต่ยังไม่บันทึก = todo', () => expect(dayCell('2026-12-15', undefined, ctx).kind).toBe('todo'))
+  it('วันข้างหน้า = future และมีป้ายตัดรอบ/เงินเข้า', () => {
+    expect([dayCell('2026-12-20', undefined, ctx).kind, dayCell('2026-12-20', undefined, ctx).tag]).toEqual(['future', 'ตัดรอบ'])
+    expect(dayCell('2026-12-31', undefined, ctx).tag).toBe('เงินเข้า')
+  })
+  it('วันนี้ถูกทำเครื่องหมาย', () => expect(dayCell('2026-12-18', undefined, ctx).isToday).toBe(true))
+})
