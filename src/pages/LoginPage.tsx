@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { useAuth } from '../auth/useAuth'
+
+export default function LoginPage() {
+  const { signInWithGoogle } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleLogin = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await signInWithGoogle() // ระบบจะพาไปหน้า Google แล้วกลับมาที่แอป
+    } catch {
+      setError('เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+      <div className="flex flex-1 flex-col justify-center gap-5">
+        <div className="flex size-16 items-center justify-center rounded-[20px] bg-sage-50">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-sage-600" aria-hidden="true">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M12 9v4l2.5 2" />
+            <path d="M9 2h6" />
+          </svg>
+        </div>
+        <div className="flex flex-col gap-2">
+          <h1 className="text-[34px] leading-tight font-bold">บันทึก OT</h1>
+          <p className="text-[17px] leading-relaxed text-ink-soft">
+            จดชั่วโมงโอทีได้ในไม่กี่วินาที
+            <br />
+            แล้วดูว่าเดือนนี้ได้เงินเท่าไหร่ ไม่ต้องคิดเลขเอง
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-5 rounded-[20px] border border-line bg-card px-5 py-6">
+        <button
+          type="button"
+          onClick={handleLogin}
+          disabled={busy}
+          className="flex h-14 items-center justify-center gap-2.5 rounded-[14px] bg-sage-600 text-lg font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
+        >
+          {busy ? 'กำลังไปที่ Google…' : 'เข้าสู่ระบบด้วย Google'}
+        </button>
+        {error && (
+          <p role="alert" className="text-center text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <p className="text-center text-sm leading-relaxed text-ink-muted">
+          ใช้บัญชี Google ที่มีอยู่แล้ว ไม่ต้องตั้งรหัสผ่าน
+        </p>
+      </div>
+    </main>
+  )
+}

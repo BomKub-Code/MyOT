@@ -1,22 +1,30 @@
-import { useState } from 'react'
+import { useAuth } from './auth/useAuth'
+import LoginPage from './pages/LoginPage'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const { session, loading, signOut } = useAuth()
 
+  if (loading) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center text-ink-muted">
+        กำลังโหลด…
+      </main>
+    )
+  }
+
+  if (!session) return <LoginPage />
+
+  // ชั่วคราว: หน้าหลังเข้าสู่ระบบ (จะแทนที่ด้วยหน้าตั้งค่ารายได้ / หน้าบันทึก)
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 text-slate-900">
-      <h1 className="text-4xl font-bold tracking-tight">
-        Vite + React + TypeScript + Tailwind
-      </h1>
-      <p className="text-slate-600">
-        Edit <code className="rounded bg-slate-200 px-1.5 py-0.5">src/App.tsx</code> and save to test HMR
-      </p>
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-6">
+      <h1 className="text-2xl font-bold">เข้าสู่ระบบแล้ว</h1>
+      <p className="text-ink-soft">{session.user.email}</p>
       <button
         type="button"
-        onClick={() => setCount((c) => c + 1)}
-        className="rounded-lg bg-indigo-600 px-5 py-2.5 font-medium text-white shadow-sm transition hover:bg-indigo-500 active:scale-95"
+        onClick={() => signOut()}
+        className="h-13 rounded-2xl border border-[#E2CFC4] bg-card font-semibold text-danger"
       >
-        Count is {count}
+        ออกจากระบบ
       </button>
     </main>
   )
