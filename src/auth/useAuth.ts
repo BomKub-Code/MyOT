@@ -1,10 +1,13 @@
-import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext } from 'react'
 
+export type AppUser = { id: string; email: string | null; isGuest: boolean }
+
 export type AuthState = {
-  session: Session | null
+  user: AppUser | null
   loading: boolean
   signInWithGoogle: () => Promise<void>
+  /** โหมดทดลอง: ใช้ตอนพัฒนาเมื่อยังไม่ได้ตั้งค่า Supabase */
+  signInAsGuest: (() => void) | null
   signOut: () => Promise<void>
 }
 

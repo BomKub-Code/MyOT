@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../auth/useAuth'
 
 export default function LoginPage() {
-  const { signInWithGoogle } = useAuth()
+  const { signInWithGoogle, signInAsGuest } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -54,6 +54,15 @@ export default function LoginPage() {
         <p className="text-center text-sm leading-relaxed text-ink-muted">
           ใช้บัญชี Google ที่มีอยู่แล้ว ไม่ต้องตั้งรหัสผ่าน
         </p>
+        {signInAsGuest && (
+          <button
+            type="button"
+            onClick={signInAsGuest}
+            className="h-12 rounded-[14px] border border-dashed border-[#B5AFA3] text-[15px] text-ink-soft"
+          >
+            เข้าโหมดทดลอง (ยังไม่ได้ตั้งค่า Supabase)
+          </button>
+        )}
       </div>
     </main>
   )
