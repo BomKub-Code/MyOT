@@ -1,0 +1,60 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { supabase } from '../lib/supabase'
+import { AuthContext, type AppUser } from './useAuth'
+
+const GUEST_KEY = 'myot:guest'
+const GUEST: AppUser = { id: 'guest', email: null, isGuest: true }
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AppUser | null>(() =>
+    !supabase && localStorage.getItem(GUEST_KEY) ? GUEST : null,
+  )
+  const [loading, setLoading] = useState(supabase !== null)
+
+  useEffect(() => {
+    if (!supabase) return
+    const toUser = (u: { id: string; email?: string } | null | undefined): AppUser | null =>
+      u ? { id: u.id, email: u.email ?? null, isGuest: false } : null
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(toUser(data.session?.user))
+      setLoading(false)
+    })
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(toUser(session?.user))
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  const signInWithGoogle = async () => {
+    if (!supabase) throw new Error('ยังไม่ได้ตั้งค่า Supabase')
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    })
+    if (error) throw error
+  }
+
+  const signInAsGuest =
+    !supabase && import.meta.env.DEV
+      ? () => {
+          localStorage.setItem(GUEST_KEY, '1')
+          setUser(GUEST)
+        }
+      : null
+
+  const signOut = async () => {
+    if (supabase) {
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+    } else {
+      localStorage.removeItem(GUEST_KEY)
+      setUser(null)
+    }
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signInAsGuest, signOut }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}

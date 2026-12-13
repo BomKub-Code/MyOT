@@ -1,0 +1,282 @@
+import { useId, useState, type FormEvent } from 'react'
+import { ChoiceButtons, IconButton, PrimaryButton, Card } from '../../components/ui'
+import { formatAmountInput, parseAmount } from '../../domain/number'
+import { hourlyRate, formatBaht } from '../../domain/pay'
+import type { IncomeItem, Profile } from '../../domain/types'
+
+/** ชื่อที่พบบ่อย กดเพื่อเพิ่มเร็ว ๆ (ผู้ใช้ตั้งชื่ออื่นเองได้) */
+const SUGGESTIONS: { name: string; perDay: boolean }[] = [
+  { name: 'ค่าความรู้', perDay: false },
+  { name: 'ค่าอาหาร', perDay: true },
+  { name: 'เบี้ยขยัน', perDay: false },
+  { name: 'ค่ากะ', perDay: true },
+  { name: 'ค่าตำแหน่ง', perDay: false },
+  { name: 'ค่ารถ', perDay: false },
+]
+const MAX_ITEMS = 10
+const DAY_OPTIONS = Array.from({ length: 28 }, (_, i) => i + 1)
+
+type DayMode = 'end' | 'day'
+type ItemDraft = { key: string; id?: string; name: string; amount: string; perDay: boolean }
+
+export type IncomeFormValue = { profile: Profile; items: IncomeItem[] }
+
+type Props = {
+  initialProfile?: Profile | null
+  initialItems?: IncomeItem[]
+  submitLabel: string
+  onSubmit: (value: IncomeFormValue) => Promise<void>
+}
+
+const newKey = () => crypto.randomUUID()
+
+export default function IncomeForm({ initialProfile, initialItems = [], submitLabel, onSubmit }: Props) {
+  const ids = useId()
+  const [salary, setSalary] = useState(initialProfile ? formatAmountInput(initialProfile.salary) : '')
+  const [cutMode, setCutMode] = useState<DayMode>(initialProfile?.cutoffDay ? 'day' : 'end')
+  const [cutDay, setCutDay] = useState(initialProfile?.cutoffDay ?? 20)
+  const [payMode, setPayMode] = useState<DayMode>(initialProfile?.payday ? 'day' : 'end')
+  const [payDay, setPayDay] = useState(initialProfile?.payday ?? 25)
+  const [items, setItems] = useState<ItemDraft[]>(() =>
+    initialItems.map((it) => ({ key: newKey(), id: it.id, name: it.name, amount: formatAmountInput(it.amount), perDay: it.perDay })),
+  )
+  const [errors, setErrors] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
+
+  const salaryValue = parseAmount(salary)
+  const usedNames = new Set(items.map((i) => i.name.trim()))
+  const suggestions = SUGGESTIONS.filter((s) => !usedNames.has(s.name))
+  const canAdd = items.length < MAX_ITEMS
+
+  const updateItem = (key: string, patch: Partial<ItemDraft>) =>
+    setItems((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)))
+  const addItem = (name = '', perDay = false) =>
+    setItems((xs) => (xs.length >= MAX_ITEMS ? xs : [...xs, { key: newKey(), name, amount: '', perDay }]))
+  const removeItem = (key: string) => setItems((xs) => xs.filter((x) => x.key !== key))
+
+  const validate = (): IncomeFormValue | null => {
+    const errs: string[] = []
+    if (salaryValue === null || salaryValue <= 0) errs.push('ใส่เงินเดือนเป็นตัวเลขที่มากกว่า 0')
+    const outItems: IncomeItem[] = []
+    items.forEach((it, i) => {
+      const name = it.name.trim()
+      if (name === '' && it.amount.trim() === '') return // แถวว่าง ข้ามไป
+      const amount = parseAmount(it.amount)
+      if (name === '') errs.push(`รายการที่ ${i + 1}: ใส่ชื่อรายการ`)
+      if (amount === null) errs.push(`${name || `รายการที่ ${i + 1}`}: ใส่จำนวนเงินเป็นตัวเลข`)
+      if (name !== '' && amount !== null) {
+        outItems.push({ id: it.id ?? crypto.randomUUID(), name, amount, perDay: it.perDay, sortOrder: outItems.length })
+      }
+    })
+    setErrors(errs)
+    if (errs.length > 0 || salaryValue === null) return null
+    return {
+      profile: {
+        salary: salaryValue,
+        cutoffDay: cutMode === 'day' ? cutDay : null,
+        payday: payMode === 'day' ? payDay : null,
+      },
+      items: outItems,
+    }
+  }
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    const value = validate()
+    if (!value) return
+    setSaving(true)
+    try {
+      await onSubmit(value)
+    } catch {
+      setErrors(['บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'])
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      {/* เงินเดือน */}
+      <Card className="flex flex-col gap-2 px-4 py-3.5">
+        <label htmlFor={`${ids}-salary`} className="font-semibold">
+          เงินเดือน <span className="text-danger">*</span>
+        </label>
+        <div className="flex h-13 items-center gap-2 rounded-[14px] border-[1.5px] border-sage-600 bg-card px-4 focus-within:ring-2 focus-within:ring-sage-600/30">
+          <input
+            id={`${ids}-salary`}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="เช่น 18,000"
+            value={salary}
+            onChange={(e) => setSalary(e.target.value)}
+            onBlur={() => salaryValue !== null && setSalary(formatAmountInput(salaryValue))}
+            className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:font-normal placeholder:text-[#7A8083]"
+          />
+          <span className="text-[15px] text-ink-muted">บาท/เดือน</span>
+        </div>
+        <p className="text-[13px] text-ink-muted">
+          ค่าแรงต่อชั่วโมง = เงินเดือน ÷ 30 ÷ 8
+          {salaryValue !== null && salaryValue > 0 && <> → {formatBaht(hourlyRate(salaryValue))} บาท</>}
+        </p>
+      </Card>
+
+      <DayChoiceCard
+        id={`${ids}-cut`}
+        title="รอบตัดเงินเดือน"
+        hint="ใช้แบ่งยอดโอทีเป็นรอบ ให้ตรงกับสลิปเงินเดือน"
+        selectLabel="วันที่ตัดรอบ"
+        mode={cutMode}
+        day={cutDay}
+        onMode={setCutMode}
+        onDay={setCutDay}
+      />
+      <DayChoiceCard
+        id={`${ids}-pay`}
+        title="วันจ่ายเงินเดือน"
+        hint="ใช้บอกว่าอีกกี่วันเงินเข้า"
+        selectLabel="วันที่จ่ายเงิน"
+        mode={payMode}
+        day={payDay}
+        onMode={setPayMode}
+        onDay={setPayDay}
+      />
+
+      {/* รายได้อื่น ๆ */}
+      <section className="flex flex-col gap-2" aria-labelledby={`${ids}-other`}>
+        <div className="px-1">
+          <h2 id={`${ids}-other`} className="font-semibold">
+            รายได้อื่น ๆ <span className="text-sm font-normal text-ink-muted">(ถ้ามี)</span>
+          </h2>
+          <p className="text-[13px] text-ink-muted">ตั้งชื่อเองได้ตามที่บริษัทของคุณจ่าย</p>
+        </div>
+        <Card className="px-3 py-1">
+          {items.map((it, i) => (
+            <div key={it.key} className="flex min-h-14 items-center gap-1.5 border-b border-[#EFEDE7]">
+              <input
+                aria-label={`ชื่อรายการที่ ${i + 1}`}
+                placeholder="ชื่อรายการ"
+                maxLength={60}
+                value={it.name}
+                onChange={(e) => updateItem(it.key, { name: e.target.value })}
+                className="h-11 min-w-0 flex-1 rounded-xl border border-[#D9D5CB] bg-[#F9F8F5] px-2.5 text-[15px] outline-none focus:border-sage-600"
+              />
+              <input
+                aria-label={`จำนวนเงินของ ${it.name || `รายการที่ ${i + 1}`} (บาท)`}
+                inputMode="decimal"
+                placeholder="0"
+                value={it.amount}
+                onChange={(e) => updateItem(it.key, { amount: e.target.value })}
+                className="h-11 w-20 rounded-xl border border-[#D9D5CB] bg-[#F9F8F5] px-2.5 text-right text-[15px] outline-none focus:border-sage-600"
+              />
+              <button
+                type="button"
+                onClick={() => updateItem(it.key, { perDay: !it.perDay })}
+                aria-label={it.perDay ? 'จ่ายต่อวัน แตะเพื่อเปลี่ยนเป็นต่อเดือน' : 'จ่ายต่อเดือน แตะเพื่อเปลี่ยนเป็นต่อวัน'}
+                className="h-11 w-16 shrink-0 rounded-xl border border-[#D9D5CB] bg-card text-sm font-semibold text-sage-700"
+              >
+                {it.perDay ? '/วัน' : '/เดือน'}
+              </button>
+              <IconButton label={`ลบ ${it.name || `รายการที่ ${i + 1}`}`} onClick={() => removeItem(it.key)} className="w-9">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12" />
+                  <path d="M18 6L6 18" />
+                </svg>
+              </IconButton>
+            </div>
+          ))}
+          {canAdd && (
+            <button
+              type="button"
+              onClick={() => addItem()}
+              className="flex h-13 w-full items-center gap-2 px-1 text-[15px] font-semibold text-sage-700"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
+              เพิ่มรายการรายได้
+            </button>
+          )}
+        </Card>
+        {canAdd && suggestions.length > 0 && (
+          <div className="flex flex-wrap gap-2 px-1" aria-label="เพิ่มจากชื่อที่พบบ่อย">
+            {suggestions.map((s) => (
+              <button
+                key={s.name}
+                type="button"
+                onClick={() => addItem(s.name, s.perDay)}
+                className="h-9 rounded-full border border-[#D9D5CB] bg-card px-3 text-sm text-ink-soft"
+              >
+                + {s.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="px-1 text-[13px] text-ink-muted">แตะ “/เดือน” เพื่อสลับเป็นจ่ายรายวัน (คิดตามวันที่มาทำงาน)</p>
+      </section>
+
+      {errors.length > 0 && (
+        <div role="alert" className="rounded-2xl border border-[#E2CFC4] bg-[#FBF3EF] px-4 py-3 text-sm text-danger">
+          <ul className="list-disc pl-4">
+            {errors.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="sticky bottom-0 -mx-4 bg-paper/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <PrimaryButton type="submit" disabled={saving}>
+          {saving ? 'กำลังบันทึก…' : submitLabel}
+        </PrimaryButton>
+      </div>
+    </form>
+  )
+}
+
+type DayChoiceProps = {
+  id: string
+  title: string
+  hint: string
+  selectLabel: string
+  mode: DayMode
+  day: number
+  onMode: (m: DayMode) => void
+  onDay: (d: number) => void
+}
+
+function DayChoiceCard({ id, title, hint, selectLabel, mode, day, onMode, onDay }: DayChoiceProps) {
+  return (
+    <Card className="flex flex-col gap-2 px-4 py-3.5">
+      <div>
+        <p id={`${id}-title`} className="font-semibold">
+          {title} <span className="text-danger">*</span>
+        </p>
+        <p className="text-[13px] text-ink-muted">{hint}</p>
+      </div>
+      <div className="flex gap-2" role="group" aria-labelledby={`${id}-title`}>
+        <ChoiceButtons
+          label={title}
+          value={mode}
+          onChange={onMode}
+          options={[
+            { value: 'end', label: 'สิ้นเดือน' },
+            { value: 'day', label: 'ทุกวันที่' },
+          ]}
+        />
+        <select
+          aria-label={selectLabel}
+          disabled={mode === 'end'}
+          value={day}
+          onChange={(e) => onDay(Number(e.target.value))}
+          className="h-11 w-20 rounded-xl border border-[#D9D5CB] bg-[#F9F8F5] px-2.5 text-base font-semibold disabled:opacity-40"
+        >
+          {DAY_OPTIONS.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+      </div>
+    </Card>
+  )
+}

@@ -1,0 +1,81 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profileToRow,
+  type IncomeItemRow, type OtEntryRow, type ProfileRow,
+} from './mappers'
+import type { Repo } from './repo'
+
+/** เก็บข้อมูลใน Supabase (Row Level Security ใน schema.sql ทำให้เข้าถึงได้เฉพาะข้อมูลของตัวเอง) */
+export function createSupabaseRepo(db: SupabaseClient, userId: string): Repo {
+  const fail = (action: string, error: { message: string }) => {
+    throw new Error(`${action}: ${error.message}`)
+  }
+
+  return {
+    async getProfile() {
+      const { data, error } = await db.from('profiles').select('user_id, salary, cutoff_day, payday').eq('user_id', userId).maybeSingle()
+      if (error) fail('โหลดโปรไฟล์', error)
+      return data ? profileFromRow(data as ProfileRow) : null
+    },
+
+    async saveProfile(p) {
+      const { error } = await db.from('profiles').upsert(profileToRow(userId, p), { onConflict: 'user_id' })
+      if (error) fail('บันทึกโปรไฟล์', error)
+    },
+
+    async listIncomeItems() {
+      const { data, error } = await db
+        .from('income_items')
+        .select('id, user_id, name, amount, per_day, sort_order')
+        .eq('user_id', userId)
+        .order('sort_order')
+      if (error) fail('โหลดรายการรายได้', error)
+      return ((data ?? []) as IncomeItemRow[]).map(itemFromRow)
+    },
+
+    async replaceIncomeItems(items) {
+      // เพิ่ม/แก้รายการที่มี แล้วลบรายการที่ผู้ใช้เอาออก
+      if (items.length > 0) {
+        const { error } = await db.from('income_items').upsert(items.map((it) => itemToRow(userId, it)), { onConflict: 'id' })
+        if (error) fail('บันทึกรายการรายได้', error)
+      }
+      let del = db.from('income_items').delete().eq('user_id', userId)
+      if (items.length > 0) del = del.notIn('id', items.map((it) => it.id))
+      const { error } = await del
+      if (error) fail('ลบรายการรายได้', error)
+    },
+
+    async listEntries(start, end) {
+      const { data, error } = await db
+        .from('ot_entries')
+        .select('user_id, work_date, status, hours_15, hours_1, hours_3, note')
+        .eq('user_id', userId)
+        .gte('work_date', start)
+        .lte('work_date', end)
+        .order('work_date')
+      if (error) fail('โหลดบันทึก', error)
+      return ((data ?? []) as OtEntryRow[]).map(entryFromRow)
+    },
+
+    async getEntry(date) {
+      const { data, error } = await db
+        .from('ot_entries')
+        .select('user_id, work_date, status, hours_15, hours_1, hours_3, note')
+        .eq('user_id', userId)
+        .eq('work_date', date)
+        .maybeSingle()
+      if (error) fail('โหลดบันทึก', error)
+      return data ? entryFromRow(data as OtEntryRow) : null
+    },
+
+    async saveEntry(e) {
+      const { error } = await db.from('ot_entries').upsert(entryToRow(userId, e), { onConflict: 'user_id,work_date' })
+      if (error) fail('บันทึก', error)
+    },
+
+    async deleteEntry(date) {
+      const { error } = await db.from('ot_entries').delete().eq('user_id', userId).eq('work_date', date)
+      if (error) fail('ลบบันทึก', error)
+    },
+  }
+}

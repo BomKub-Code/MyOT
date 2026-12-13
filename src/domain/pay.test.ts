@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { formatThaiDate, daysBetween } from './dates'
+import { cycleFor, cycleWeeks, entryOtAmount, hourlyRate, paydayFor, summarizeCycle } from './pay'
+import type { OtEntry } from './types'
+
+const entry = (workDate: string, h: Partial<OtEntry> = {}): OtEntry => ({
+  workDate, status: 'work', hours15: 0, hours1: 0, hours3: 0, note: '', ...h,
+})
+
+describe('ค่าแรงและโอที', () => {
+  it('เงินเดือน 18,000 → ชั่วโมงละ 75 บาท', () => {
+    expect(hourlyRate(18000)).toBe(75)
+  })
+  it('วันทำงาน OT 1.5 เท่า 2 ชม. = 225 บาท', () => {
+    expect(entryOtAmount(entry('2026-12-18', { hours15: 2 }), 75)).toBe(225)
+  })
+  it('วันหยุด 8 + 3 ชม. = 1,275 บาท', () => {
+    expect(entryOtAmount(entry('2026-12-19', { status: 'off', hours1: 8, hours3: 3 }), 75)).toBe(1275)
+  })
+  it('วันลาไม่มีโอที', () => {
+    expect(entryOtAmount(entry('2026-12-30', { status: 'leave', hours15: 2 }), 75)).toBe(0)
+  })
+})
+
+describe('รอบเงินเดือน', () => {
+  it('ตัดรอบสิ้นเดือน', () => {
+    expect(cycleFor('2026-12-18', null)).toEqual({ start: '2026-12-01', end: '2026-12-31', year: 2026, month: 12 })
+  })
+  it('ตัดรอบวันที่ 20: วันที่ 18 ธ.ค. อยู่รอบ 21 พ.ย. – 20 ธ.ค.', () => {
+    expect(cycleFor('2026-12-18', 20)).toEqual({ start: '2026-11-21', end: '2026-12-20', year: 2026, month: 12 })
+  })
+  it('ตัดรอบวันที่ 20: วันที่ 21 ธ.ค. เริ่มรอบ ม.ค. ปีถัดไป', () => {
+    expect(cycleFor('2026-12-21', 20)).toEqual({ start: '2026-12-21', end: '2027-01-20', year: 2027, month: 1 })
+  })
+  it('ตัดรอบวันที่ 28 ในเดือน ก.พ.', () => {
+    expect(cycleFor('2027-03-01', 28)).toEqual({ start: '2027-03-01', end: '2027-03-28', year: 2027, month: 3 })
+  })
+  it('จ่ายสิ้นเดือน → 31 ธ.ค.', () => {
+    expect(paydayFor(cycleFor('2026-12-18', 20), null)).toBe('2026-12-31')
+  })
+  it('ตัดรอบ 20 จ่ายวันที่ 25 → 25 ธ.ค.', () => {
+    expect(paydayFor(cycleFor('2026-12-18', 20), 25)).toBe('2026-12-25')
+  })
+  it('ตัดรอบ 20 จ่ายวันที่ 5 → 5 ม.ค. ปีถัดไป', () => {
+    expect(paydayFor(cycleFor('2026-12-18', 20), 5)).toBe('2027-01-05')
+  })
+  it('จาก 18 ธ.ค. ถึง 31 ธ.ค. อีก 13 วัน', () => {
+    expect(daysBetween('2026-12-18', '2026-12-31')).toBe(13)
+  })
+  it('แบ่งรอบ 21 พ.ย. – 20 ธ.ค. เป็น 5 ช่วง', () => {
+    const weeks = cycleWeeks(cycleFor('2026-12-18', 20))
+    expect(weeks.map((w) => `${w.start}/${w.end}`)).toEqual([
+      '2026-11-21/2026-11-27', '2026-11-28/2026-12-04', '2026-12-05/2026-12-11',
+      '2026-12-12/2026-12-18', '2026-12-19/2026-12-20',
+    ])
+  })
+})
+
+describe('สรุปรอบ (ตรงกับตัวเลขในแบบร่าง)', () => {
+  it('รวม OT 6,900 และรายได้รวม 26,640', () => {
+    const weekdays = ['01', '02', '03', '04', '07', '08', '09', '10'].map((d) => entry(`2026-12-${d}`, { hours15: 2 }))
+    const weekends = ['05', '06', '12', '13'].map((d) => entry(`2026-12-${d}`, { status: 'off', hours1: 8, hours3: 3 }))
+    const s = summarizeCycle(
+      { salary: 18000, cutoffDay: 20, payday: null },
+      [
+        { id: 'a', name: 'ค่าความรู้', amount: 1000, perDay: false, sortOrder: 0 },
+        { id: 'b', name: 'ค่าอาหาร', amount: 20, perDay: true, sortOrder: 1 },
+        { id: 'c', name: 'เบี้ยขยัน', amount: 500, perDay: false, sortOrder: 2 },
+      ],
+      [...weekdays, ...weekends],
+      cycleFor('2026-12-18', 20),
+    )
+    expect(s.hours).toEqual({ hours15: 16, hours1: 32, hours3: 12 })
+    expect(s.ot).toEqual({ hours15: 1800, hours1: 2400, hours3: 2700, total: 6900 })
+    expect(s.workedDays).toBe(12)
+    expect(s.items[1]).toMatchObject({ name: 'ค่าอาหาร', amount: 240, days: 12 })
+    expect(s.total).toBe(26640)
+  })
+})
+
+describe('รูปแบบวันที่ไทย', () => {
+  it('2026-12-18 → ศุกร์ 18 ธ.ค. 2569', () => {
+    expect(formatThaiDate('2026-12-18')).toBe('ศุกร์ 18 ธ.ค. 2569')
+  })
+})

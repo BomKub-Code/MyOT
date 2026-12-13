@@ -1,0 +1,53 @@
+import { Link } from 'react-router'
+import type { DayCell } from '../../domain/calendar'
+
+const TAG_STYLE: Record<NonNullable<DayCell['tag']>, string> = {
+  ลา: 'bg-[#DCDAD4] text-[#4A5053]',
+  ตัดรอบ: 'bg-sage-50 text-sage-700',
+  เงินเข้า: 'bg-[#F4E2D4] text-[#7A4325]',
+}
+
+function cellStyle(c: DayCell): string {
+  if (c.isToday) return 'border-2 border-sage-600 bg-[#EAF1EC] font-bold text-sage-700'
+  switch (c.kind) {
+    case 'recorded':
+      return 'border border-line bg-[#F9F8F5] font-medium text-ink'
+    case 'leave':
+      return 'border border-[#E2E0DA] bg-[#ECEBE7] text-ink-soft'
+    case 'todo':
+      return 'border border-dashed border-[#C9C4B9] text-ink-muted'
+    case 'future':
+      return 'border border-transparent text-ink-muted'
+  }
+}
+
+export default function CalendarDay({ cell, href }: { cell: DayCell; href: string }) {
+  const body = (
+    <>
+      <span>{cell.day}</span>
+      {cell.tag ? (
+        <span className={`rounded-md px-1 text-[10px] leading-4 font-semibold ${TAG_STYLE[cell.tag]}`}>{cell.tag}</span>
+      ) : (
+        <span className="flex h-[7px] gap-[3px]" aria-hidden="true">
+          {cell.dots.r15 && <span className="size-[7px] rounded-full bg-rate-15" />}
+          {cell.dots.r1 && <span className="size-[7px] rounded-full bg-rate-1" />}
+          {cell.dots.r3 && <span className="size-[7px] rounded-full bg-rate-3" />}
+        </span>
+      )}
+    </>
+  )
+  const cls = `flex h-[54px] flex-col items-center gap-1 rounded-xl pt-1.5 text-[15px] ${cellStyle(cell)}`
+
+  if (cell.kind === 'future') {
+    return (
+      <div className={cls} aria-label={cell.label}>
+        {body}
+      </div>
+    )
+  }
+  return (
+    <Link to={href} aria-label={cell.label} className={`${cls} transition active:scale-95`}>
+      {body}
+    </Link>
+  )
+}

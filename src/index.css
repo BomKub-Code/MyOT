@@ -1,1 +1,26 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+
+/* โทนสีจากแบบร่าง บันทึก OT */
+@theme {
+  --font-sans: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #F6F5F1;
+  --color-card: #FFFEFB;
+  --color-line: #E7E4DC;
+  --color-ink: #2F3437;
+  --color-ink-soft: #5C6366;
+  --color-ink-muted: #646B6E;
+  --color-sage-50: #E3EDE6;
+  --color-sage-600: #4E7A63;
+  --color-sage-700: #3F6A54;
+  --color-rate-15: #6F94B0;
+  --color-rate-1: #A9C9B2;
+  --color-rate-3: #B9774E;
+  --color-danger: #A4543A;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
