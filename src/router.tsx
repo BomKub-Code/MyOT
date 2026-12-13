@@ -3,7 +3,6 @@ import AppLayout from './layouts/AppLayout'
 import RequireAuth from './layouts/RequireAuth'
 import RequireProfile from './layouts/RequireProfile'
 import CalendarPage from './pages/CalendarPage'
-import PlaceholderPage from './pages/PlaceholderPage'
 import RecordRoute from './pages/RecordPage'
 import SettingsPage from './pages/SettingsPage'
 import SetupPage from './pages/SetupPage'
@@ -27,7 +26,8 @@ export const router = createBrowserRouter([
               { path: 'record/:date', Component: RecordRoute },
               // ฟีเจอร์ 4: ปฏิทินรายเดือน แตะวันเพื่อแก้ไข
               { path: 'calendar', Component: CalendarPage },
-              { path: 'summary', element: <PlaceholderPage title="สรุปรอบเงินเดือน" feature="ฟีเจอร์ 5" /> },
+              // ฟีเจอร์ 5: สรุปรอบเงินเดือน
+              { path: 'summary', Component: SummaryPage },
               { path: 'settings', Component: SettingsPage },
             ],
           },
