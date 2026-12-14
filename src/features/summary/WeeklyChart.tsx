@@ -22,7 +22,7 @@ export default function WeeklyChart({ weeks, initialIndex, hidden, mask }: Props
         <span className="text-lg font-bold text-ink tabular-nums">{cur.amount === null ? 'ยังไม่ถึง' : money(cur.amount)}</span>
         {cur.amount !== null && ' บาท'}
       </p>
-      <div className="flex h-[120px] items-end gap-1.5 border-b border-[#DCD8CF]">
+      <div className="flex h-[120px] items-end gap-1.5 border-b border-grid">
         {weeks.map((w, i) => {
           const isSel = i === selected
           const future = w.amount === null
@@ -41,7 +41,7 @@ export default function WeeklyChart({ weeks, initialIndex, hidden, mask }: Props
               <span
                 style={{ height: h, animationDelay: `${i * 50}ms` }}
                 className={`animate-grow-up w-7 rounded-t transition-[height,background-color] duration-300 ease-out ${
-                  future ? 'border border-b-0 border-dashed border-[#C9C4B9]' : isSel ? 'bg-sage-600' : 'bg-[#B7CBBE]'
+                  future ? 'border border-b-0 border-dashed border-line-strong' : isSel ? 'bg-sage-600' : 'bg-bar-muted'
                 }`}
               />
             </button>

@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
-import { Card } from '../components/ui'
+import { Card, ChoiceButtons } from '../components/ui'
 import { Bone } from '../components/Skeleton'
 import { useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { todayISO } from '../domain/dates'
 import { formatAmountInput } from '../domain/number'
 import { salaryForDate } from '../domain/salary'
+import { useThemePref, type ThemePref } from '../lib/theme'
 
 const dayText = (day: number | null, prefix: string) => (day ? `${prefix}วันที่ ${day}` : `${prefix}สิ้นเดือน`)
 
@@ -16,6 +17,7 @@ export default function SettingsPage() {
   const profile = useProfileQuery().data
   const items = useIncomeItemsQuery().data
   const data = profile && items ? { profile, items } : null
+  const [theme, setTheme] = useThemePref()
 
   const handleSignOut = async () => {
     const msg = user?.isGuest
@@ -60,9 +62,27 @@ export default function SettingsPage() {
           </span>
           <span className="flex gap-1.5 text-[13px] font-semibold">
             <span className="rounded-lg bg-sage-50 px-2 py-0.5">1</span>
-            <span className="rounded-lg bg-[#DCE7EF] px-2 py-0.5">1.5</span>
-            <span className="rounded-lg bg-[#F4E2D4] px-2 py-0.5">3</span>
+            <span className="rounded-lg bg-rate-15-tint px-2 py-0.5">1.5</span>
+            <span className="rounded-lg bg-rate-3-tint px-2 py-0.5">3</span>
           </span>
+        </div>
+      </Section>
+
+      <Section title="การแสดงผล">
+        <div className="flex flex-col gap-2 py-3.5">
+          <span>โหมดสี</span>
+          <div className="flex">
+            <ChoiceButtons<ThemePref>
+              label="โหมดสี"
+              value={theme}
+              onChange={setTheme}
+              options={[
+                { value: 'system', label: 'ตามเครื่อง' },
+                { value: 'light', label: 'สว่าง' },
+                { value: 'dark', label: 'มืด' },
+              ]}
+            />
+          </div>
         </div>
       </Section>
 
@@ -76,7 +96,7 @@ export default function SettingsPage() {
       <button
         type="button"
         onClick={handleSignOut}
-        className="flex h-13 items-center justify-center gap-2 rounded-2xl border border-[#E2CFC4] bg-card font-semibold text-danger"
+        className="flex h-13 items-center justify-center gap-2 rounded-2xl border border-danger-line bg-card font-semibold text-danger"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
@@ -93,7 +113,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
       <h2 className="px-1 text-sm font-semibold text-ink-soft">{title}</h2>
-      <Card className="rounded-[20px] px-4 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-[#EFEDE7]">
+      <Card className="rounded-[20px] px-4 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-divider">
         {children}
       </Card>
     </section>
@@ -116,7 +136,7 @@ function EditLink({ to, children }: { to: string; children: ReactNode }) {
         <path d="M16 4.5a2 2 0 0 1 3 3L8 18.5l-4 1 1-4z" />
       </svg>
       <span className="flex-1">{children}</span>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A8F91" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-icon" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M9 6l6 6-6 6" />
       </svg>
     </Link>

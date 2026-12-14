@@ -46,11 +46,11 @@ export default function HoursStepper({ label, hint, color, value, onChange, step
     }
   }
 
-  const btn = 'flex size-12 shrink-0 items-center justify-center rounded-full border border-[#D9D5CB] bg-[#F9F8F5] text-ink disabled:opacity-35'
+  const btn = 'flex size-12 shrink-0 items-center justify-center rounded-full border border-field-line bg-field text-ink disabled:opacity-35'
   const editing = text !== null
 
   return (
-    <div className="flex min-h-[72px] items-center gap-3 border-b border-[#EFEDE7] last:border-b-0">
+    <div className="flex min-h-[72px] items-center gap-3 border-b border-divider last:border-b-0">
       <span className={`size-3 shrink-0 rounded-full ${color}`} aria-hidden="true" />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="text-[17px] font-semibold">{label}</span>
@@ -79,7 +79,7 @@ export default function HoursStepper({ label, hint, color, value, onChange, step
           onKeyDown={onKeyDown}
           aria-invalid={invalid}
           className={`h-9 w-full rounded-lg border-b-2 border-dashed bg-transparent text-center text-[22px] font-bold tabular-nums outline-none transition-colors focus:border-solid focus:border-sage-600 focus:bg-sage-50 ${
-            invalid ? 'border-danger bg-[#FBF3EF]' : 'border-[#D9D5CB]'
+            invalid ? 'border-danger bg-danger-tint' : 'border-field-line'
           } ${editing ? '' : 'animate-pop'}`}
         />
         <span className="mt-0.5 text-xs text-ink-muted">ชม.</span>

@@ -128,7 +128,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             value={salary}
             onChange={(e) => setSalaryText(e.target.value)}
             onBlur={() => salaryValue !== null && setSalaryText(formatAmountInput(salaryValue))}
-            className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:font-normal placeholder:text-[#7A8083]"
+            className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:font-normal placeholder:text-placeholder"
           />
           <span className="text-[15px] text-ink-muted">บาท/เดือน</span>
         </div>
@@ -191,14 +191,14 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
         </div>
         <Card className="px-3 py-1">
           {items.map((it, i) => (
-            <div key={it.key} className="flex min-h-14 items-center gap-1.5 border-b border-[#EFEDE7]">
+            <div key={it.key} className="flex min-h-14 items-center gap-1.5 border-b border-divider">
               <input
                 aria-label={`ชื่อรายการที่ ${i + 1}`}
                 placeholder="ชื่อรายการ"
                 maxLength={60}
                 value={it.name}
                 onChange={(e) => updateItem(it.key, { name: e.target.value })}
-                className="h-11 min-w-0 flex-1 rounded-xl border border-[#D9D5CB] bg-[#F9F8F5] px-2.5 text-[15px] outline-none focus:border-sage-600"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-field-line bg-field px-2.5 text-[15px] outline-none focus:border-sage-600"
               />
               <input
                 aria-label={`จำนวนเงินของ ${it.name || `รายการที่ ${i + 1}`} (บาท)`}
@@ -206,13 +206,13 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
                 placeholder="0"
                 value={it.amount}
                 onChange={(e) => updateItem(it.key, { amount: e.target.value })}
-                className="h-11 w-20 rounded-xl border border-[#D9D5CB] bg-[#F9F8F5] px-2.5 text-right text-[15px] outline-none focus:border-sage-600"
+                className="h-11 w-20 rounded-xl border border-field-line bg-field px-2.5 text-right text-[15px] outline-none focus:border-sage-600"
               />
               <button
                 type="button"
                 onClick={() => updateItem(it.key, { perDay: !it.perDay })}
                 aria-label={it.perDay ? 'จ่ายต่อวัน แตะเพื่อเปลี่ยนเป็นต่อเดือน' : 'จ่ายต่อเดือน แตะเพื่อเปลี่ยนเป็นต่อวัน'}
-                className="h-11 w-16 shrink-0 rounded-xl border border-[#D9D5CB] bg-card text-sm font-semibold text-sage-700"
+                className="h-11 w-16 shrink-0 rounded-xl border border-field-line bg-card text-sm font-semibold text-sage-700"
               >
                 {it.perDay ? '/วัน' : '/เดือน'}
               </button>
@@ -245,7 +245,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
                 key={s.name}
                 type="button"
                 onClick={() => addItem(s.name, s.perDay)}
-                className="h-9 rounded-full border border-[#D9D5CB] bg-card px-3 text-sm text-ink-soft"
+                className="h-9 rounded-full border border-field-line bg-card px-3 text-sm text-ink-soft"
               >
                 + {s.name}
               </button>
@@ -256,7 +256,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
       </section>
 
       {errors.length > 0 && (
-        <div role="alert" className="rounded-2xl border border-[#E2CFC4] bg-[#FBF3EF] px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-2xl border border-danger-line bg-danger-tint px-4 py-3 text-sm text-danger">
           <ul className="list-disc pl-4">
             {errors.map((e) => (
               <li key={e}>{e}</li>
@@ -309,7 +309,7 @@ function DayChoiceCard({ id, title, hint, selectLabel, mode, day, onMode, onDay 
           disabled={mode === 'end'}
           value={day}
           onChange={(e) => onDay(Number(e.target.value))}
-          className="h-11 w-20 rounded-xl border border-[#D9D5CB] bg-[#F9F8F5] px-2.5 text-base font-semibold disabled:opacity-40"
+          className="h-11 w-20 rounded-xl border border-field-line bg-field px-2.5 text-base font-semibold disabled:opacity-40"
         >
           {DAY_OPTIONS.map((d) => (
             <option key={d} value={d}>
@@ -344,7 +344,7 @@ function SalaryFromChoice({ id, mode, onMode, thisCycle, nextCycle, pastCycles, 
     { value: 'all', label: 'ทุกรอบ', hint: 'ใช้เมื่อใส่ตัวเลขผิด ยอดย้อนหลังจะเปลี่ยนตาม' },
   ]
   return (
-    <div className="mt-1 flex flex-col gap-2 border-t border-[#EFEDE7] pt-3">
+    <div className="mt-1 flex flex-col gap-2 border-t border-divider pt-3">
       <p id={`${id}-title`} className="font-semibold">
         ใช้เงินเดือนใหม่ตั้งแต่
       </p>
@@ -359,12 +359,12 @@ function SalaryFromChoice({ id, mode, onMode, thisCycle, nextCycle, pastCycles, 
               aria-checked={selected}
               onClick={() => onMode(o.value)}
               className={`flex min-h-13 items-center gap-3 rounded-xl px-3 py-2 text-left ${
-                selected ? 'border-[1.5px] border-sage-600 bg-sage-50' : 'border border-[#D9D5CB] bg-card'
+                selected ? 'border-[1.5px] border-sage-600 bg-sage-50' : 'border border-field-line bg-card'
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`size-5 shrink-0 rounded-full border-2 ${selected ? 'border-[6px] border-sage-600' : 'border-[#B9B5AB]'}`}
+                className={`size-5 shrink-0 rounded-full border-2 ${selected ? 'border-[6px] border-sage-600' : 'border-line-dash'}`}
               />
               <span className="flex flex-col">
                 <span className={selected ? 'font-bold text-sage-700' : ''}>{o.label}</span>
@@ -379,7 +379,7 @@ function SalaryFromChoice({ id, mode, onMode, thisCycle, nextCycle, pastCycles, 
           aria-label="รอบที่เริ่มใช้เงินเดือนใหม่"
           value={pickFrom}
           onChange={(e) => onPick(e.target.value)}
-          className="h-12 rounded-xl border border-[#D9D5CB] bg-[#F9F8F5] px-2.5 text-base"
+          className="h-12 rounded-xl border border-field-line bg-field px-2.5 text-base"
         >
           {pastCycles.map((c) => (
             <option key={c.start} value={c.start}>
@@ -395,11 +395,11 @@ function SalaryFromChoice({ id, mode, onMode, thisCycle, nextCycle, pastCycles, 
 
 function SalaryHistoryList({ profile, onRemove }: { profile: Profile; onRemove: (from: ISODate) => void }) {
   return (
-    <div className="mt-1 flex flex-col border-t border-[#EFEDE7] pt-3">
+    <div className="mt-1 flex flex-col border-t border-divider pt-3">
       <p className="font-semibold">ประวัติเงินเดือน</p>
       <ul className="flex flex-col">
         {salaryHistory(profile).map((h) => (
-          <li key={h.from ?? 'start'} className="flex min-h-12 items-center gap-2 border-b border-[#EFEDE7] last:border-b-0">
+          <li key={h.from ?? 'start'} className="flex min-h-12 items-center gap-2 border-b border-divider last:border-b-0">
             <span className="flex-1 text-[15px] text-ink-soft">
               {h.from ? `ตั้งแต่ ${formatDayMonth(h.from)} ${yearShort(h.from)}` : 'ตั้งต้น'}
             </span>

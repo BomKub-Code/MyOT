@@ -152,9 +152,9 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
       <Segmented label="สถานะวัน" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
 
       {isLeave ? (
-        <div className="animate-rise-in flex min-h-[140px] flex-col justify-center gap-1.5 rounded-[20px] border border-[#E2E0DA] bg-[#ECEBE7] p-5">
+        <div className="animate-rise-in flex min-h-[140px] flex-col justify-center gap-1.5 rounded-[20px] border border-chip-line bg-chip p-5">
           <span className="text-[17px] font-semibold">วันลา</span>
-          <span className="text-[15px] leading-relaxed text-[#4A5053]">
+          <span className="text-[15px] leading-relaxed text-ink-2">
             {dayWord}ไม่มีชั่วโมงโอที ปฏิทินจะแสดงเป็นสีเทาพร้อมป้าย “ลา”
           </span>
         </div>
@@ -182,13 +182,13 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
           placeholder="เช่น ช่วยไลน์ 2 / เข้ากะดึก"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          className="h-13 rounded-[14px] border border-[#D9D5CB] bg-card px-4 outline-none placeholder:text-[#7A8083] focus:border-sage-600"
+          className="h-13 rounded-[14px] border border-field-line bg-card px-4 outline-none placeholder:text-placeholder focus:border-sage-600"
         />
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="flex h-15 items-center gap-1.5 rounded-2xl bg-[#EAF1EC] pr-1.5 pl-[18px]">
-          <span className="flex-1 text-[#3F4A45]">
+        <div className="flex h-15 items-center gap-1.5 rounded-2xl bg-sage-25 pr-1.5 pl-[18px]">
+          <span className="flex-1 text-ink-3">
             {dayWord}ได้ <span className="text-[13px] text-ink-soft">(ประมาณ)</span>
           </span>
           <span className="text-[26px] font-bold tabular-nums">
@@ -199,7 +199,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
             onClick={toggle}
             aria-label={hidden ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}
             aria-pressed={hidden}
-            className="flex size-11 items-center justify-center rounded-full text-[#3F4A45]"
+            className="flex size-11 items-center justify-center rounded-full text-ink-3"
           >
             {hidden ? <IconEyeOff /> : <IconEye />}
           </button>
@@ -211,7 +211,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
           <button
             type="button"
             onClick={remove}
-            className="flex h-13 items-center justify-center gap-2 rounded-2xl border border-[#E2CFC4] bg-card font-semibold text-danger"
+            className="flex h-13 items-center justify-center gap-2 rounded-2xl border border-danger-line bg-card font-semibold text-danger"
           >
             <IconTrash />
             ลบบันทึกของ{dayWord}
@@ -220,7 +220,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
       </div>
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        {toast && <p key={toast} className="animate-drop-in rounded-full bg-ink px-4 py-2.5 text-sm text-white shadow-lg">{toast}</p>}
+        {toast && <p key={toast} className="animate-drop-in rounded-full bg-ink px-4 py-2.5 text-sm text-on-ink shadow-lg">{toast}</p>}
       </div>
     </div>
   )

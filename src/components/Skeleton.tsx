@@ -1,6 +1,6 @@
 /** กล่องสีเทากระพริบเบา ๆ แทนข้อมูลที่ยังไม่มา (ขนาดเท่าของจริง หน้าจึงไม่กระโดด) */
 export function Bone({ className = '' }: { className?: string }) {
-  return <span aria-hidden="true" className={`block animate-pulse rounded-lg bg-[#ECEAE4] ${className}`} />
+  return <span aria-hidden="true" className={`block animate-pulse rounded-lg bg-fill ${className}`} />
 }
 
 /** โครงหน้าทั่วไป: หัวข้อ + การ์ด ใช้ตอนเปิดแอปครั้งแรกบนเครื่องที่ยังไม่มีข้อมูล */
