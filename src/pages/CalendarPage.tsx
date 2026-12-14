@@ -6,6 +6,7 @@ import { useEntriesQuery, useProfileQuery } from '../data/queries'
 import { dayCell, formatYearMonth, monthGrid, parseYearMonth, shiftMonth } from '../domain/calendar'
 import { formatDayMonth, formatMonthYear, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT } from '../domain/dates'
 import { cycleFor, paydayFor } from '../domain/pay'
+import { RATE_INFO, visibleRates } from '../domain/rates'
 import { withDirection } from '../lib/navDirection'
 import CalendarDay from '../features/calendar/CalendarDay'
 
@@ -42,7 +43,16 @@ export default function CalendarPage() {
     const byDate = new Map(entries.map((e) => [e.workDate, e]))
     const ctx = { today, cutoffDates: new Set([cycle.end]), paydays: new Set([payday, prevPayday]) }
     const cells = monthGrid(year, month).map((d) => (d ? dayCell(d, byDate.get(d), ctx) : null))
-    return { cycle, payday, cells }
+    // คำอธิบายสี: เรทตามแบบการจ่าย + เรทอื่นที่มีในเดือนนี้
+    const used = { hours1: 0, hours15: 0, hours2: 0, hours3: 0 }
+    for (const c of cells) {
+      if (!c) continue
+      if (c.dots.r1) used.hours1 = 1
+      if (c.dots.r15) used.hours15 = 1
+      if (c.dots.r2) used.hours2 = 1
+      if (c.dots.r3) used.hours3 = 1
+    }
+    return { cycle, payday, cells, rates: visibleRates(profile.payType, used) }
   }, [profile, entries, start, year, month, today])
 
   const go = (delta: number) => {
@@ -105,10 +115,11 @@ export default function CalendarPage() {
       <p className="-mt-1.5 px-1 text-[13px] text-ink-muted">แตะวันที่เพื่อดู แก้ไข หรือตั้งเป็นวันลา</p>
 
       <Card className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-[20px] px-[18px] py-4 text-sm text-ink-3">
-        <Legend swatch={<span className="size-2.5 rounded-full bg-rate-1" />}>เรท 1 เท่า</Legend>
-        <Legend swatch={<span className="size-2.5 rounded-full bg-rate-15" />}>เรท 1.5 เท่า</Legend>
-        <Legend swatch={<span className="size-2.5 rounded-full bg-rate-2" />}>เรท 2 เท่า</Legend>
-        <Legend swatch={<span className="size-2.5 rounded-full bg-rate-3" />}>เรท 3 เท่า</Legend>
+        {(view?.rates ?? visibleRates(profile?.payType)).map((k) => (
+          <Legend key={k} swatch={<span className={`size-2.5 rounded-full ${RATE_INFO[k].dot}`} />}>
+            เรท {RATE_INFO[k].label}
+          </Legend>
+        ))}
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-leave bg-chip" />}>ลา / หยุดยาว</Legend>
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-line-dash" />}>ยังไม่บันทึก</Legend>
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border-2 border-sage-600 bg-sage-25" />}>วันนี้</Legend>

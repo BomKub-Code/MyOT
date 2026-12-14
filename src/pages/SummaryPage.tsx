@@ -8,6 +8,7 @@ import { addDays, formatDayMonth, formatMonthYear, isISODate, todayISO } from '.
 import {
   currentWeekIndex, cycleFor, formatBaht, formatBahtWhole, formatHours, paydayFor, paydayText, summarizeCycle, weeklyOt,
 } from '../domain/pay'
+import { RATE_INFO, visibleRates } from '../domain/rates'
 import { withDirection } from '../lib/navDirection'
 import WeeklyChart from '../features/summary/WeeklyChart'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
@@ -49,12 +50,14 @@ export default function SummaryPage() {
     })
   }
 
-  const rates = [
-    { key: 'hours1', label: '1 เท่า', color: 'bg-rate-1', hours: s.hours.hours1, amount: s.ot.hours1 },
-    { key: 'hours15', label: '1.5 เท่า', color: 'bg-rate-15', hours: s.hours.hours15, amount: s.ot.hours15 },
-    { key: 'hours2', label: '2 เท่า', color: 'bg-rate-2', hours: s.hours.hours2, amount: s.ot.hours2 },
-    { key: 'hours3', label: '3 เท่า', color: 'bg-rate-3', hours: s.hours.hours3, amount: s.ot.hours3 },
-  ]
+  // เรทตามแบบการจ่าย + เรทอื่นที่มีชั่วโมงในรอบนี้
+  const rates = visibleRates(s.payType, s.hours).map((k) => ({
+    key: k,
+    label: RATE_INFO[k].label,
+    color: RATE_INFO[k].dot,
+    hours: s.hours[k],
+    amount: s.ot[k],
+  }))
   const navBtn = 'flex size-12 items-center justify-center rounded-full border border-line bg-card disabled:opacity-35'
 
   return (
