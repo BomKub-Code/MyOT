@@ -21,13 +21,13 @@ export default function PwaUpdater() {
       role="status"
       className="fixed inset-x-0 top-0 z-20 mx-auto flex max-w-md items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]"
     >
-      <div className="animate-drop-in flex flex-1 items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-white shadow-lg">
+      <div className="animate-drop-in flex flex-1 items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-on-ink shadow-lg">
         <span className="flex-1">
           {needRefresh ? 'มีเวอร์ชันใหม่ของแอป' : 'แอปพร้อมใช้งานแม้ไม่มีเน็ตแล้ว'}
         </span>
         {needRefresh && (
           <>
-            <button type="button" onClick={() => setNeedRefresh(false)} className="h-10 px-2 text-[#C9CED0]">
+            <button type="button" onClick={() => setNeedRefresh(false)} className="h-10 px-2 text-on-ink-muted">
               ภายหลัง
             </button>
             <button

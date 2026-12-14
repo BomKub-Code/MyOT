@@ -16,6 +16,73 @@
   --color-rate-1: #A9C9B2;
   --color-rate-3: #B9774E;
   --color-danger: #A4543A;
+
+  /* สีรองที่เคยฝังในแต่ละหน้า รวมไว้ที่นี่เพื่อให้สลับโหมดมืดได้ */
+  --color-field: #F9F8F5;
+  --color-field-line: #D9D5CB;
+  --color-divider: #EFEDE7;
+  --color-fill: #ECEAE4;
+  --color-chip: #ECEBE7;
+  --color-chip-line: #E2E0DA;
+  --color-leave: #DCDAD4;
+  --color-grid: #DCD8CF;
+  --color-line-strong: #C9C4B9;
+  --color-line-dash: #B5AFA3;
+  --color-ink-2: #4A5053;
+  --color-ink-3: #3F4548;
+  --color-placeholder: #7A8083;
+  --color-icon: #8A8F91;
+  --color-on-ink: #FFFFFF;
+  --color-on-ink-muted: #C9CED0;
+  --color-sage-25: #EAF1EC;
+  --color-rate-15-tint: #DCE7EF;
+  --color-rate-3-tint: #F4E2D4;
+  --color-rate-3-ink: #7A4325;
+  --color-danger-tint: #FBF3EF;
+  --color-danger-line: #E2CFC4;
+  --color-bar-muted: #B7CBBE;
+}
+
+/* โหมดมืด: เทาเขียวเข้มอุ่น ไม่ดำสนิท ตัวอักษรขาวนวล (ตั้งค่าได้ที่หน้า ตั้งค่า › การแสดงผล) */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #151917;
+  --color-card: #1E2320;
+  --color-line: #2E3531;
+  --color-ink: #E7E5DF;
+  --color-ink-soft: #B9BDB8;
+  --color-ink-muted: #9CA29E;
+  --color-sage-50: #243A2E;
+  --color-sage-600: #4F8468;
+  --color-sage-700: #8FC4A6;
+  --color-rate-15: #7EA5C2;
+  --color-rate-1: #8DB89A;
+  --color-rate-3: #CF8B60;
+  --color-danger: #E39073;
+
+  --color-field: #181C1A;
+  --color-field-line: #3B433E;
+  --color-divider: #2A302C;
+  --color-fill: #2A302C;
+  --color-chip: #2B312D;
+  --color-chip-line: #3B433E;
+  --color-leave: #343B37;
+  --color-grid: #3B433E;
+  --color-line-strong: #4C5550;
+  --color-line-dash: #5A645E;
+  --color-ink-2: #CDD1CC;
+  --color-ink-3: #D4D8D3;
+  --color-placeholder: #7F8782;
+  --color-icon: #858C88;
+  --color-on-ink: #151917;
+  --color-on-ink-muted: #4A524D;
+  --color-sage-25: #1F2D25;
+  --color-rate-15-tint: #22323E;
+  --color-rate-3-tint: #3E2C21;
+  --color-rate-3-ink: #F0BC98;
+  --color-danger-tint: #35231D;
+  --color-danger-line: #5C3B30;
+  --color-bar-muted: #4B6656;
 }
 
 body {

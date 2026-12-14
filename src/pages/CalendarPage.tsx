@@ -67,9 +67,9 @@ export default function CalendarPage() {
               </>
             ) : (
               <>
-                <span className="inline-block h-[1em] w-36 animate-pulse rounded bg-[#ECEAE4] align-middle" />
+                <span className="inline-block h-[1em] w-36 animate-pulse rounded bg-fill align-middle" />
                 <br />
-                <span className="inline-block h-[1em] w-24 animate-pulse rounded bg-[#ECEAE4] align-middle" />
+                <span className="inline-block h-[1em] w-24 animate-pulse rounded bg-fill align-middle" />
               </>
             )}
           </p>
@@ -104,15 +104,15 @@ export default function CalendarPage() {
 
       <p className="-mt-1.5 px-1 text-[13px] text-ink-muted">แตะวันที่เพื่อดู แก้ไข หรือตั้งเป็นวันลา</p>
 
-      <Card className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-[20px] px-[18px] py-4 text-sm text-[#3F4548]">
+      <Card className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-[20px] px-[18px] py-4 text-sm text-ink-3">
         <Legend swatch={<span className="size-2.5 rounded-full bg-rate-1" />}>เรท 1 เท่า</Legend>
         <Legend swatch={<span className="size-2.5 rounded-full bg-rate-15" />}>เรท 1.5 เท่า</Legend>
         <Legend swatch={<span className="size-2.5 rounded-full bg-rate-3" />}>เรท 3 เท่า</Legend>
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-[#DCDAD4] bg-[#ECEBE7]" />}>ลา / หยุดยาว</Legend>
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-[#B5AFA3]" />}>ยังไม่บันทึก</Legend>
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border-2 border-sage-600 bg-[#EAF1EC]" />}>วันนี้</Legend>
+        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-leave bg-chip" />}>ลา / หยุดยาว</Legend>
+        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-line-dash" />}>ยังไม่บันทึก</Legend>
+        <Legend swatch={<span className="h-3.5 w-[18px] rounded border-2 border-sage-600 bg-sage-25" />}>วันนี้</Legend>
         <Legend swatch={<span className="rounded-md bg-sage-50 px-1 text-[10px] font-semibold text-sage-700">ตัดรอบ</span>}>วันตัดรอบ</Legend>
-        <Legend swatch={<span className="rounded-md bg-[#F4E2D4] px-1 text-[10px] font-semibold text-[#7A4325]">เงินเข้า</span>}>วันเงินเข้า</Legend>
+        <Legend swatch={<span className="rounded-md bg-rate-3-tint px-1 text-[10px] font-semibold text-rate-3-ink">เงินเข้า</span>}>วันเงินเข้า</Legend>
       </Card>
 
       <Link

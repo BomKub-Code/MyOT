@@ -35,7 +35,7 @@ export function ChoiceButtons<T extends string>({
             className={`h-11 flex-1 rounded-xl text-[15px] ${
               selected
                 ? 'border-[1.5px] border-sage-600 bg-sage-50 font-bold text-sage-700'
-                : 'border border-[#D9D5CB] bg-card text-ink'
+                : 'border border-field-line bg-card text-ink'
             }`}
           >
             {o.label}
@@ -63,7 +63,7 @@ export function Segmented<T extends string>({
   label, options, value, onChange,
 }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-2xl bg-[#ECEAE4] p-1">
+    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-2xl bg-fill p-1">
       {options.map((o) => {
         const selected = o.value === value
         return (
@@ -74,7 +74,7 @@ export function Segmented<T extends string>({
             aria-checked={selected}
             onClick={() => onChange(o.value)}
             className={`h-11 flex-1 rounded-xl text-[15px] transition ${
-              selected ? 'bg-card font-bold text-sage-700 shadow-[0_1px_2px_rgba(47,52,55,0.1)]' : 'text-[#4A5053]'
+              selected ? 'bg-card font-bold text-sage-700 shadow-[0_1px_2px_rgba(47,52,55,0.1)]' : 'text-ink-2'
             }`}
           >
             {o.label}

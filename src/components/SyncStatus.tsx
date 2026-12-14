@@ -27,10 +27,10 @@ export default function SyncStatus() {
     <div
       role="status"
       className={`animate-drop-in mb-3 flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm ${
-        online ? 'bg-sage-50 text-sage-700' : 'bg-[#ECEBE7] text-[#3F4548]'
+        online ? 'bg-sage-50 text-sage-700' : 'bg-chip text-ink-3'
       }`}
     >
-      <span className={`size-2 shrink-0 rounded-full ${online ? 'bg-sage-600' : 'bg-[#8A8F91]'}`} aria-hidden="true" />
+      <span className={`size-2 shrink-0 rounded-full ${online ? 'bg-sage-600' : 'bg-icon'}`} aria-hidden="true" />
       {online
         ? `กำลังส่งบันทึกที่ค้าง ${pending} รายการ…`
         : pending > 0

@@ -14,6 +14,9 @@ import './index.css'
 import { AuthProvider } from './auth/AuthProvider'
 import PwaUpdater from './components/PwaUpdater'
 import { router } from './router'
+import { watchSystemTheme } from './lib/theme'
+
+watchSystemTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
