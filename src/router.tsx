@@ -3,6 +3,7 @@ import AppLayout from './layouts/AppLayout'
 import RequireAuth from './layouts/RequireAuth'
 import RequireProfile from './layouts/RequireProfile'
 import CalendarPage from './pages/CalendarPage'
+import EditIncomePage from './pages/EditIncomePage'
 import RecordRoute from './pages/RecordPage'
 import SettingsPage from './pages/SettingsPage'
 import SetupPage from './pages/SetupPage'
@@ -17,6 +18,8 @@ export const router = createBrowserRouter([
       {
         Component: RequireProfile,
         children: [
+          // ฟีเจอร์ 6: หน้าแก้ไขรายได้ (เต็มจอ ไม่มีเมนูล่าง)
+          { path: 'settings/income', Component: EditIncomePage },
           {
             Component: AppLayout,
             children: [
@@ -28,6 +31,7 @@ export const router = createBrowserRouter([
               { path: 'calendar', Component: CalendarPage },
               // ฟีเจอร์ 5: สรุปรอบเงินเดือน
               { path: 'summary', Component: SummaryPage },
+              // ฟีเจอร์ 6: ตั้งค่า
               { path: 'settings', Component: SettingsPage },
             ],
           },
