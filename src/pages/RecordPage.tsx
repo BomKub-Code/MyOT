@@ -5,8 +5,8 @@ import { Card, PrimaryButton, Segmented } from '../components/ui'
 import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
-import { defaultStatusFor, entryOtAmount, formatBaht, hourlyRate } from '../domain/pay'
-import { salaryForDate } from '../domain/salary'
+import { defaultStatusFor, entryOtAmount, formatBaht } from '../domain/pay'
+import { hourlyRateForDate } from '../domain/salary'
 import type { DayStatus, OtEntry, Profile } from '../domain/types'
 import HoursStepper from '../features/record/HoursStepper'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
@@ -61,6 +61,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const [status, setStatus] = useState<DayStatus>(entry?.status ?? defaultStatusFor(date))
   const [h15, setH15] = useState(entry?.hours15 ?? 0)
   const [h1, setH1] = useState(entry?.hours1 ?? 0)
+  const [h2, setH2] = useState(entry?.hours2 ?? 0)
   const [h3, setH3] = useState(entry?.hours3 ?? 0)
   const [note, setNote] = useState(entry?.note ?? '')
   const [saving, setSaving] = useState(false)
@@ -91,10 +92,11 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     status,
     hours15: isLeave ? 0 : h15,
     hours1: isLeave ? 0 : h1,
+    hours2: isLeave ? 0 : h2,
     hours3: isLeave ? 0 : h3,
     note: note.trim(),
   }
-  const amount = entryOtAmount(draft, hourlyRate(salaryForDate(profile, date)))
+  const amount = entryOtAmount(draft, hourlyRateForDate(profile, date))
   const existed = entry !== null
 
   const save = async () => {
@@ -177,9 +179,10 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
             ชั่วโมงโอทีแยกตามเรท <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
           </h2>
           <Card className="rounded-[20px] px-4 py-1">
-            {/* เรียงจากเรทต่ำไปสูง: 1 → 1.5 → 3 */}
+            {/* เรียงจากเรทต่ำไปสูง: 1 → 1.5 → 2 → 3 */}
             <HoursStepper label="1 เท่า" hint="ทำงานวันหยุด" color="bg-rate-1" value={h1} onChange={setH1} />
             <HoursStepper label="1.5 เท่า" hint="หลังเลิกงาน" color="bg-rate-15" value={h15} onChange={setH15} />
+            <HoursStepper label="2 เท่า" hint="สองแรง" color="bg-rate-2" value={h2} onChange={setH2} />
             <HoursStepper label="3 เท่า" hint="โอทีวันหยุด" color="bg-rate-3" value={h3} onChange={setH3} />
           </Card>
         </section>

@@ -1,6 +1,6 @@
 import { addDays, type ISODate } from './dates'
-import { cycleFor, type PayCycle } from './pay'
-import type { Profile, SalaryChange } from './types'
+import { cycleFor, hourlyRate, type PayCycle } from './pay'
+import type { PayType, Profile, SalaryChange } from './types'
 
 /**
  * เงินเดือนตามช่วงเวลา
@@ -28,6 +28,19 @@ export function salaryForCycle(profile: Profile, cycle: Pick<PayCycle, 'end'>): 
 /** เงินเดือนของรอบที่ date อยู่ (ใช้คิดเงิน OT ของวันนั้น) */
 export function salaryForDate(profile: Profile, date: ISODate): number {
   return salaryForCycle(profile, cycleFor(date, profile.cutoffDay))
+}
+
+/** ค่าแรงต่อชั่วโมงของวันที่ date (ใช้คิดเงิน OT ของวันนั้น) */
+export function hourlyRateForDate(profile: Profile, date: ISODate): number {
+  return hourlyRate(salaryForDate(profile, date), profile.payType)
+}
+
+/**
+ * เปลี่ยนแบบการจ่าย (รายเดือน ↔ รายวัน)
+ * ตัวเลขเก่าเป็นคนละหน่วยกับแบบใหม่ จึงใช้ค่าใหม่กับทุกรอบและล้างประวัติ
+ */
+export function setPayType(profile: Profile, payType: PayType, salary: number): Profile {
+  return { ...profile, payType, salary, salaryChanges: [] }
 }
 
 /** ตัดรายการที่ไม่ได้เปลี่ยนค่าจริง (เท่ากับเงินเดือนก่อนหน้า) และเรียงตามวัน */

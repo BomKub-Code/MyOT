@@ -1,9 +1,10 @@
-import type { DayStatus, IncomeItem, OtEntry, Profile } from '../domain/types'
+import type { DayStatus, IncomeItem, OtEntry, PayType, Profile } from '../domain/types'
 
 // แปลงระหว่างแถวในฐานข้อมูล (snake_case, ตาม supabase/schema.sql) กับชนิดข้อมูลในแอป
 
 export type ProfileRow = {
   user_id: string
+  pay_type?: PayType | null
   salary: number | string
   salary_changes?: { from: string; salary: number | string }[] | null
   cutoff_day: number | null
@@ -23,6 +24,7 @@ export type OtEntryRow = {
   status: DayStatus
   hours_15: number | string
   hours_1: number | string
+  hours_2?: number | string | null
   hours_3: number | string
   note: string | null
 }
@@ -31,6 +33,7 @@ export type OtEntryRow = {
 const num = (v: number | string) => Number(v)
 
 export const profileFromRow = (r: ProfileRow): Profile => ({
+  payType: r.pay_type ?? 'monthly',
   salary: num(r.salary),
   salaryChanges: (r.salary_changes ?? []).map((c) => ({ from: c.from, salary: num(c.salary) })),
   cutoffDay: r.cutoff_day,
@@ -38,6 +41,7 @@ export const profileFromRow = (r: ProfileRow): Profile => ({
 })
 export const profileToRow = (userId: string, p: Profile) => ({
   user_id: userId,
+  pay_type: p.payType ?? 'monthly',
   salary: p.salary,
   salary_changes: p.salaryChanges ?? [],
   cutoff_day: p.cutoffDay,
@@ -66,6 +70,7 @@ export const entryFromRow = (r: OtEntryRow): OtEntry => ({
   status: r.status,
   hours15: num(r.hours_15),
   hours1: num(r.hours_1),
+  hours2: num(r.hours_2 ?? 0),
   hours3: num(r.hours_3),
   note: r.note ?? '',
 })
@@ -75,6 +80,7 @@ export const entryToRow = (userId: string, e: OtEntry) => ({
   status: e.status,
   hours_15: e.hours15,
   hours_1: e.hours1,
+  hours_2: e.hours2 ?? 0,
   hours_3: e.hours3,
   note: e.note === '' ? null : e.note,
   updated_at: new Date().toISOString(),

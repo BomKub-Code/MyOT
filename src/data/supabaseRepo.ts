@@ -15,7 +15,7 @@ export function createSupabaseRepo(db: Pick<Db, 'from'>, userId: string): Repo {
 
   return {
     async getProfile() {
-      const { data, error } = await db.from('profiles').select('user_id, salary, salary_changes, cutoff_day, payday').eq('user_id', userId).maybeSingle()
+      const { data, error } = await db.from('profiles').select('user_id, pay_type, salary, salary_changes, cutoff_day, payday').eq('user_id', userId).maybeSingle()
       if (error) fail('โหลดโปรไฟล์', error)
       return data ? profileFromRow(data as ProfileRow) : null
     },
@@ -50,7 +50,7 @@ export function createSupabaseRepo(db: Pick<Db, 'from'>, userId: string): Repo {
     async listEntries(start, end) {
       const { data, error } = await db
         .from('ot_entries')
-        .select('user_id, work_date, status, hours_15, hours_1, hours_3, note')
+        .select('user_id, work_date, status, hours_15, hours_1, hours_2, hours_3, note')
         .eq('user_id', userId)
         .gte('work_date', start)
         .lte('work_date', end)
@@ -62,7 +62,7 @@ export function createSupabaseRepo(db: Pick<Db, 'from'>, userId: string): Repo {
     async getEntry(date) {
       const { data, error } = await db
         .from('ot_entries')
-        .select('user_id, work_date, status, hours_15, hours_1, hours_3, note')
+        .select('user_id, work_date, status, hours_15, hours_1, hours_2, hours_3, note')
         .eq('user_id', userId)
         .eq('work_date', date)
         .maybeSingle()

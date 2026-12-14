@@ -35,7 +35,7 @@ export default function SummaryPage() {
   const pay = paydayText(payday, today)
   const weeks = weeklyOt(cycle, entries, s.rate, today)
   const money = (n: number) => (hidden ? MASK : formatBahtWhole(n))
-  const totalHours = s.hours.hours15 + s.hours.hours1 + s.hours.hours3
+  const totalHours = s.hours.hours15 + s.hours.hours1 + s.hours.hours2 + s.hours.hours3
   const share = (n: number) => (s.ot.total > 0 ? (n / s.ot.total) * 100 : 0)
   const cutoffText = profile.cutoffDay ? `ตัดรอบวันที่ ${profile.cutoffDay}` : 'ตัดรอบสิ้นเดือน'
   const payText = profile.payday ? `จ่ายวันที่ ${profile.payday}` : 'จ่ายสิ้นเดือน'
@@ -52,6 +52,7 @@ export default function SummaryPage() {
   const rates = [
     { key: 'hours1', label: '1 เท่า', color: 'bg-rate-1', hours: s.hours.hours1, amount: s.ot.hours1 },
     { key: 'hours15', label: '1.5 เท่า', color: 'bg-rate-15', hours: s.hours.hours15, amount: s.ot.hours15 },
+    { key: 'hours2', label: '2 เท่า', color: 'bg-rate-2', hours: s.hours.hours2, amount: s.ot.hours2 },
     { key: 'hours3', label: '3 เท่า', color: 'bg-rate-3', hours: s.hours.hours3, amount: s.ot.hours3 },
   ]
   const navBtn = 'flex size-12 items-center justify-center rounded-full border border-line bg-card disabled:opacity-35'
@@ -96,7 +97,7 @@ export default function SummaryPage() {
           {hidden ? MASK : formatBaht(s.total)} <span className="text-lg font-medium">บาท</span>
         </p>
         <p className="mt-1 text-sm text-ink-muted">
-          เงินเดือนและเงินพิเศษ {money(s.base)} · โอที {money(s.ot.total)}
+          {s.payType === 'daily' ? 'ค่าแรง' : 'เงินเดือน'}และเงินพิเศษ {money(s.base)} · โอที {money(s.ot.total)}
         </p>
         <p className="mt-2.5 flex h-8 items-center gap-1.5 self-start rounded-full bg-sage-25 px-3 text-sm font-semibold text-sage-700">
           <IconCalendar size={16} />
@@ -162,7 +163,11 @@ export default function SummaryPage() {
       {/* รายได้ */}
       <Card className="flex flex-col gap-0.5 rounded-[20px] px-5 py-4">
         <h2 className="mb-1 font-semibold">รายได้รอบนี้</h2>
-        <Row label="เงินเดือน" value={money(s.salary)} />
+        {s.payType === 'daily' ? (
+          <Row label="ค่าแรงรายวัน" note={`${s.paidDays} วัน`} value={money(s.salary)} />
+        ) : (
+          <Row label="เงินเดือน" value={money(s.salary)} />
+        )}
         {s.items.map((it) => (
           <Row
             key={it.id}

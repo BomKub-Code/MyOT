@@ -24,10 +24,10 @@ describe('dayCell', () => {
   it('วันที่บันทึกโอที 1.5 เท่า มีจุดฟ้า', () => {
     const c = dayCell('2026-12-09', e({ hours15: 2 }), ctx)
     expect(c.kind).toBe('recorded')
-    expect(c.dots).toEqual({ r15: true, r1: false, r3: false })
+    expect(c.dots).toEqual({ r15: true, r1: false, r2: false, r3: false })
   })
   it('วันหยุด 8 + 3 ชม. มีจุด 1 เท่าและ 3 เท่า', () => {
-    expect(dayCell('2026-12-12', e({ status: 'off', hours1: 8, hours3: 3 }), ctx).dots).toEqual({ r15: false, r1: true, r3: true })
+    expect(dayCell('2026-12-12', e({ status: 'off', hours1: 8, hours3: 3 }), ctx).dots).toEqual({ r15: false, r1: true, r2: false, r3: true })
   })
   it('วันลาเป็นสีเทาและมีป้าย ลา แม้เป็นวันตัดรอบ', () => {
     const c = dayCell('2026-12-20', e({ status: 'leave' }), ctx)
