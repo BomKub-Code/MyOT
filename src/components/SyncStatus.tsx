@@ -26,7 +26,7 @@ export default function SyncStatus() {
   return (
     <div
       role="status"
-      className={`mb-3 flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm ${
+      className={`animate-drop-in mb-3 flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm ${
         online ? 'bg-sage-50 text-sage-700' : 'bg-[#ECEBE7] text-[#3F4548]'
       }`}
     >
