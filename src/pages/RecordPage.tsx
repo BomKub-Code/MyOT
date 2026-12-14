@@ -83,7 +83,9 @@ function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean;
     try {
       await repo.saveEntry(draft)
       setLoaded({ ...loaded, entry: draft })
-      setToast(existed ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกแล้ว')
+      setToast(
+        navigator.onLine ? (existed ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกแล้ว') : 'บันทึกในเครื่องแล้ว จะส่งเมื่อมีเน็ต',
+      )
     } catch {
       setToast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')
     } finally {

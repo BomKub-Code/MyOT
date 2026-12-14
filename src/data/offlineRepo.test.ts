@@ -1,0 +1,110 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { OtEntry } from '../domain/types'
+import { NetworkError } from './errors'
+import { createLocalRepo } from './localRepo'
+import { createOfflineRepo } from './offlineRepo'
+import type { Repo } from './repo'
+
+function memoryStorage(): Storage {
+  const mem = new Map<string, string>()
+  return {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => void mem.set(k, v),
+    removeItem: (k) => void mem.delete(k),
+    clear: () => mem.clear(),
+    key: () => null,
+    get length() {
+      return mem.size
+    },
+  }
+}
+
+/** ระบบปลายทางจำลอง ปิด/เปิดเน็ตได้ */
+function fakeRemote() {
+  globalThis.localStorage = memoryStorage()
+  const server = createLocalRepo('server')
+  const state = { online: true }
+  const guard = <T extends unknown[], R>(fn: (...a: T) => Promise<R>) => async (...a: T) => {
+    if (!state.online) throw new NetworkError('offline')
+    return fn(...a)
+  }
+  const remote: Repo = {
+    getProfile: guard(server.getProfile),
+    saveProfile: guard(server.saveProfile),
+    listIncomeItems: guard(server.listIncomeItems),
+    replaceIncomeItems: guard(server.replaceIncomeItems),
+    listEntries: guard(server.listEntries),
+    getEntry: guard(server.getEntry),
+    saveEntry: guard(server.saveEntry),
+    deleteEntry: guard(server.deleteEntry),
+  }
+  return { remote, server, state }
+}
+
+const entry = (workDate: string, hours15 = 2): OtEntry => ({ workDate, status: 'work', hours15, hours1: 0, hours3: 0, note: '' })
+
+let f: ReturnType<typeof fakeRemote>
+let repo: ReturnType<typeof createOfflineRepo>
+beforeEach(() => {
+  f = fakeRemote()
+  repo = createOfflineRepo(f.remote, 'u1', memoryStorage())
+})
+
+describe('offlineRepo', () => {
+  it('ออนไลน์: บันทึกตรงขึ้นระบบ ไม่มีรายการค้าง', async () => {
+    await repo.saveEntry(entry('2026-12-18'))
+    expect(await f.server.getEntry('2026-12-18')).toEqual(entry('2026-12-18'))
+    expect(repo.pendingCount()).toBe(0)
+  })
+
+  it('เน็ตหลุด: บันทึกได้ เห็นในหน้าจอทันที และค้างไว้ 1 รายการ', async () => {
+    f.state.online = false
+    await repo.saveEntry(entry('2026-12-18'))
+    expect(repo.pendingCount()).toBe(1)
+    expect(await repo.getEntry('2026-12-18')).toEqual(entry('2026-12-18'))
+    expect(await f.server.getEntry('2026-12-18')).toBeNull()
+  })
+
+  it('เน็ตกลับมา: flush ส่งขึ้นระบบ แล้วไม่มีรายการค้าง', async () => {
+    f.state.online = false
+    await repo.saveEntry(entry('2026-12-18'))
+    f.state.online = true
+    expect(await repo.flush()).toBe(0)
+    expect(await f.server.getEntry('2026-12-18')).toEqual(entry('2026-12-18'))
+  })
+
+  it('แก้วันเดิมหลายครั้งตอนออฟไลน์ เก็บแค่ครั้งล่าสุด', async () => {
+    f.state.online = false
+    await repo.saveEntry(entry('2026-12-18', 2))
+    await repo.saveEntry(entry('2026-12-18', 3))
+    expect(repo.pendingCount()).toBe(1)
+    f.state.online = true
+    await repo.flush()
+    expect((await f.server.getEntry('2026-12-18'))?.hours15).toBe(3)
+  })
+
+  it('ลบตอนออฟไลน์ แล้วส่งการลบตอนเน็ตกลับมา', async () => {
+    await repo.saveEntry(entry('2026-12-18'))
+    f.state.online = false
+    await repo.deleteEntry('2026-12-18')
+    expect(await repo.getEntry('2026-12-18')).toBeNull()
+    f.state.online = true
+    await repo.flush()
+    expect(await f.server.getEntry('2026-12-18')).toBeNull()
+  })
+
+  it('เปิดแอปตอนออฟไลน์: ใช้ข้อมูลที่เคยโหลดไว้', async () => {
+    await f.server.saveProfile({ salary: 18000, cutoffDay: 20, payday: null })
+    await f.server.saveEntry(entry('2026-12-09'))
+    await repo.getProfile()
+    await repo.listEntries('2026-12-01', '2026-12-31')
+    f.state.online = false
+    expect(await repo.getProfile()).toEqual({ salary: 18000, cutoffDay: 20, payday: null })
+    expect(await repo.listEntries('2026-12-01', '2026-12-31')).toEqual([entry('2026-12-09')])
+  })
+
+  it('แก้รายได้ตอนออฟไลน์ไม่ได้ (แจ้ง error)', async () => {
+    f.state.online = false
+    await expect(repo.saveProfile({ salary: 1, cutoffDay: null, payday: null })).rejects.toBeInstanceOf(NetworkError)
+  })
+})

@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { NetworkError } from '../../data/errors'
 import { ChoiceButtons, IconButton, PrimaryButton, Card } from '../../components/ui'
 import { formatAmountInput, parseAmount } from '../../domain/number'
 import { hourlyRate, formatBaht } from '../../domain/pay'
@@ -87,8 +88,8 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
     setSaving(true)
     try {
       await onSubmit(value)
-    } catch {
-      setErrors(['บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'])
+    } catch (err) {
+      setErrors([err instanceof NetworkError ? 'ต้องต่อเน็ตก่อนจึงจะบันทึกรายได้ได้' : 'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'])
       setSaving(false)
     }
   }
