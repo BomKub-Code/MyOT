@@ -50,8 +50,8 @@ export default function SummaryPage() {
   }
 
   const rates = [
-    { key: 'hours15', label: '1.5 เท่า', color: 'bg-rate-15', hours: s.hours.hours15, amount: s.ot.hours15 },
     { key: 'hours1', label: '1 เท่า', color: 'bg-rate-1', hours: s.hours.hours1, amount: s.ot.hours1 },
+    { key: 'hours15', label: '1.5 เท่า', color: 'bg-rate-15', hours: s.hours.hours15, amount: s.ot.hours15 },
     { key: 'hours3', label: '3 เท่า', color: 'bg-rate-3', hours: s.hours.hours3, amount: s.ot.hours3 },
   ]
   const navBtn = 'flex size-12 items-center justify-center rounded-full border border-line bg-card disabled:opacity-35'

@@ -105,8 +105,8 @@ export default function CalendarPage() {
       <p className="-mt-1.5 px-1 text-[13px] text-ink-muted">แตะวันที่เพื่อดู แก้ไข หรือตั้งเป็นวันลา</p>
 
       <Card className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-[20px] px-[18px] py-4 text-sm text-[#3F4548]">
-        <Legend swatch={<span className="size-2.5 rounded-full bg-rate-15" />}>เรท 1.5 เท่า</Legend>
         <Legend swatch={<span className="size-2.5 rounded-full bg-rate-1" />}>เรท 1 เท่า</Legend>
+        <Legend swatch={<span className="size-2.5 rounded-full bg-rate-15" />}>เรท 1.5 เท่า</Legend>
         <Legend swatch={<span className="size-2.5 rounded-full bg-rate-3" />}>เรท 3 เท่า</Legend>
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-[#DCDAD4] bg-[#ECEBE7]" />}>ลา / หยุดยาว</Legend>
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-[#B5AFA3]" />}>ยังไม่บันทึก</Legend>

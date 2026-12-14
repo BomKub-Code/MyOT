@@ -52,7 +52,7 @@ export function dayCell(
   }
   const tag = kind === 'leave' ? 'ลา' : ctx.cutoffDates.has(date) ? 'ตัดรอบ' : ctx.paydays.has(date) ? 'เงินเข้า' : null
 
-  const rates = [dots.r15 && '1.5 เท่า', dots.r1 && '1 เท่า', dots.r3 && '3 เท่า'].filter(Boolean).join(' ')
+  const rates = [dots.r1 && '1 เท่า', dots.r15 && '1.5 เท่า', dots.r3 && '3 เท่า'].filter(Boolean).join(' ')
   const state =
     kind === 'leave' ? 'ลา' : kind === 'recorded' ? (rates ? `บันทึกแล้ว โอที ${rates}` : 'บันทึกแล้ว ไม่มีโอที') : kind === 'future' ? 'ยังไม่ถึง' : 'ยังไม่บันทึก'
   const extra = [isToday && 'วันนี้', tag === 'ตัดรอบ' && 'วันตัดรอบ', ctx.paydays.has(date) && 'วันเงินเข้า'].filter(Boolean).join(' ')
