@@ -3,12 +3,14 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import './index.css'
 import { AuthProvider } from './auth/AuthProvider'
+import PwaUpdater from './components/PwaUpdater'
 import { router } from './router'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
       <RouterProvider router={router} />
+      <PwaUpdater />
     </AuthProvider>
   </StrictMode>,
 )

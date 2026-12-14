@@ -3,11 +3,13 @@ import {
   entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profileToRow,
   type IncomeItemRow, type OtEntryRow, type ProfileRow,
 } from './mappers'
+import { isOffline, looksLikeNetworkFailure, NetworkError } from './errors'
 import type { Repo } from './repo'
 
 /** เก็บข้อมูลใน Supabase (Row Level Security ใน schema.sql ทำให้เข้าถึงได้เฉพาะข้อมูลของตัวเอง) */
 export function createSupabaseRepo(db: SupabaseClient, userId: string): Repo {
   const fail = (action: string, error: { message: string }) => {
+    if (isOffline() || looksLikeNetworkFailure(error.message)) throw new NetworkError(`${action}: ไม่มีการเชื่อมต่อ`)
     throw new Error(`${action}: ${error.message}`)
   }
 
