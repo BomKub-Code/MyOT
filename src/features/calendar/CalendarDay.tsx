@@ -29,8 +29,8 @@ export default function CalendarDay({ cell, href }: { cell: DayCell; href: strin
         <span className={`animate-fade-in rounded-md px-1 text-[10px] leading-4 font-semibold ${TAG_STYLE[cell.tag]}`}>{cell.tag}</span>
       ) : (
         <span className="animate-fade-in flex h-[7px] gap-[3px]" aria-hidden="true">
-          {cell.dots.r15 && <span className="size-[7px] rounded-full bg-rate-15" />}
           {cell.dots.r1 && <span className="size-[7px] rounded-full bg-rate-1" />}
+          {cell.dots.r15 && <span className="size-[7px] rounded-full bg-rate-15" />}
           {cell.dots.r3 && <span className="size-[7px] rounded-full bg-rate-3" />}
         </span>
       )}

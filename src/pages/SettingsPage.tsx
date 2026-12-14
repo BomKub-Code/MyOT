@@ -57,8 +57,8 @@ export default function SettingsPage() {
             <span className="text-[13px] text-ink-muted">ตามกฎหมายแรงงาน</span>
           </span>
           <span className="flex gap-1.5 text-[13px] font-semibold">
-            <span className="rounded-lg bg-[#DCE7EF] px-2 py-0.5">1.5</span>
             <span className="rounded-lg bg-sage-50 px-2 py-0.5">1</span>
+            <span className="rounded-lg bg-[#DCE7EF] px-2 py-0.5">1.5</span>
             <span className="rounded-lg bg-[#F4E2D4] px-2 py-0.5">3</span>
           </span>
         </div>

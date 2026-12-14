@@ -160,12 +160,13 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
       ) : (
         <section className="animate-rise-in flex flex-col gap-2" aria-labelledby="hours-title">
           <h2 id="hours-title" className="text-[15px] font-semibold text-ink-soft">
-            ชั่วโมงโอทีแยกตามเรท
+            ชั่วโมงโอทีแยกตามเรท <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
           </h2>
           <Card className="rounded-[20px] px-4 py-1">
-            <HoursStepper label="1.5 เท่า" hint="หลังเลิกงาน วันทำงาน" color="bg-rate-15" value={h15} onChange={setH15} />
-            <HoursStepper label="1 เท่า" hint="ทำงานในวันหยุด" color="bg-rate-1" value={h1} onChange={setH1} />
-            <HoursStepper label="3 เท่า" hint="โอทีในวันหยุด" color="bg-rate-3" value={h3} onChange={setH3} />
+            {/* เรียงจากเรทต่ำไปสูง: 1 → 1.5 → 3 */}
+            <HoursStepper label="1 เท่า" hint="ทำงานวันหยุด" color="bg-rate-1" value={h1} onChange={setH1} />
+            <HoursStepper label="1.5 เท่า" hint="หลังเลิกงาน" color="bg-rate-15" value={h15} onChange={setH15} />
+            <HoursStepper label="3 เท่า" hint="โอทีวันหยุด" color="bg-rate-3" value={h3} onChange={setH3} />
           </Card>
         </section>
       )}

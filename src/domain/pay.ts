@@ -160,3 +160,20 @@ export function paydayText(payday: ISODate, today: ISODate): { label: string; da
   const daysLeft = daysBetween(today, payday)
   return { label: daysLeft > 0 ? `อีก ${daysLeft} วัน` : daysLeft === 0 ? 'วันนี้' : 'เข้าแล้ว', daysLeft }
 }
+
+/**
+ * แปลงชั่วโมงที่ผู้ใช้พิมพ์ → ตัวเลข (ปัดเป็นทีละครึ่งชั่วโมง เหมือนปุ่ม − / +)
+ * รับได้: "2", "2.5", "2,5", ".5", "2:30" (ชม.:นาที), ช่องว่าง = 0
+ * พิมพ์ผิดรูปแบบ → null, เกินสูงสุด → ใช้ค่าสูงสุด
+ */
+export function parseHoursInput(input: string, max = 16): number | null {
+  const s = input.trim().replace(',', '.').replace(/\s*ชม\.?$/, '')
+  if (s === '') return 0
+  let hours: number
+  const hm = s.match(/^(\d{1,2}):([0-5]?\d)$/)
+  if (hm) hours = Number(hm[1]) + Number(hm[2]) / 60
+  else if (/^\d*\.?\d+$|^\d+\.$/.test(s)) hours = Number(s)
+  else return null
+  if (!Number.isFinite(hours)) return null
+  return Math.min(max, Math.round(hours * 2) / 2)
+}
