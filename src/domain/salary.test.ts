@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { cycleFor, summarizeCycle } from './pay'
-import { removeSalaryChange, salaryForCycle, salaryForDate, salaryHistory, selectableCycles, setSalary } from './salary'
+import {
+  hourlyRateForDate, removeSalaryChange, salaryForCycle, salaryForDate, salaryHistory, selectableCycles, setPayType, setSalary,
+} from './salary'
 import type { OtEntry, Profile } from './types'
 
 const base: Profile = { salary: 18000, cutoffDay: 20, payday: 5 }
@@ -84,5 +86,15 @@ describe('สรุปรอบใช้เงินเดือนของร�
     const jan = summarizeCycle(raised, [], ot, cycleFor('2027-01-10', 20))
     expect(dec).toMatchObject({ salary: 18000, total: 18000 + 1125 })
     expect(jan).toMatchObject({ salary: 19000, total: 19000 + 1187.5 })
+  })
+})
+
+describe('เปลี่ยนแบบการจ่าย', () => {
+  it('ใช้ค่าใหม่ทุกรอบและล้างประวัติ (ตัวเลขเก่าเป็นคนละหน่วย)', () => {
+    const raised = setSalary(base, 19000, '2026-12-21')
+    const daily = setPayType(raised, 'daily', 400)
+    expect(daily).toMatchObject({ payType: 'daily', salary: 400, salaryChanges: [] })
+    expect(hourlyRateForDate(daily, '2026-01-10')).toBe(50)
+    expect(hourlyRateForDate(base, '2026-01-10')).toBe(75)
   })
 })

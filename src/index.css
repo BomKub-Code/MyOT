@@ -14,6 +14,7 @@
   --color-sage-700: #3F6A54;
   --color-rate-15: #6F94B0;
   --color-rate-1: #A9C9B2;
+  --color-rate-2: #C9A24A;
   --color-rate-3: #B9774E;
   --color-danger: #A4543A;
 
@@ -36,6 +37,7 @@
   --color-on-ink-muted: #C9CED0;
   --color-sage-25: #EAF1EC;
   --color-rate-15-tint: #DCE7EF;
+  --color-rate-2-tint: #F2E8CC;
   --color-rate-3-tint: #F4E2D4;
   --color-rate-3-ink: #7A4325;
   --color-danger-tint: #FBF3EF;
@@ -57,6 +59,7 @@
   --color-sage-700: #8FC4A6;
   --color-rate-15: #7EA5C2;
   --color-rate-1: #8DB89A;
+  --color-rate-2: #D6B565;
   --color-rate-3: #CF8B60;
   --color-danger: #E39073;
 
@@ -78,6 +81,7 @@
   --color-on-ink-muted: #4A524D;
   --color-sage-25: #1F2D25;
   --color-rate-15-tint: #22323E;
+  --color-rate-2-tint: #3A3320;
   --color-rate-3-tint: #3E2C21;
   --color-rate-3-ink: #F0BC98;
   --color-danger-tint: #35231D;
