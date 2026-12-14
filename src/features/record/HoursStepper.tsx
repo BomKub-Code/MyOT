@@ -26,7 +26,7 @@ export default function HoursStepper({ label, hint, color, value, onChange, step
         <IconMinus />
       </button>
       <output aria-live="polite" aria-label={`${label} ${formatHours(value)} ชั่วโมง`} className="flex w-[52px] flex-col items-center leading-tight">
-        <span className="text-[22px] font-bold tabular-nums">{formatHours(value)}</span>
+        <span key={value} className="animate-pop text-[22px] font-bold tabular-nums">{formatHours(value)}</span>
         <span className="text-xs text-ink-muted">ชม.</span>
       </output>
       <button type="button" className={btn} aria-label={`เพิ่ม ${label}`} onClick={() => set(value + step)} disabled={value >= max}>

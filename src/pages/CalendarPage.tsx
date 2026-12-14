@@ -7,6 +7,7 @@ import { dayCell, formatYearMonth, monthGrid, parseYearMonth, shiftMonth } from 
 import { formatDayMonth, formatMonthYear, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT } from '../domain/dates'
 import { cycleFor, paydayFor } from '../domain/pay'
 import type { OtEntry, Profile } from '../domain/types'
+import { withDirection } from '../lib/navDirection'
 import CalendarDay from '../features/calendar/CalendarDay'
 
 /** ฟีเจอร์ 4: ปฏิทินรายเดือน (?m=2026-12) */
@@ -52,7 +53,7 @@ export default function CalendarPage() {
 
   const go = (delta: number) => {
     const m = shiftMonth(year, month, delta)
-    setParams({ m: formatYearMonth(m.year, m.month) })
+    withDirection(delta > 0 ? 'forward' : 'back', () => setParams({ m: formatYearMonth(m.year, m.month) }))
   }
 
   const navBtn =
@@ -88,7 +89,7 @@ export default function CalendarPage() {
           ))}
         </div>
         {view ? (
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="animate-rise-in grid grid-cols-7 gap-1.5">
             {view.cells.map((c, i) =>
               c ? (
                 <CalendarDay key={c.date} cell={c} href={c.date === today ? '/record' : `/record/${c.date}`} />

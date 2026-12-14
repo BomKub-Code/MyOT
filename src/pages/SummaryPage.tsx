@@ -8,6 +8,7 @@ import {
   currentWeekIndex, cycleFor, formatBaht, formatBahtWhole, formatHours, paydayFor, paydayText, summarizeCycle, weeklyOt,
 } from '../domain/pay'
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
+import { withDirection } from '../lib/navDirection'
 import WeeklyChart from '../features/summary/WeeklyChart'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
 
@@ -53,11 +54,13 @@ export default function SummaryPage() {
   const cutoffText = profile.cutoffDay ? `ตัดรอบวันที่ ${profile.cutoffDay}` : 'ตัดรอบสิ้นเดือน'
   const payText = profile.payday ? `จ่ายวันที่ ${profile.payday}` : 'จ่ายสิ้นเดือน'
 
-  const goPrev = () => setParams({ d: addDays(cycle.start, -1) })
+  const goPrev = () => withDirection('back', () => setParams({ d: addDays(cycle.start, -1) }))
   const goNext = () => {
     const next = addDays(cycle.end, 1)
-    if (next >= cycleFor(today, profile.cutoffDay).start) setParams({})
-    else setParams({ d: next })
+    withDirection('forward', () => {
+      if (next >= cycleFor(today, profile.cutoffDay).start) setParams({})
+      else setParams({ d: next })
+    })
   }
 
   const rates = [
@@ -68,7 +71,7 @@ export default function SummaryPage() {
   const navBtn = 'flex size-12 items-center justify-center rounded-full border border-line bg-card disabled:opacity-35'
 
   return (
-    <div className="flex flex-col gap-3 tabular-nums">
+    <div className="animate-rise-in flex flex-col gap-3 tabular-nums">
       <header className="flex items-center justify-between gap-2 px-1">
         <div className="flex min-w-0 flex-col">
           <p className="text-[15px] text-ink-muted">สรุปรอบเงินเดือน</p>
@@ -150,7 +153,7 @@ export default function SummaryPage() {
             className="flex h-3 gap-[3px]"
           >
             {rates.map((r) =>
-              r.amount > 0 ? <div key={r.key} style={{ width: `${share(r.amount)}%` }} className={`rounded-md ${r.color}`} /> : null,
+              r.amount > 0 ? <div key={r.key} style={{ width: `${share(r.amount)}%` }} className={`rounded-md transition-[width] duration-500 ease-out ${r.color}`} /> : null,
             )}
           </div>
         )}

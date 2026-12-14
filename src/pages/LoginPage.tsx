@@ -28,7 +28,7 @@ export default function LoginPage() {
           </svg>
         </div>
         <div className="flex flex-col gap-2">
-          <h1 className="text-[34px] leading-tight font-bold">บันทึก OT</h1>
+          <h1 className="text-[34px] leading-tight font-bold">MyOT</h1>
           <p className="text-[17px] leading-relaxed text-ink-soft">
             จดชั่วโมงโอทีได้ในไม่กี่วินาที
             <br />
