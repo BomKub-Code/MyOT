@@ -76,6 +76,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     setStatus(entry?.status ?? defaultStatusFor(date))
     setH15(entry?.hours15 ?? 0)
     setH1(entry?.hours1 ?? 0)
+    setH2(entry?.hours2 ?? 0)
     setH3(entry?.hours3 ?? 0)
     setNote(entry?.note ?? '')
   }
