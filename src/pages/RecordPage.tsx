@@ -6,6 +6,7 @@ import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
 import { defaultStatusFor, entryOtAmount, formatBaht, hourlyRate } from '../domain/pay'
+import { salaryForDate } from '../domain/salary'
 import type { DayStatus, OtEntry, Profile } from '../domain/types'
 import HoursStepper from '../features/record/HoursStepper'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
@@ -80,7 +81,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     hours3: isLeave ? 0 : h3,
     note: note.trim(),
   }
-  const amount = entryOtAmount(draft, hourlyRate(profile.salary))
+  const amount = entryOtAmount(draft, hourlyRate(salaryForDate(profile, date)))
   const existed = entry !== null
 
   const save = async () => {

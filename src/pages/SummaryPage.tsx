@@ -162,7 +162,7 @@ export default function SummaryPage() {
       {/* รายได้ */}
       <Card className="flex flex-col gap-0.5 rounded-[20px] px-5 py-4">
         <h2 className="mb-1 font-semibold">รายได้รอบนี้</h2>
-        <Row label="เงินเดือน" value={money(profile.salary)} />
+        <Row label="เงินเดือน" value={money(s.salary)} />
         {s.items.map((it) => (
           <Row
             key={it.id}

@@ -26,7 +26,7 @@ export default function EditIncomePage() {
         </Link>
         <h1 className="text-[26px] leading-snug font-bold">แก้ไขรายได้</h1>
         <p className="text-sm leading-relaxed text-ink-muted">
-          ค่าที่แก้จะใช้คำนวณทุกรอบ รวมถึงรอบที่ผ่านมาแล้วด้วย
+          เงินเดือนเลือกได้ว่าเริ่มใช้รอบไหน ส่วนรายได้อื่นและรอบเงินเดือนใช้กับทุกรอบ
         </p>
       </header>
       {data ? (

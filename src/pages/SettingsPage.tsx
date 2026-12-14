@@ -4,7 +4,9 @@ import { useAuth } from '../auth/useAuth'
 import { Card } from '../components/ui'
 import { Bone } from '../components/Skeleton'
 import { useIncomeItemsQuery, useProfileQuery } from '../data/queries'
+import { todayISO } from '../domain/dates'
 import { formatAmountInput } from '../domain/number'
+import { salaryForDate } from '../domain/salary'
 
 const dayText = (day: number | null, prefix: string) => (day ? `${prefix}วันที่ ${day}` : `${prefix}สิ้นเดือน`)
 
@@ -29,7 +31,7 @@ export default function SettingsPage() {
       <Section title="รายได้">
         {data ? (
           <>
-            <Row label="เงินเดือน" value={`${formatAmountInput(data.profile.salary)} บาท`} />
+            <Row label="เงินเดือน" value={`${formatAmountInput(salaryForDate(data.profile, todayISO()))} บาท`} />
             {data.items.map((it) => (
               <Row key={it.id} label={it.name} value={`${formatAmountInput(it.amount)} บาท/${it.perDay ? 'วัน' : 'เดือน'}`} />
             ))}

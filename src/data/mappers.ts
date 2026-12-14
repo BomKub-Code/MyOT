@@ -2,7 +2,13 @@ import type { DayStatus, IncomeItem, OtEntry, Profile } from '../domain/types'
 
 // แปลงระหว่างแถวในฐานข้อมูล (snake_case, ตาม supabase/schema.sql) กับชนิดข้อมูลในแอป
 
-export type ProfileRow = { user_id: string; salary: number | string; cutoff_day: number | null; payday: number | null }
+export type ProfileRow = {
+  user_id: string
+  salary: number | string
+  salary_changes?: { from: string; salary: number | string }[] | null
+  cutoff_day: number | null
+  payday: number | null
+}
 export type IncomeItemRow = {
   id: string
   user_id: string
@@ -26,12 +32,14 @@ const num = (v: number | string) => Number(v)
 
 export const profileFromRow = (r: ProfileRow): Profile => ({
   salary: num(r.salary),
+  salaryChanges: (r.salary_changes ?? []).map((c) => ({ from: c.from, salary: num(c.salary) })),
   cutoffDay: r.cutoff_day,
   payday: r.payday,
 })
 export const profileToRow = (userId: string, p: Profile) => ({
   user_id: userId,
   salary: p.salary,
+  salary_changes: p.salaryChanges ?? [],
   cutoff_day: p.cutoffDay,
   payday: p.payday,
   updated_at: new Date().toISOString(),
