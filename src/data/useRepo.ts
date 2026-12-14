@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { supabase } from '../lib/supabase'
+import { withDebugLatency } from './debugLatency'
 import { createLocalRepo } from './localRepo'
 import { createOfflineRepo, type OfflineRepo } from './offlineRepo'
 import type { Repo } from './repo'
@@ -15,7 +16,10 @@ export function useRepo(): Repo {
   const userId = user?.id ?? 'anonymous'
   const useCloud = supabase !== null && user !== null && !user.isGuest
   return useMemo(
-    () => (useCloud && supabase ? createOfflineRepo(createSupabaseRepo(supabase, userId), userId) : createLocalRepo(userId)),
+    () =>
+      withDebugLatency(
+        useCloud && supabase ? createOfflineRepo(createSupabaseRepo(supabase, userId), userId) : createLocalRepo(userId),
+      ),
     [useCloud, userId],
   )
 }

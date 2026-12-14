@@ -1,29 +1,19 @@
-import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { IconChevronLeft } from '../components/icons'
-import { useRepo } from '../data/useRepo'
-import type { IncomeItem, Profile } from '../domain/types'
+import { PageSkeleton } from '../components/Skeleton'
+import { useDataActions, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import IncomeForm, { type IncomeFormValue } from '../features/income/IncomeForm'
 
 /** ฟีเจอร์ 6: แก้ไขรายได้ ใช้ฟอร์มเดียวกับหน้าตั้งค่าครั้งแรก */
 export default function EditIncomePage() {
-  const repo = useRepo()
   const navigate = useNavigate()
-  const [data, setData] = useState<{ profile: Profile; items: IncomeItem[] } | null>(null)
-
-  useEffect(() => {
-    let alive = true
-    Promise.all([repo.getProfile(), repo.listIncomeItems()]).then(([profile, items]) => {
-      if (alive && profile) setData({ profile, items })
-    })
-    return () => {
-      alive = false
-    }
-  }, [repo])
+  const { saveIncome } = useDataActions()
+  const profile = useProfileQuery().data
+  const items = useIncomeItemsQuery().data
+  const data = profile && items ? { profile, items } : null
 
   const handleSubmit = async ({ profile, items }: IncomeFormValue) => {
-    await repo.saveProfile(profile)
-    await repo.replaceIncomeItems(items)
+    await saveIncome(profile, items)
     navigate('/settings', { replace: true })
   }
 
@@ -47,7 +37,7 @@ export default function EditIncomePage() {
           onSubmit={handleSubmit}
         />
       ) : (
-        <p className="py-10 text-center text-ink-muted">กำลังโหลด…</p>
+        <PageSkeleton cards={[142, 127, 127, 230]} />
       )}
     </main>
   )
