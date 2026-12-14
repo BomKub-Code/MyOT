@@ -6,10 +6,12 @@ import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
 import { defaultStatusFor, entryOtAmount, formatBaht } from '../domain/pay'
+import { RATE_INFO, rateHint, visibleRates, type RateKey } from '../domain/rates'
 import { hourlyRateForDate } from '../domain/salary'
 import type { DayStatus, OtEntry, Profile } from '../domain/types'
 import HoursStepper from '../features/record/HoursStepper'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
+import { useShowAllRates } from '../lib/useShowAllRates'
 
 const STATUS_OPTIONS: { value: DayStatus; label: string }[] = [
   { value: 'work', label: 'วันทำงาน' },
@@ -98,6 +100,15 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     note: note.trim(),
   }
   const amount = entryOtAmount(draft, hourlyRateForDate(profile, date))
+  const [showAllRates, setShowAllRates] = useShowAllRates()
+  const fields: Record<RateKey, [number, (v: number) => void]> = {
+    hours1: [h1, setH1],
+    hours15: [h15, setH15],
+    hours2: [h2, setH2],
+    hours3: [h3, setH3],
+  }
+  const shown = visibleRates(profile.payType, { hours1: h1, hours15: h15, hours2: h2, hours3: h3 }, showAllRates)
+  const hiddenCount = 4 - shown.length
   const existed = entry !== null
 
   const save = async () => {
@@ -180,12 +191,28 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
             ชั่วโมงโอทีแยกตามเรท <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
           </h2>
           <Card className="rounded-[20px] px-4 py-1">
-            {/* เรียงจากเรทต่ำไปสูง: 1 → 1.5 → 2 → 3 */}
-            <HoursStepper label="1 เท่า" hint="ทำงานวันหยุด" color="bg-rate-1" value={h1} onChange={setH1} />
-            <HoursStepper label="1.5 เท่า" hint="หลังเลิกงาน" color="bg-rate-15" value={h15} onChange={setH15} />
-            <HoursStepper label="2 เท่า" hint="สองแรง" color="bg-rate-2" value={h2} onChange={setH2} />
-            <HoursStepper label="3 เท่า" hint="โอทีวันหยุด" color="bg-rate-3" value={h3} onChange={setH3} />
+            {/* เรทตามแบบการจ่าย (รายเดือน 1/1.5/3, รายวัน 1.5/2/3) เรียงจากต่ำไปสูง */}
+            {shown.map((k) => (
+              <HoursStepper
+                key={k}
+                label={RATE_INFO[k].label}
+                hint={rateHint(k, profile.payType)}
+                color={RATE_INFO[k].dot}
+                value={fields[k][0]}
+                onChange={fields[k][1]}
+              />
+            ))}
           </Card>
+          {(hiddenCount > 0 || showAllRates) && (
+            <button
+              type="button"
+              onClick={() => setShowAllRates(!showAllRates)}
+              aria-expanded={showAllRates}
+              className="flex min-h-11 items-center self-start px-1 text-sm font-semibold text-sage-700"
+            >
+              {showAllRates ? 'แสดงเฉพาะเรทที่ใช้' : 'บริษัทจ่ายเรทอื่นด้วย? แสดงทุกเรท'}
+            </button>
+          )}
         </section>
       )}
 

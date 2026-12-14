@@ -6,6 +6,7 @@ import { Bone } from '../components/Skeleton'
 import { useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { todayISO } from '../domain/dates'
 import { formatAmountInput } from '../domain/number'
+import { RATE_INFO, visibleRates } from '../domain/rates'
 import { salaryForDate } from '../domain/salary'
 import { useThemePref, type ThemePref } from '../lib/theme'
 
@@ -61,13 +62,16 @@ export default function SettingsPage() {
         <div className="flex min-h-14 items-center gap-2">
           <span className="flex flex-1 flex-col">
             <span>เรท OT</span>
-            <span className="text-[13px] text-ink-muted">ตามกฎหมายแรงงาน</span>
+            <span className="text-[13px] text-ink-muted">
+              ตามกฎหมายแรงงาน{data ? ` · ${data.profile.payType === 'daily' ? 'รายวัน' : 'รายเดือน'}` : ''}
+            </span>
           </span>
           <span className="flex gap-1.5 text-[13px] font-semibold">
-            <span className="rounded-lg bg-sage-50 px-2 py-0.5">1</span>
-            <span className="rounded-lg bg-rate-15-tint px-2 py-0.5">1.5</span>
-            <span className="rounded-lg bg-rate-2-tint px-2 py-0.5">2</span>
-            <span className="rounded-lg bg-rate-3-tint px-2 py-0.5">3</span>
+            {visibleRates(data?.profile.payType).map((k) => (
+              <span key={k} className={`rounded-lg px-2 py-0.5 ${RATE_INFO[k].tint}`}>
+                {RATE_INFO[k].short}
+              </span>
+            ))}
           </span>
         </div>
       </Section>
