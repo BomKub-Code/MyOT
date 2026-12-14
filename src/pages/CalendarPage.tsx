@@ -1,18 +1,16 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { IconChevronLeft, IconChevronRight, IconPlus } from '../components/icons'
 import { Card } from '../components/ui'
-import { useRepo } from '../data/useRepo'
+import { useEntriesQuery, useProfileQuery } from '../data/queries'
 import { dayCell, formatYearMonth, monthGrid, parseYearMonth, shiftMonth } from '../domain/calendar'
 import { formatDayMonth, formatMonthYear, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT } from '../domain/dates'
 import { cycleFor, paydayFor } from '../domain/pay'
-import type { OtEntry, Profile } from '../domain/types'
 import { withDirection } from '../lib/navDirection'
 import CalendarDay from '../features/calendar/CalendarDay'
 
 /** ฟีเจอร์ 4: ปฏิทินรายเดือน (?m=2026-12) */
 export default function CalendarPage() {
-  const repo = useRepo()
   const today = todayISO()
   const t = parts(today)
   const [params, setParams] = useSearchParams()
@@ -23,20 +21,10 @@ export default function CalendarPage() {
   const start = makeISO(year, month, 1)
   const end = makeISO(year, month, lastDayOfMonth(year, month))
 
-  // เก็บข้อมูลคู่กับเดือนที่โหลด ถ้าเปลี่ยนเดือนแล้วยังไม่ได้ข้อมูลใหม่ จะถือว่ากำลังโหลด
-  const [data, setData] = useState<{ start: string; profile: Profile | null; entries: OtEntry[] } | null>(null)
-  const profile = data?.start === start ? data.profile : null
-  const entries = data?.start === start ? data.entries : null
-
-  useEffect(() => {
-    let alive = true
-    Promise.all([repo.getProfile(), repo.listEntries(start, end)]).then(([p, es]) => {
-      if (alive) setData({ start, profile: p, entries: es })
-    })
-    return () => {
-      alive = false
-    }
-  }, [repo, start, end])
+  // ข้อมูลจากที่จำไว้: เดือนที่เคยเปิด/โหลดล่วงหน้าแล้ว แสดงทันที
+  const profile = useProfileQuery().data ?? null
+  const range = useMemo(() => ({ start, end }), [start, end])
+  const entries = useEntriesQuery(range).data ?? null
 
   // ตารางวันที่ไม่ต้องรอข้อมูล: แสดงทันทีขนาดเท่าเดิม แล้วค่อยเติมจุดสี/ป้ายเมื่อข้อมูลมา
   const skeleton = useMemo(() => {

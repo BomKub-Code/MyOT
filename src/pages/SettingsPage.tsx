@@ -1,28 +1,19 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { Card } from '../components/ui'
-import { useRepo } from '../data/useRepo'
+import { Bone } from '../components/Skeleton'
+import { useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { formatAmountInput } from '../domain/number'
-import type { IncomeItem, Profile } from '../domain/types'
 
 const dayText = (day: number | null, prefix: string) => (day ? `${prefix}วันที่ ${day}` : `${prefix}สิ้นเดือน`)
 
 /** ฟีเจอร์ 6: ตั้งค่า */
 export default function SettingsPage() {
-  const repo = useRepo()
   const { user, signOut } = useAuth()
-  const [data, setData] = useState<{ profile: Profile; items: IncomeItem[] } | null>(null)
-
-  useEffect(() => {
-    let alive = true
-    Promise.all([repo.getProfile(), repo.listIncomeItems()]).then(([profile, items]) => {
-      if (alive && profile) setData({ profile, items })
-    })
-    return () => {
-      alive = false
-    }
-  }, [repo])
+  const profile = useProfileQuery().data
+  const items = useIncomeItemsQuery().data
+  const data = profile && items ? { profile, items } : null
 
   const handleSignOut = async () => {
     const msg = user?.isGuest
@@ -44,7 +35,11 @@ export default function SettingsPage() {
             ))}
           </>
         ) : (
-          <p className="py-4 text-ink-muted">กำลังโหลด…</p>
+          <div aria-busy="true" aria-label="กำลังโหลด" className="flex flex-col gap-3 py-3.5">
+            <Bone className="h-5 w-full" />
+            <Bone className="h-5 w-4/5" />
+            <Bone className="h-5 w-3/5" />
+          </div>
         )}
         <EditLink to="/settings/income">แก้ไขรายได้และรอบเงินเดือน</EditLink>
       </Section>

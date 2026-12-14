@@ -1,3 +1,4 @@
+import AppSplash from '../components/AppSplash'
 import { Navigate, Outlet } from 'react-router'
 import { useProfile } from '../data/useProfile'
 
@@ -5,7 +6,7 @@ import { useProfile } from '../data/useProfile'
 export default function RequireProfile() {
   const state = useProfile()
   if (state.status === 'loading') {
-    return <main className="flex min-h-dvh items-center justify-center text-ink-muted">กำลังโหลด…</main>
+    return <AppSplash />
   }
   if (state.status === 'error') {
     return (

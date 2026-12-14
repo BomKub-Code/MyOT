@@ -2,6 +2,7 @@ import { useEffect, ViewTransition } from 'react'
 import { Outlet } from 'react-router'
 import BottomNav from '../components/BottomNav'
 import SyncStatus from '../components/SyncStatus'
+import { usePrefetchData } from '../data/queries'
 import { PAGE_TRANSITION } from '../lib/navDirection'
 import { prefetchPages } from '../router'
 
@@ -9,6 +10,7 @@ import { prefetchPages } from '../router'
 export default function AppLayout() {
   // เปิดหน้าแรกเสร็จแล้วค่อยโหลดหน้าอื่นไว้ล่วงหน้า
   useEffect(prefetchPages, [])
+  usePrefetchData()
 
   return (
     <>

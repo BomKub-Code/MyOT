@@ -1,47 +1,33 @@
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff } from '../components/icons'
 import { Card } from '../components/ui'
-import { useRepo } from '../data/useRepo'
+import { PageSkeleton } from '../components/Skeleton'
+import { useEntriesQuery, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { addDays, formatDayMonth, formatMonthYear, isISODate, todayISO } from '../domain/dates'
 import {
   currentWeekIndex, cycleFor, formatBaht, formatBahtWhole, formatHours, paydayFor, paydayText, summarizeCycle, weeklyOt,
 } from '../domain/pay'
-import type { IncomeItem, OtEntry, Profile } from '../domain/types'
 import { withDirection } from '../lib/navDirection'
 import WeeklyChart from '../features/summary/WeeklyChart'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
 
-type Data = { key: string; profile: Profile; items: IncomeItem[]; entries: OtEntry[] }
-
 /** ฟีเจอร์ 5: สรุปรอบเงินเดือน (?d=วันใดก็ได้ในรอบ) */
 export default function SummaryPage() {
-  const repo = useRepo()
   const today = todayISO()
   const [params, setParams] = useSearchParams()
   const d = params.get('d')
   const anchor = isISODate(d ?? undefined) && d! <= today ? d! : today
   const { hidden, toggle } = useHideAmounts()
-  const [data, setData] = useState<Data | null>(null)
 
-  // ต้องรู้วันตัดรอบก่อนจึงจะรู้ช่วงของรอบ เลยโหลดโปรไฟล์แล้วค่อยโหลดบันทึก
-  useEffect(() => {
-    let alive = true
-    ;(async () => {
-      const profile = await repo.getProfile()
-      if (!profile) return
-      const c = cycleFor(anchor, profile.cutoffDay)
-      const [items, entries] = await Promise.all([repo.listIncomeItems(), repo.listEntries(c.start, c.end)])
-      if (alive) setData({ key: anchor, profile, items, entries })
-    })()
-    return () => {
-      alive = false
-    }
-  }, [repo, anchor])
+  // ข้อมูลจากที่จำไว้ (รอบปัจจุบันถูกโหลดไว้ล่วงหน้าตั้งแต่เปิดแอป)
+  const profile = useProfileQuery().data
+  const items = useIncomeItemsQuery().data
+  const range = useMemo(() => (profile ? cycleFor(anchor, profile.cutoffDay) : null), [profile, anchor])
+  const entries = useEntriesQuery(range ? { start: range.start, end: range.end } : null).data
 
-  if (!data || data.key !== anchor) return <p className="py-10 text-center text-ink-muted">กำลังโหลด…</p>
+  if (!profile || !items || !entries) return <PageSkeleton cards={[196, 250, 236]} />
 
-  const { profile, items, entries } = data
   const cycle = cycleFor(anchor, profile.cutoffDay)
   const isCurrent = cycle.end >= today
   const s = summarizeCycle(profile, items, entries, cycle)

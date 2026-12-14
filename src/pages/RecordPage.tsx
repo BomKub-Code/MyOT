@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { IconChevronDown, IconEye, IconEyeOff, IconTrash } from '../components/icons'
 import { Card, PrimaryButton, Segmented } from '../components/ui'
-import { useRepo } from '../data/useRepo'
+import { Bone } from '../components/Skeleton'
+import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
 import { defaultStatusFor, entryOtAmount, formatBaht, hourlyRate } from '../domain/pay'
 import type { DayStatus, OtEntry, Profile } from '../domain/types'
@@ -25,46 +26,50 @@ export default function RecordRoute() {
   return <RecordPage key={target} date={target} isToday={target === today} today={today} />
 }
 
-type Loaded = { profile: Profile; entry: OtEntry | null }
-
 function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean; today: ISODate }) {
-  const repo = useRepo()
+  // ข้อมูลมาจากที่จำไว้ → เคยเปิดแล้ว/โหลดล่วงหน้าแล้ว แสดงทันที ไม่ต้องรอ
+  const profile = useProfileQuery().data
+  const entry = useEntryQuery(date).data
+  if (!profile || entry === undefined) return <RecordSkeleton />
+  return <RecordForm date={date} isToday={isToday} today={today} profile={profile} entry={entry} />
+}
+
+/** โครงหน้าบันทึกขนาดเท่าของจริง (เห็นเฉพาะครั้งแรกบนเครื่องที่ยังไม่มีข้อมูล) */
+function RecordSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="กำลังโหลด" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <Bone className="h-4 w-56" />
+        <Bone className="h-8 w-60" />
+      </div>
+      <Bone className="h-[52px] w-full rounded-2xl" />
+      <Bone className="h-4 w-40" />
+      <span aria-hidden="true" className="block h-[226px] animate-pulse rounded-[20px] border border-line bg-card" />
+      <Bone className="h-4 w-20" />
+      <Bone className="h-[52px] w-full rounded-[14px]" />
+    </div>
+  )
+}
+
+type FormProps = { date: ISODate; isToday: boolean; today: ISODate; profile: Profile; entry: OtEntry | null }
+
+function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
+  const { saveEntry, deleteEntry } = useDataActions()
   const navigate = useNavigate()
   const { hidden, toggle } = useHideAmounts()
-  const [loaded, setLoaded] = useState<Loaded | null>(null)
-  const [status, setStatus] = useState<DayStatus>(defaultStatusFor(date))
-  const [h15, setH15] = useState(0)
-  const [h1, setH1] = useState(0)
-  const [h3, setH3] = useState(0)
-  const [note, setNote] = useState('')
+  const [status, setStatus] = useState<DayStatus>(entry?.status ?? defaultStatusFor(date))
+  const [h15, setH15] = useState(entry?.hours15 ?? 0)
+  const [h1, setH1] = useState(entry?.hours1 ?? 0)
+  const [h3, setH3] = useState(entry?.hours3 ?? 0)
+  const [note, setNote] = useState(entry?.note ?? '')
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-
-  useEffect(() => {
-    let alive = true
-    Promise.all([repo.getProfile(), repo.getEntry(date)]).then(([profile, entry]) => {
-      if (!alive || !profile) return
-      setLoaded({ profile, entry })
-      if (entry) {
-        setStatus(entry.status)
-        setH15(entry.hours15)
-        setH1(entry.hours1)
-        setH3(entry.hours3)
-        setNote(entry.note)
-      }
-    })
-    return () => {
-      alive = false
-    }
-  }, [repo, date])
 
   useEffect(() => {
     if (!toast) return
     const t = setTimeout(() => setToast(null), 2500)
     return () => clearTimeout(t)
   }, [toast])
-
-  if (!loaded) return <p className="py-10 text-center text-ink-muted">กำลังโหลด…</p>
 
   const isLeave = status === 'leave'
   const draft: OtEntry = {
@@ -75,14 +80,13 @@ function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean;
     hours3: isLeave ? 0 : h3,
     note: note.trim(),
   }
-  const amount = entryOtAmount(draft, hourlyRate(loaded.profile.salary))
-  const existed = loaded.entry !== null
+  const amount = entryOtAmount(draft, hourlyRate(profile.salary))
+  const existed = entry !== null
 
   const save = async () => {
     setSaving(true)
     try {
-      await repo.saveEntry(draft)
-      setLoaded({ ...loaded, entry: draft })
+      await saveEntry(draft)
       setToast(
         navigator.onLine ? (existed ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกแล้ว') : 'บันทึกในเครื่องแล้ว จะส่งเมื่อมีเน็ต',
       )
@@ -95,8 +99,12 @@ function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean;
 
   const remove = async () => {
     if (!window.confirm(`ลบบันทึกของ${formatThaiDate(date)} ใช่ไหม`)) return
-    await repo.deleteEntry(date)
-    setLoaded({ ...loaded, entry: null })
+    try {
+      await deleteEntry(date)
+    } catch {
+      setToast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง')
+      return
+    }
     setStatus(defaultStatusFor(date))
     setH15(0)
     setH1(0)

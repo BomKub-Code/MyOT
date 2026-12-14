@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { queryCache } from '../data/queryCache'
 import { supabase } from '../lib/supabase'
 import { AuthContext, type AppUser } from './useAuth'
 
@@ -43,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       : null
 
   const signOut = async () => {
+    queryCache.clear()
     if (supabase) {
       const { error } = await supabase.auth.signOut()
       if (error) throw error
