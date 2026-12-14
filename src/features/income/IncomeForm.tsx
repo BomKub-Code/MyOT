@@ -5,7 +5,7 @@ import { formatAmountInput, parseAmount } from '../../domain/number'
 import { formatDayMonth, formatMonthYear, parts, todayISO, type ISODate } from '../../domain/dates'
 import { cycleFor, hourlyRate, formatBaht, type PayCycle } from '../../domain/pay'
 import { removeSalaryChange, salaryForDate, salaryHistory, selectableCycles, setPayType, setSalary } from '../../domain/salary'
-import type { IncomeItem, PayType, Profile } from '../../domain/types'
+import type { IncomeItem, PayType, Profile, WorkWeek } from '../../domain/types'
 
 /** ชื่อที่พบบ่อย กดเพื่อเพิ่มเร็ว ๆ (ผู้ใช้ตั้งชื่ออื่นเองได้) */
 const SUGGESTIONS: { name: string; perDay: boolean }[] = [
@@ -56,6 +56,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   const [cutDay, setCutDay] = useState(initialProfile?.cutoffDay ?? 20)
   const [payMode, setPayMode] = useState<DayMode>(initialProfile?.payday ? 'day' : 'end')
   const [payDay, setPayDay] = useState(initialProfile?.payday ?? 25)
+  const [workWeek, setWorkWeek] = useState<WorkWeek>(initialProfile?.workWeek ?? 'mon-fri')
   const [items, setItems] = useState<ItemDraft[]>(() =>
     initialItems.map((it) => ({ key: newKey(), id: it.id, name: it.name, amount: formatAmountInput(it.amount), perDay: it.perDay })),
   )
@@ -106,7 +107,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
     })
     setErrors(errs)
     if (errs.length > 0 || salaryValue === null) return null
-    const days = { cutoffDay, payday: payMode === 'day' ? payDay : null }
+    const days = { cutoffDay, payday: payMode === 'day' ? payDay : null, workWeek }
     let profile: Profile = { payType, salary: salaryValue, ...days }
     if (history) {
       profile = { ...history, ...days }
@@ -171,7 +172,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
           {salaryValue !== null && salaryValue > 0 && <> → {formatBaht(hourlyRate(salaryValue, payType))} บาท</>}
         </p>
         {payType === 'daily' && (
-          <p className="text-[13px] text-ink-muted">ได้ค่าแรงเฉพาะวันที่บันทึกเป็น “วันทำงาน” วันลาและวันหยุดไม่ได้</p>
+          <p className="text-[13px] text-ink-muted">ได้ค่าแรงทุกวันทำงาน วันที่ยังไม่บันทึกนับตามวันทำงานปกติด้านล่าง วันลาและวันหยุดไม่ได้</p>
         )}
         {payTypeChanged && (
           <p role="status" className="rounded-xl bg-sage-25 px-3 py-2 text-[13px] text-sage-700">
@@ -225,6 +226,30 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
         onMode={setPayMode}
         onDay={setPayDay}
       />
+
+      <Card className="flex flex-col gap-2 px-4 py-3.5">
+        <div>
+          <p id={`${ids}-week-title`} className="font-semibold">
+            วันทำงานปกติ <span className="text-danger">*</span>
+          </p>
+          <p className="text-[13px] text-ink-muted">
+            {payType === 'daily'
+              ? 'ใช้ตั้งสถานะวันในหน้าบันทึก และนับวันที่ยังไม่บันทึกเป็นวันทำงาน'
+              : 'ใช้ตั้งสถานะวันในหน้าบันทึกให้อัตโนมัติ'}
+          </p>
+        </div>
+        <div className="flex" role="group" aria-labelledby={`${ids}-week-title`}>
+          <ChoiceButtons<WorkWeek>
+            label="วันทำงานปกติ"
+            value={workWeek}
+            onChange={setWorkWeek}
+            options={[
+              { value: 'mon-fri', label: 'จันทร์–ศุกร์' },
+              { value: 'mon-sat', label: 'จันทร์–เสาร์' },
+            ]}
+          />
+        </div>
+      </Card>
 
       {/* รายได้อื่น ๆ */}
       <section className="flex flex-col gap-2" aria-labelledby={`${ids}-other`}>

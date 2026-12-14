@@ -4,7 +4,7 @@ import { entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profi
 describe('mappers', () => {
   it('profile: แถว ↔ แอป (numeric ที่มาเป็นสตริงถูกแปลงเป็นตัวเลข)', () => {
     expect(profileFromRow({ user_id: 'u', salary: '18000.00', cutoff_day: 20, payday: null })).toEqual({
-      payType: 'monthly', salary: 18000, salaryChanges: [], cutoffDay: 20, payday: null,
+      payType: 'monthly', workWeek: 'mon-fri', salary: 18000, salaryChanges: [], cutoffDay: 20, payday: null,
     })
     expect(profileToRow('u', { salary: 18000, cutoffDay: null, payday: 25 })).toMatchObject({
       user_id: 'u', pay_type: 'monthly', salary: 18000, cutoff_day: null, payday: 25,
@@ -12,14 +12,15 @@ describe('mappers', () => {
   })
 
   it('profile: ค่าแรงรายวันไปแล้วกลับได้ค่าเดิม', () => {
-    const p = { payType: 'daily' as const, salary: 400, salaryChanges: [], cutoffDay: null, payday: null }
+    const p = { payType: 'daily' as const, workWeek: 'mon-sat' as const, salary: 400, salaryChanges: [], cutoffDay: null, payday: null }
     const row = profileToRow('u', p)
     expect(row.pay_type).toBe('daily')
+    expect(row.work_week).toBe('mon-sat')
     expect(profileFromRow(row)).toEqual(p)
   })
 
   it('profile: ประวัติเงินเดือน (jsonb) ไปแล้วกลับได้ค่าเดิม', () => {
-    const p = { payType: 'monthly' as const, salary: 18000, salaryChanges: [{ from: '2026-12-21', salary: 19000 }], cutoffDay: 20, payday: 5 }
+    const p = { payType: 'monthly' as const, workWeek: 'mon-fri' as const, salary: 18000, salaryChanges: [{ from: '2026-12-21', salary: 19000 }], cutoffDay: 20, payday: 5 }
     const row = profileToRow('u', p)
     expect(row.salary_changes).toEqual(p.salaryChanges)
     expect(profileFromRow({ ...row, salary_changes: [{ from: '2026-12-21', salary: '19000' }] })).toEqual(p)
