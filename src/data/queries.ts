@@ -1,0 +1,127 @@
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useAuth } from '../auth/useAuth'
+import { todayISO, lastDayOfMonth, makeISO, parts, type ISODate } from '../domain/dates'
+import { cycleFor } from '../domain/pay'
+import type { IncomeItem, OtEntry, Profile } from '../domain/types'
+import { queryCache } from './queryCache'
+import type { Repo } from './repo'
+import { useRepo } from './useRepo'
+
+/**
+ * อ่านข้อมูลผ่านที่จำไว้: มีของเดิม → แสดงทันที แล้วขอใหม่เบื้องหลัง
+ * data === undefined แปลว่ายังไม่เคยโหลดเลย (ให้แสดงโครงหน้า/skeleton)
+ */
+export function useQuery<T>(key: string | null, fn: () => Promise<T>): { data: T | undefined; error: boolean } {
+  const data = useSyncExternalStore(
+    queryCache.subscribe,
+    () => (key ? queryCache.get<T>(key) : undefined),
+    () => undefined,
+  )
+  const [errorKey, setErrorKey] = useState<string | null>(null)
+  const fnRef = useRef(fn)
+  useEffect(() => {
+    fnRef.current = fn
+  })
+  useEffect(() => {
+    if (!key) return
+    queryCache.fetch(key, () => fnRef.current()).catch(() => setErrorKey(key))
+  }, [key])
+  return { data, error: errorKey === key && data === undefined }
+}
+
+const keys = {
+  profile: (uid: string) => `${uid}|profile`,
+  items: (uid: string) => `${uid}|items`,
+  entry: (uid: string, date: ISODate) => `${uid}|entry|${date}`,
+  entries: (uid: string, start: ISODate, end: ISODate) => `${uid}|entries|${start}|${end}`,
+}
+
+function useUid() {
+  return useAuth().user?.id ?? 'anonymous'
+}
+
+export function useProfileQuery() {
+  const repo = useRepo()
+  return useQuery<Profile | null>(keys.profile(useUid()), () => repo.getProfile())
+}
+export function useIncomeItemsQuery() {
+  const repo = useRepo()
+  return useQuery<IncomeItem[]>(keys.items(useUid()), () => repo.listIncomeItems())
+}
+export function useEntryQuery(date: ISODate) {
+  const repo = useRepo()
+  return useQuery<OtEntry | null>(keys.entry(useUid(), date), () => repo.getEntry(date))
+}
+/** range = null ระหว่างยังไม่รู้ช่วงวันที่ (เช่น ต้องรอวันตัดรอบจากโปรไฟล์) */
+export function useEntriesQuery(range: { start: ISODate; end: ISODate } | null) {
+  const repo = useRepo()
+  const uid = useUid()
+  return useQuery<OtEntry[]>(range ? keys.entries(uid, range.start, range.end) : null, () =>
+    repo.listEntries(range!.start, range!.end),
+  )
+}
+
+/** บันทึก/ลบ แล้วอัปเดตที่จำไว้ทันที (หน้าอื่นที่ใช้ข้อมูลเดียวกันจะขอใหม่เบื้องหลัง) */
+export function useDataActions() {
+  const repo = useRepo()
+  const uid = useUid()
+  return {
+    saveEntry: useCallback(
+      async (e: OtEntry) => {
+        await repo.saveEntry(e)
+        queryCache.set(keys.entry(uid, e.workDate), e)
+        queryCache.revalidate(`${uid}|entries|`)
+      },
+      [repo, uid],
+    ),
+    deleteEntry: useCallback(
+      async (date: ISODate) => {
+        await repo.deleteEntry(date)
+        queryCache.set(keys.entry(uid, date), null)
+        queryCache.revalidate(`${uid}|entries|`)
+      },
+      [repo, uid],
+    ),
+    saveIncome: useCallback(
+      async (profile: Profile, items: IncomeItem[]) => {
+        await repo.saveProfile(profile)
+        await repo.replaceIncomeItems(items)
+        queryCache.set(keys.profile(uid), profile)
+        queryCache.set(keys.items(uid), items)
+      },
+      [repo, uid],
+    ),
+  }
+}
+
+/** หลังเปิดแอปเสร็จ: โหลดข้อมูลของวันนี้ เดือนนี้ และรอบนี้ไว้ก่อน → กดแท็บไหนก็มีข้อมูลรออยู่ */
+export async function prefetchData(repo: Repo, uid: string, today = todayISO()) {
+  const quiet = <T,>(p: Promise<T>) => p.catch(() => undefined)
+  const { year, month } = parts(today)
+  const monthStart = makeISO(year, month, 1)
+  const monthEnd = makeISO(year, month, lastDayOfMonth(year, month))
+  const [profile] = await Promise.all([
+    quiet(queryCache.fetch(keys.profile(uid), () => repo.getProfile())),
+    quiet(queryCache.fetch(keys.items(uid), () => repo.listIncomeItems())),
+    quiet(queryCache.fetch(keys.entry(uid, today), () => repo.getEntry(today))),
+    quiet(queryCache.fetch(keys.entries(uid, monthStart, monthEnd), () => repo.listEntries(monthStart, monthEnd))),
+  ])
+  if (profile) {
+    const c = cycleFor(today, profile.cutoffDay)
+    await quiet(queryCache.fetch(keys.entries(uid, c.start, c.end), () => repo.listEntries(c.start, c.end)))
+  }
+}
+
+export function usePrefetchData() {
+  const repo = useRepo()
+  const uid = useUid()
+  useEffect(() => {
+    const run = () => void prefetchData(repo, uid)
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(run, { timeout: 2000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const t = setTimeout(run, 800)
+    return () => clearTimeout(t)
+  }, [repo, uid])
+}

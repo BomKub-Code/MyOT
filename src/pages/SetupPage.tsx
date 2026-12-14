@@ -1,20 +1,19 @@
 import { Navigate, useNavigate } from 'react-router'
 import { useProfile } from '../data/useProfile'
-import { useRepo } from '../data/useRepo'
+import { useDataActions } from '../data/queries'
 import IncomeForm, { type IncomeFormValue } from '../features/income/IncomeForm'
 
 /** ฟีเจอร์ 2: ตั้งค่ารายได้หลังสมัคร (ทำครั้งเดียวก่อนเริ่มใช้งาน) */
 export default function SetupPage() {
-  const repo = useRepo()
   const navigate = useNavigate()
+  const { saveIncome } = useDataActions()
   const state = useProfile()
 
   if (state.status === 'loading') return null
   if (state.status === 'ready' && state.profile) return <Navigate to="/record" replace />
 
   const handleSubmit = async ({ profile, items }: IncomeFormValue) => {
-    await repo.saveProfile(profile)
-    await repo.replaceIncomeItems(items)
+    await saveIncome(profile, items)
     navigate('/record', { replace: true })
   }
 

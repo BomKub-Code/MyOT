@@ -1,18 +1,16 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { IconChevronLeft, IconChevronRight, IconPlus } from '../components/icons'
 import { Card } from '../components/ui'
-import { useRepo } from '../data/useRepo'
+import { useEntriesQuery, useProfileQuery } from '../data/queries'
 import { dayCell, formatYearMonth, monthGrid, parseYearMonth, shiftMonth } from '../domain/calendar'
 import { formatDayMonth, formatMonthYear, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT } from '../domain/dates'
 import { cycleFor, paydayFor } from '../domain/pay'
-import type { OtEntry, Profile } from '../domain/types'
 import { withDirection } from '../lib/navDirection'
 import CalendarDay from '../features/calendar/CalendarDay'
 
 /** ฟีเจอร์ 4: ปฏิทินรายเดือน (?m=2026-12) */
 export default function CalendarPage() {
-  const repo = useRepo()
   const today = todayISO()
   const t = parts(today)
   const [params, setParams] = useSearchParams()
@@ -23,20 +21,16 @@ export default function CalendarPage() {
   const start = makeISO(year, month, 1)
   const end = makeISO(year, month, lastDayOfMonth(year, month))
 
-  // เก็บข้อมูลคู่กับเดือนที่โหลด ถ้าเปลี่ยนเดือนแล้วยังไม่ได้ข้อมูลใหม่ จะถือว่ากำลังโหลด
-  const [data, setData] = useState<{ start: string; profile: Profile | null; entries: OtEntry[] } | null>(null)
-  const profile = data?.start === start ? data.profile : null
-  const entries = data?.start === start ? data.entries : null
+  // ข้อมูลจากที่จำไว้: เดือนที่เคยเปิด/โหลดล่วงหน้าแล้ว แสดงทันที
+  const profile = useProfileQuery().data ?? null
+  const range = useMemo(() => ({ start, end }), [start, end])
+  const entries = useEntriesQuery(range).data ?? null
 
-  useEffect(() => {
-    let alive = true
-    Promise.all([repo.getProfile(), repo.listEntries(start, end)]).then(([p, es]) => {
-      if (alive) setData({ start, profile: p, entries: es })
-    })
-    return () => {
-      alive = false
-    }
-  }, [repo, start, end])
+  // ตารางวันที่ไม่ต้องรอข้อมูล: แสดงทันทีขนาดเท่าเดิม แล้วค่อยเติมจุดสี/ป้ายเมื่อข้อมูลมา
+  const skeleton = useMemo(() => {
+    const ctx = { today, cutoffDates: new Set<string>(), paydays: new Set<string>() }
+    return monthGrid(year, month).map((d) => (d ? dayCell(d, undefined, ctx) : null))
+  }, [year, month, today])
 
   const view = useMemo(() => {
     if (!profile || !entries) return null
@@ -63,13 +57,22 @@ export default function CalendarPage() {
     <div className="flex flex-col gap-4">
       <header className="flex items-center justify-between gap-2 px-1">
         <div className="flex min-w-0 flex-col">
-          {view && (
-            <p className="text-[15px] leading-snug text-ink-muted">
-              รอบ {formatDayMonth(view.cycle.start)} – {formatDayMonth(view.cycle.end)}
-              <br />
-              เงินเข้า {formatDayMonth(view.payday)}
-            </p>
-          )}
+          {/* จองพื้นที่ 2 บรรทัดไว้เสมอ หัวหน้าจะได้ไม่ขยับตอนข้อมูลมา */}
+          <p className="text-[15px] leading-snug text-ink-muted" aria-busy={!view}>
+            {view ? (
+              <>
+                รอบ {formatDayMonth(view.cycle.start)} – {formatDayMonth(view.cycle.end)}
+                <br />
+                เงินเข้า {formatDayMonth(view.payday)}
+              </>
+            ) : (
+              <>
+                <span className="inline-block h-[1em] w-36 animate-pulse rounded bg-[#ECEAE4] align-middle" />
+                <br />
+                <span className="inline-block h-[1em] w-24 animate-pulse rounded bg-[#ECEAE4] align-middle" />
+              </>
+            )}
+          </p>
           <h1 className="text-[26px] leading-snug font-bold">{formatMonthYear(year, month)}</h1>
         </div>
         <div className="flex gap-2">
@@ -88,19 +91,15 @@ export default function CalendarPage() {
             <span key={w}>{w}</span>
           ))}
         </div>
-        {view ? (
-          <div className="animate-rise-in grid grid-cols-7 gap-1.5">
-            {view.cells.map((c, i) =>
-              c ? (
-                <CalendarDay key={c.date} cell={c} href={c.date === today ? '/record' : `/record/${c.date}`} />
-              ) : (
-                <div key={`blank-${i}`} />
-              ),
-            )}
-          </div>
-        ) : (
-          <p className="py-16 text-center text-ink-muted">กำลังโหลด…</p>
-        )}
+        <div className="grid grid-cols-7 gap-1.5" aria-busy={!view}>
+          {(view?.cells ?? skeleton).map((c, i) =>
+            c ? (
+              <CalendarDay key={c.date} cell={c} href={c.date === today ? '/record' : `/record/${c.date}`} />
+            ) : (
+              <div key={`blank-${i}`} />
+            ),
+          )}
+        </div>
       </Card>
 
       <p className="-mt-1.5 px-1 text-[13px] text-ink-muted">แตะวันที่เพื่อดู แก้ไข หรือตั้งเป็นวันลา</p>
@@ -130,7 +129,7 @@ export default function CalendarPage() {
 function Legend({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="flex w-9 shrink-0 justify-center">{swatch}</span>
+      <span className="flex w-12 shrink-0 justify-center whitespace-nowrap">{swatch}</span>
       {children}
     </span>
   )
