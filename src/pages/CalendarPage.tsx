@@ -107,6 +107,7 @@ export default function CalendarPage() {
       <Card className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-[20px] px-[18px] py-4 text-sm text-ink-3">
         <Legend swatch={<span className="size-2.5 rounded-full bg-rate-1" />}>เรท 1 เท่า</Legend>
         <Legend swatch={<span className="size-2.5 rounded-full bg-rate-15" />}>เรท 1.5 เท่า</Legend>
+        <Legend swatch={<span className="size-2.5 rounded-full bg-rate-2" />}>เรท 2 เท่า</Legend>
         <Legend swatch={<span className="size-2.5 rounded-full bg-rate-3" />}>เรท 3 เท่า</Legend>
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-leave bg-chip" />}>ลา / หยุดยาว</Legend>
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-line-dash" />}>ยังไม่บันทึก</Legend>

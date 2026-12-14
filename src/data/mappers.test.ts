@@ -4,15 +4,22 @@ import { entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profi
 describe('mappers', () => {
   it('profile: แถว ↔ แอป (numeric ที่มาเป็นสตริงถูกแปลงเป็นตัวเลข)', () => {
     expect(profileFromRow({ user_id: 'u', salary: '18000.00', cutoff_day: 20, payday: null })).toEqual({
-      salary: 18000, salaryChanges: [], cutoffDay: 20, payday: null,
+      payType: 'monthly', salary: 18000, salaryChanges: [], cutoffDay: 20, payday: null,
     })
     expect(profileToRow('u', { salary: 18000, cutoffDay: null, payday: 25 })).toMatchObject({
-      user_id: 'u', salary: 18000, cutoff_day: null, payday: 25,
+      user_id: 'u', pay_type: 'monthly', salary: 18000, cutoff_day: null, payday: 25,
     })
   })
 
+  it('profile: ค่าแรงรายวันไปแล้วกลับได้ค่าเดิม', () => {
+    const p = { payType: 'daily' as const, salary: 400, salaryChanges: [], cutoffDay: null, payday: null }
+    const row = profileToRow('u', p)
+    expect(row.pay_type).toBe('daily')
+    expect(profileFromRow(row)).toEqual(p)
+  })
+
   it('profile: ประวัติเงินเดือน (jsonb) ไปแล้วกลับได้ค่าเดิม', () => {
-    const p = { salary: 18000, salaryChanges: [{ from: '2026-12-21', salary: 19000 }], cutoffDay: 20, payday: 5 }
+    const p = { payType: 'monthly' as const, salary: 18000, salaryChanges: [{ from: '2026-12-21', salary: 19000 }], cutoffDay: 20, payday: 5 }
     const row = profileToRow('u', p)
     expect(row.salary_changes).toEqual(p.salaryChanges)
     expect(profileFromRow({ ...row, salary_changes: [{ from: '2026-12-21', salary: '19000' }] })).toEqual(p)
@@ -24,7 +31,7 @@ describe('mappers', () => {
   })
 
   it('ot entry: หมายเหตุว่างเก็บเป็น null และอ่านกลับเป็นสตริงว่าง', () => {
-    const e = { workDate: '2026-12-18', status: 'work' as const, hours15: 2, hours1: 0, hours3: 0, note: '' }
+    const e = { workDate: '2026-12-18', status: 'work' as const, hours15: 2, hours1: 0, hours2: 1.5, hours3: 0, note: '' }
     const row = entryToRow('u', e)
     expect(row.note).toBeNull()
     expect(entryFromRow({ ...row, hours_15: '2.0' })).toEqual(e)

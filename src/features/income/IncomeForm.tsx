@@ -4,8 +4,8 @@ import { ChoiceButtons, IconButton, PrimaryButton, Card } from '../../components
 import { formatAmountInput, parseAmount } from '../../domain/number'
 import { formatDayMonth, formatMonthYear, parts, todayISO, type ISODate } from '../../domain/dates'
 import { cycleFor, hourlyRate, formatBaht, type PayCycle } from '../../domain/pay'
-import { removeSalaryChange, salaryForDate, salaryHistory, selectableCycles, setSalary } from '../../domain/salary'
-import type { IncomeItem, Profile } from '../../domain/types'
+import { removeSalaryChange, salaryForDate, salaryHistory, selectableCycles, setPayType, setSalary } from '../../domain/salary'
+import type { IncomeItem, PayType, Profile } from '../../domain/types'
 
 /** ชื่อที่พบบ่อย กดเพื่อเพิ่มเร็ว ๆ (ผู้ใช้ตั้งชื่ออื่นเองได้) */
 const SUGGESTIONS: { name: string; perDay: boolean }[] = [
@@ -35,6 +35,12 @@ type Props = {
 
 const newKey = () => crypto.randomUUID()
 
+/** คำและหน่วยตามแบบการจ่าย */
+const PAY_TEXT: Record<PayType, { word: string; unit: string; placeholder: string; formula: string }> = {
+  monthly: { word: 'เงินเดือน', unit: 'บาท/เดือน', placeholder: 'เช่น 18,000', formula: 'เงินเดือน ÷ 30 ÷ 8' },
+  daily: { word: 'ค่าแรงรายวัน', unit: 'บาท/วัน', placeholder: 'เช่น 400', formula: 'ค่าแรงรายวัน ÷ 8' },
+}
+
 export default function IncomeForm({ initialProfile, initialItems = [], submitLabel, onSubmit }: Props) {
   const ids = useId()
   const today = todayISO()
@@ -42,6 +48,8 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   const [history, setHistory] = useState<Profile | null>(initialProfile ?? null)
   const currentSalary = history ? salaryForDate(history, today) : null
   const [salary, setSalaryText] = useState(currentSalary !== null ? formatAmountInput(currentSalary) : '')
+  const savedPayType: PayType = initialProfile?.payType ?? 'monthly'
+  const [payType, setPayTypeChoice] = useState<PayType>(savedPayType)
   const [fromMode, setFromMode] = useState<FromMode>('this')
   const [pickFrom, setPickFrom] = useState<ISODate | null>(null)
   const [cutMode, setCutMode] = useState<DayMode>(initialProfile?.cutoffDay ? 'day' : 'end')
@@ -56,7 +64,11 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
 
   const salaryValue = parseAmount(salary)
   const cutoffDay = cutMode === 'day' ? cutDay : null
-  const salaryChanged = currentSalary !== null && salaryValue !== null && salaryValue > 0 && salaryValue !== currentSalary
+  const text = PAY_TEXT[payType]
+  // เปลี่ยนแบบการจ่าย = ใช้ค่าใหม่กับทุกรอบ จึงไม่ต้องเลือก "ใช้ตั้งแต่"
+  const payTypeChanged = history !== null && payType !== savedPayType
+  const salaryChanged =
+    !payTypeChanged && currentSalary !== null && salaryValue !== null && salaryValue > 0 && salaryValue !== currentSalary
   const thisCycle = cycleFor(today, cutoffDay)
   const [nextCycle, , ...pastCycles] = selectableCycles(today, cutoffDay)
   const pickedFrom = pickFrom && pastCycles.some((c) => c.start === pickFrom) ? pickFrom : pastCycles[0].start
@@ -71,9 +83,16 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
     setItems((xs) => (xs.length >= MAX_ITEMS ? xs : [...xs, { key: newKey(), name, amount: '', perDay }]))
   const removeItem = (key: string) => setItems((xs) => xs.filter((x) => x.key !== key))
 
+  const choosePayType = (t: PayType) => {
+    if (t === payType) return
+    setPayTypeChoice(t)
+    // ตัวเลขเดิมเป็นคนละหน่วย: ล้างช่อง ถ้ากลับมาแบบที่บันทึกไว้ให้ใช้ค่าเดิม
+    setSalaryText(t === savedPayType && currentSalary !== null ? formatAmountInput(currentSalary) : '')
+  }
+
   const validate = (): IncomeFormValue | null => {
     const errs: string[] = []
-    if (salaryValue === null || salaryValue <= 0) errs.push('ใส่เงินเดือนเป็นตัวเลขที่มากกว่า 0')
+    if (salaryValue === null || salaryValue <= 0) errs.push(`ใส่${text.word}เป็นตัวเลขที่มากกว่า 0`)
     const outItems: IncomeItem[] = []
     items.forEach((it, i) => {
       const name = it.name.trim()
@@ -88,10 +107,11 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
     setErrors(errs)
     if (errs.length > 0 || salaryValue === null) return null
     const days = { cutoffDay, payday: payMode === 'day' ? payDay : null }
-    let profile: Profile = { salary: salaryValue, ...days }
+    let profile: Profile = { payType, salary: salaryValue, ...days }
     if (history) {
       profile = { ...history, ...days }
-      if (salaryChanged) profile = setSalary(profile, salaryValue, fromDate)
+      if (payTypeChanged) profile = setPayType(profile, payType, salaryValue)
+      else if (salaryChanged) profile = setSalary(profile, salaryValue, fromDate)
     }
     return {
       profile,
@@ -114,31 +134,55 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-      {/* เงินเดือน */}
+      {/* เงินเดือน / ค่าแรงรายวัน */}
       <Card className="flex flex-col gap-2 px-4 py-3.5">
-        <label htmlFor={`${ids}-salary`} className="font-semibold">
-          เงินเดือน <span className="text-danger">*</span>
+        <p id={`${ids}-paytype`} className="font-semibold">
+          รับเงินแบบ <span className="text-danger">*</span>
+        </p>
+        <div className="flex" role="group" aria-labelledby={`${ids}-paytype`}>
+          <ChoiceButtons<PayType>
+            label="รับเงินแบบ"
+            value={payType}
+            onChange={choosePayType}
+            options={[
+              { value: 'monthly', label: 'รายเดือน' },
+              { value: 'daily', label: 'รายวัน' },
+            ]}
+          />
+        </div>
+        <label htmlFor={`${ids}-salary`} className="mt-1 font-semibold">
+          {text.word} <span className="text-danger">*</span>
         </label>
         <div className="flex h-13 items-center gap-2 rounded-[14px] border-[1.5px] border-sage-600 bg-card px-4 focus-within:ring-2 focus-within:ring-sage-600/30">
           <input
             id={`${ids}-salary`}
             inputMode="decimal"
             autoComplete="off"
-            placeholder="เช่น 18,000"
+            placeholder={text.placeholder}
             value={salary}
             onChange={(e) => setSalaryText(e.target.value)}
             onBlur={() => salaryValue !== null && setSalaryText(formatAmountInput(salaryValue))}
             className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:font-normal placeholder:text-placeholder"
           />
-          <span className="text-[15px] text-ink-muted">บาท/เดือน</span>
+          <span className="text-[15px] text-ink-muted">{text.unit}</span>
         </div>
         <p className="text-[13px] text-ink-muted">
-          ค่าแรงต่อชั่วโมง = เงินเดือน ÷ 30 ÷ 8
-          {salaryValue !== null && salaryValue > 0 && <> → {formatBaht(hourlyRate(salaryValue))} บาท</>}
+          ค่าแรงต่อชั่วโมง = {text.formula}
+          {salaryValue !== null && salaryValue > 0 && <> → {formatBaht(hourlyRate(salaryValue, payType))} บาท</>}
         </p>
+        {payType === 'daily' && (
+          <p className="text-[13px] text-ink-muted">ได้ค่าแรงเฉพาะวันที่บันทึกเป็น “วันทำงาน” วันลาและวันหยุดไม่ได้</p>
+        )}
+        {payTypeChanged && (
+          <p role="status" className="rounded-xl bg-sage-25 px-3 py-2 text-[13px] text-sage-700">
+            เปลี่ยนเป็น{payType === 'daily' ? 'รายวัน' : 'รายเดือน'}แล้ว ยอดทุกรอบรวมถึงรอบก่อน ๆ จะคิดใหม่ด้วย{text.word}นี้
+            และประวัติ{PAY_TEXT[savedPayType].word}เดิมจะถูกล้าง
+          </p>
+        )}
         {salaryChanged && (
           <SalaryFromChoice
             id={`${ids}-from`}
+            word={text.word}
             mode={fromMode}
             onMode={setFromMode}
             thisCycle={thisCycle}
@@ -148,9 +192,10 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             onPick={setPickFrom}
           />
         )}
-        {history && (history.salaryChanges ?? []).length > 0 && (
+        {!payTypeChanged && history && (history.salaryChanges ?? []).length > 0 && (
           <SalaryHistoryList
             profile={history}
+            word={text.word}
             onRemove={(from) => {
               const next = removeSalaryChange(history, from)
               setHistory(next)
@@ -327,6 +372,7 @@ const cycleRange = (c: PayCycle) => `${formatDayMonth(c.start)} – ${formatDayM
 
 type FromChoiceProps = {
   id: string
+  word: string
   mode: FromMode
   onMode: (m: FromMode) => void
   thisCycle: PayCycle
@@ -336,17 +382,17 @@ type FromChoiceProps = {
   onPick: (d: ISODate) => void
 }
 
-function SalaryFromChoice({ id, mode, onMode, thisCycle, nextCycle, pastCycles, pickFrom, onPick }: FromChoiceProps) {
+function SalaryFromChoice({ id, word, mode, onMode, thisCycle, nextCycle, pastCycles, pickFrom, onPick }: FromChoiceProps) {
   const options: { value: FromMode; label: string; hint: string }[] = [
     { value: 'this', label: 'รอบนี้', hint: cycleRange(thisCycle) },
     { value: 'next', label: 'รอบหน้า', hint: cycleRange(nextCycle) },
-    { value: 'pick', label: 'รอบก่อนหน้า', hint: 'เลือกรอบที่เริ่มได้เงินเดือนใหม่' },
+    { value: 'pick', label: 'รอบก่อนหน้า', hint: `เลือกรอบที่เริ่มได้${word}ใหม่` },
     { value: 'all', label: 'ทุกรอบ', hint: 'ใช้เมื่อใส่ตัวเลขผิด ยอดย้อนหลังจะเปลี่ยนตาม' },
   ]
   return (
     <div className="mt-1 flex flex-col gap-2 border-t border-divider pt-3">
       <p id={`${id}-title`} className="font-semibold">
-        ใช้เงินเดือนใหม่ตั้งแต่
+        ใช้{word}ใหม่ตั้งแต่
       </p>
       <div role="radiogroup" aria-labelledby={`${id}-title`} className="flex flex-col gap-2">
         {options.map((o) => {
@@ -376,7 +422,7 @@ function SalaryFromChoice({ id, mode, onMode, thisCycle, nextCycle, pastCycles, 
       </div>
       {mode === 'pick' && (
         <select
-          aria-label="รอบที่เริ่มใช้เงินเดือนใหม่"
+          aria-label={`รอบที่เริ่มใช้${word}ใหม่`}
           value={pickFrom}
           onChange={(e) => onPick(e.target.value)}
           className="h-12 rounded-xl border border-field-line bg-field px-2.5 text-base"
@@ -388,15 +434,15 @@ function SalaryFromChoice({ id, mode, onMode, thisCycle, nextCycle, pastCycles, 
           ))}
         </select>
       )}
-      <p className="text-[13px] text-ink-muted">รอบก่อนหน้านั้นยังคิดด้วยเงินเดือนเดิม</p>
+      <p className="text-[13px] text-ink-muted">รอบก่อนหน้านั้นยังคิดด้วย{word}เดิม</p>
     </div>
   )
 }
 
-function SalaryHistoryList({ profile, onRemove }: { profile: Profile; onRemove: (from: ISODate) => void }) {
+function SalaryHistoryList({ profile, word, onRemove }: { profile: Profile; word: string; onRemove: (from: ISODate) => void }) {
   return (
     <div className="mt-1 flex flex-col border-t border-divider pt-3">
-      <p className="font-semibold">ประวัติเงินเดือน</p>
+      <p className="font-semibold">ประวัติ{word}</p>
       <ul className="flex flex-col">
         {salaryHistory(profile).map((h) => (
           <li key={h.from ?? 'start'} className="flex min-h-12 items-center gap-2 border-b border-divider last:border-b-0">
@@ -405,7 +451,7 @@ function SalaryHistoryList({ profile, onRemove }: { profile: Profile; onRemove: 
             </span>
             <span className="font-semibold tabular-nums">{formatAmountInput(h.salary)}</span>
             {h.from ? (
-              <IconButton label={`ลบเงินเดือนที่ใช้ตั้งแต่ ${formatDayMonth(h.from)}`} onClick={() => onRemove(h.from!)} className="w-9">
+              <IconButton label={`ลบ${word}ที่ใช้ตั้งแต่ ${formatDayMonth(h.from)}`} onClick={() => onRemove(h.from!)} className="w-9">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                   <path d="M6 6l12 12" />
                   <path d="M18 6L6 18" />

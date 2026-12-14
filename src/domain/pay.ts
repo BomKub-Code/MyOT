@@ -1,18 +1,31 @@
 import { addDays, daysBetween, lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
 import { salaryForCycle } from './salary'
-import type { IncomeItem, OtEntry, Profile } from './types'
+import type { IncomeItem, OtEntry, PayType, Profile } from './types'
 
 /** เรท OT ตามกฎหมายแรงงาน */
-export const OT_RATES = { hours15: 1.5, hours1: 1, hours3: 3 } as const
+export const OT_RATES = { hours15: 1.5, hours1: 1, hours2: 2, hours3: 3 } as const
 
-/** ค่าแรงต่อชั่วโมง = เงินเดือน ÷ 30 วัน ÷ 8 ชม. */
-export function hourlyRate(salary: number): number {
-  return salary / 30 / 8
+/**
+ * ค่าแรงต่อชั่วโมง
+ * - รายเดือน: เงินเดือน ÷ 30 วัน ÷ 8 ชม.
+ * - รายวัน: ค่าแรงต่อวัน ÷ 8 ชม.
+ */
+export function hourlyRate(salary: number, payType: PayType = 'monthly'): number {
+  return payType === 'daily' ? salary / 8 : salary / 30 / 8
 }
 
-export function entryOtAmount(entry: Pick<OtEntry, 'status' | 'hours15' | 'hours1' | 'hours3'>, rate: number): number {
+/** ชั่วโมงเรท 2 เท่า (ข้อมูลเก่าไม่มีช่องนี้ = 0) */
+export const hours2Of = (e: Pick<OtEntry, 'hours2'>): number => e.hours2 ?? 0
+
+export function entryOtAmount(entry: Pick<OtEntry, 'status' | 'hours15' | 'hours1' | 'hours2' | 'hours3'>, rate: number): number {
   if (entry.status === 'leave') return 0
-  return rate * (OT_RATES.hours15 * entry.hours15 + OT_RATES.hours1 * entry.hours1 + OT_RATES.hours3 * entry.hours3)
+  return (
+    rate *
+    (OT_RATES.hours15 * entry.hours15 +
+      OT_RATES.hours1 * entry.hours1 +
+      OT_RATES.hours2 * hours2Of(entry) +
+      OT_RATES.hours3 * entry.hours3)
+  )
 }
 
 export type PayCycle = {
@@ -71,14 +84,17 @@ export function inRange(date: ISODate, start: ISODate, end: ISODate): boolean {
 function isWorkedDay(e: OtEntry): boolean {
   if (e.status === 'leave') return false
   if (e.status === 'work') return true
-  return e.hours15 + e.hours1 + e.hours3 > 0
+  return e.hours15 + e.hours1 + hours2Of(e) + e.hours3 > 0
 }
 
 export type CycleSummary = {
-  salary: number // เงินเดือนของรอบนี้
+  payType: PayType
+  wage: number // เงินเดือน หรือค่าแรงต่อวัน ของรอบนี้
+  paidDays: number // รายวัน: จำนวนวันทำงานที่ได้ค่าแรง (รายเดือน = 0)
+  salary: number // เงินเดือนของรอบนี้ หรือค่าแรงรายวัน × paidDays
   rate: number
-  hours: { hours15: number; hours1: number; hours3: number }
-  ot: { hours15: number; hours1: number; hours3: number; total: number }
+  hours: { hours15: number; hours1: number; hours2: number; hours3: number }
+  ot: { hours15: number; hours1: number; hours2: number; hours3: number; total: number }
   workedDays: number
   items: { id: string; name: string; amount: number; perDay: boolean; days?: number }[]
   base: number // เงินเดือน + รายได้อื่น
@@ -86,23 +102,29 @@ export type CycleSummary = {
 }
 
 export function summarizeCycle(profile: Profile, items: IncomeItem[], entries: OtEntry[], cycle: PayCycle): CycleSummary {
-  const salary = salaryForCycle(profile, cycle)
-  const rate = hourlyRate(salary)
+  const payType = profile.payType ?? 'monthly'
+  const wage = salaryForCycle(profile, cycle)
+  const rate = hourlyRate(wage, payType)
   const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end))
-  const hours = { hours15: 0, hours1: 0, hours3: 0 }
+  // รายวัน: ได้ค่าแรงเฉพาะวันที่บันทึกเป็น "วันทำงาน" (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที)
+  const paidDays = payType === 'daily' ? inCycle.filter((e) => e.status === 'work').length : 0
+  const salary = payType === 'daily' ? wage * paidDays : wage
+  const hours = { hours15: 0, hours1: 0, hours2: 0, hours3: 0 }
   for (const e of inCycle) {
     if (e.status === 'leave') continue
     hours.hours15 += e.hours15
     hours.hours1 += e.hours1
+    hours.hours2 += hours2Of(e)
     hours.hours3 += e.hours3
   }
   const ot = {
     hours15: rate * OT_RATES.hours15 * hours.hours15,
     hours1: rate * OT_RATES.hours1 * hours.hours1,
+    hours2: rate * OT_RATES.hours2 * hours.hours2,
     hours3: rate * OT_RATES.hours3 * hours.hours3,
     total: 0,
   }
-  ot.total = ot.hours15 + ot.hours1 + ot.hours3
+  ot.total = ot.hours15 + ot.hours1 + ot.hours2 + ot.hours3
   const workedDays = inCycle.filter(isWorkedDay).length
   const itemRows = [...items]
     .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -112,7 +134,7 @@ export function summarizeCycle(profile: Profile, items: IncomeItem[], entries: O
         : { id: it.id, name: it.name, amount: it.amount, perDay: false },
     )
   const base = salary + itemRows.reduce((sum, r) => sum + r.amount, 0)
-  return { salary, rate, hours, ot, workedDays, items: itemRows, base, total: base + ot.total }
+  return { payType, wage, paidDays, salary, rate, hours, ot, workedDays, items: itemRows, base, total: base + ot.total }
 }
 
 const baht = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

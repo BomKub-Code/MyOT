@@ -4,7 +4,9 @@
 -- ข้อมูลรายได้หลักของผู้ใช้ (1 แถวต่อ 1 คน)
 create table public.profiles (
   user_id     uuid primary key references auth.users (id) on delete cascade,
-  salary      numeric(12, 2) not null check (salary >= 0),             -- เงินเดือนตั้งต้น
+  -- monthly = เงินเดือน, daily = ค่าแรงรายวัน (salary คือค่าแรงต่อวัน)
+  pay_type    text not null default 'monthly' check (pay_type in ('monthly', 'daily')),
+  salary      numeric(12, 2) not null check (salary >= 0),             -- เงินเดือน/ค่าแรงต่อวัน ตั้งต้น
   -- เงินเดือนใหม่ที่ใช้ตั้งแต่วันเริ่มรอบ เช่น [{"from":"2026-12-21","salary":19000}]
   salary_changes jsonb not null default '[]'::jsonb check (jsonb_typeof(salary_changes) = 'array'),
   cutoff_day  smallint check (cutoff_day between 1 and 28), -- null = ตัดรอบสิ้นเดือน
@@ -33,6 +35,7 @@ create table public.ot_entries (
   status      text not null default 'work' check (status in ('work', 'off', 'leave')),
   hours_15    numeric(4, 1) not null default 0 check (hours_15 between 0 and 24), -- เรท 1.5 เท่า
   hours_1     numeric(4, 1) not null default 0 check (hours_1 between 0 and 24),  -- เรท 1 เท่า
+  hours_2     numeric(4, 1) not null default 0 check (hours_2 between 0 and 24),  -- เรท 2 เท่า (สองแรง)
   hours_3     numeric(4, 1) not null default 0 check (hours_3 between 0 and 24),  -- เรท 3 เท่า
   note        text check (char_length(note) <= 200),
   created_at  timestamptz not null default now(),
