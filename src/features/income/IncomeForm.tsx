@@ -2,7 +2,9 @@ import { useId, useState, type FormEvent } from 'react'
 import { NetworkError } from '../../data/errors'
 import { ChoiceButtons, IconButton, PrimaryButton, Card } from '../../components/ui'
 import { formatAmountInput, parseAmount } from '../../domain/number'
-import { hourlyRate, formatBaht } from '../../domain/pay'
+import { formatDayMonth, formatMonthYear, parts, todayISO, type ISODate } from '../../domain/dates'
+import { cycleFor, hourlyRate, formatBaht, type PayCycle } from '../../domain/pay'
+import { removeSalaryChange, salaryForDate, salaryHistory, selectableCycles, setSalary } from '../../domain/salary'
 import type { IncomeItem, Profile } from '../../domain/types'
 
 /** ชื่อที่พบบ่อย กดเพื่อเพิ่มเร็ว ๆ (ผู้ใช้ตั้งชื่ออื่นเองได้) */
@@ -18,6 +20,8 @@ const MAX_ITEMS = 10
 const DAY_OPTIONS = Array.from({ length: 28 }, (_, i) => i + 1)
 
 type DayMode = 'end' | 'day'
+/** เงินเดือนใหม่ใช้ตั้งแต่: รอบนี้ / รอบหน้า / เลือกรอบก่อน ๆ / ทุกรอบ (แก้ที่ใส่ผิด) */
+type FromMode = 'this' | 'next' | 'pick' | 'all'
 type ItemDraft = { key: string; id?: string; name: string; amount: string; perDay: boolean }
 
 export type IncomeFormValue = { profile: Profile; items: IncomeItem[] }
@@ -33,7 +37,13 @@ const newKey = () => crypto.randomUUID()
 
 export default function IncomeForm({ initialProfile, initialItems = [], submitLabel, onSubmit }: Props) {
   const ids = useId()
-  const [salary, setSalary] = useState(initialProfile ? formatAmountInput(initialProfile.salary) : '')
+  const today = todayISO()
+  // ประวัติเงินเดือนที่กำลังแก้ (ลบรายการได้ก่อนกดบันทึก)
+  const [history, setHistory] = useState<Profile | null>(initialProfile ?? null)
+  const currentSalary = history ? salaryForDate(history, today) : null
+  const [salary, setSalaryText] = useState(currentSalary !== null ? formatAmountInput(currentSalary) : '')
+  const [fromMode, setFromMode] = useState<FromMode>('this')
+  const [pickFrom, setPickFrom] = useState<ISODate | null>(null)
   const [cutMode, setCutMode] = useState<DayMode>(initialProfile?.cutoffDay ? 'day' : 'end')
   const [cutDay, setCutDay] = useState(initialProfile?.cutoffDay ?? 20)
   const [payMode, setPayMode] = useState<DayMode>(initialProfile?.payday ? 'day' : 'end')
@@ -45,6 +55,12 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   const [saving, setSaving] = useState(false)
 
   const salaryValue = parseAmount(salary)
+  const cutoffDay = cutMode === 'day' ? cutDay : null
+  const salaryChanged = currentSalary !== null && salaryValue !== null && salaryValue > 0 && salaryValue !== currentSalary
+  const thisCycle = cycleFor(today, cutoffDay)
+  const [nextCycle, , ...pastCycles] = selectableCycles(today, cutoffDay)
+  const pickedFrom = pickFrom && pastCycles.some((c) => c.start === pickFrom) ? pickFrom : pastCycles[0].start
+  const fromDate: ISODate | null = { this: thisCycle.start, next: nextCycle.start, pick: pickedFrom, all: null }[fromMode]
   const usedNames = new Set(items.map((i) => i.name.trim()))
   const suggestions = SUGGESTIONS.filter((s) => !usedNames.has(s.name))
   const canAdd = items.length < MAX_ITEMS
@@ -71,12 +87,14 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
     })
     setErrors(errs)
     if (errs.length > 0 || salaryValue === null) return null
+    const days = { cutoffDay, payday: payMode === 'day' ? payDay : null }
+    let profile: Profile = { salary: salaryValue, ...days }
+    if (history) {
+      profile = { ...history, ...days }
+      if (salaryChanged) profile = setSalary(profile, salaryValue, fromDate)
+    }
     return {
-      profile: {
-        salary: salaryValue,
-        cutoffDay: cutMode === 'day' ? cutDay : null,
-        payday: payMode === 'day' ? payDay : null,
-      },
+      profile,
       items: outItems,
     }
   }
@@ -108,8 +126,8 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             autoComplete="off"
             placeholder="เช่น 18,000"
             value={salary}
-            onChange={(e) => setSalary(e.target.value)}
-            onBlur={() => salaryValue !== null && setSalary(formatAmountInput(salaryValue))}
+            onChange={(e) => setSalaryText(e.target.value)}
+            onBlur={() => salaryValue !== null && setSalaryText(formatAmountInput(salaryValue))}
             className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:font-normal placeholder:text-[#7A8083]"
           />
           <span className="text-[15px] text-ink-muted">บาท/เดือน</span>
@@ -118,6 +136,28 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
           ค่าแรงต่อชั่วโมง = เงินเดือน ÷ 30 ÷ 8
           {salaryValue !== null && salaryValue > 0 && <> → {formatBaht(hourlyRate(salaryValue))} บาท</>}
         </p>
+        {salaryChanged && (
+          <SalaryFromChoice
+            id={`${ids}-from`}
+            mode={fromMode}
+            onMode={setFromMode}
+            thisCycle={thisCycle}
+            nextCycle={nextCycle}
+            pastCycles={pastCycles}
+            pickFrom={pickedFrom}
+            onPick={setPickFrom}
+          />
+        )}
+        {history && (history.salaryChanges ?? []).length > 0 && (
+          <SalaryHistoryList
+            profile={history}
+            onRemove={(from) => {
+              const next = removeSalaryChange(history, from)
+              setHistory(next)
+              setSalaryText(formatAmountInput(salaryForDate(next, today)))
+            }}
+          />
+        )}
       </Card>
 
       <DayChoiceCard
@@ -279,5 +319,104 @@ function DayChoiceCard({ id, title, hint, selectLabel, mode, day, onMode, onDay 
         </select>
       </div>
     </Card>
+  )
+}
+
+const yearShort = (d: ISODate) => String(parts(d).year + 543).slice(-2)
+const cycleRange = (c: PayCycle) => `${formatDayMonth(c.start)} – ${formatDayMonth(c.end)}`
+
+type FromChoiceProps = {
+  id: string
+  mode: FromMode
+  onMode: (m: FromMode) => void
+  thisCycle: PayCycle
+  nextCycle: PayCycle
+  pastCycles: PayCycle[]
+  pickFrom: ISODate
+  onPick: (d: ISODate) => void
+}
+
+function SalaryFromChoice({ id, mode, onMode, thisCycle, nextCycle, pastCycles, pickFrom, onPick }: FromChoiceProps) {
+  const options: { value: FromMode; label: string; hint: string }[] = [
+    { value: 'this', label: 'รอบนี้', hint: cycleRange(thisCycle) },
+    { value: 'next', label: 'รอบหน้า', hint: cycleRange(nextCycle) },
+    { value: 'pick', label: 'รอบก่อนหน้า', hint: 'เลือกรอบที่เริ่มได้เงินเดือนใหม่' },
+    { value: 'all', label: 'ทุกรอบ', hint: 'ใช้เมื่อใส่ตัวเลขผิด ยอดย้อนหลังจะเปลี่ยนตาม' },
+  ]
+  return (
+    <div className="mt-1 flex flex-col gap-2 border-t border-[#EFEDE7] pt-3">
+      <p id={`${id}-title`} className="font-semibold">
+        ใช้เงินเดือนใหม่ตั้งแต่
+      </p>
+      <div role="radiogroup" aria-labelledby={`${id}-title`} className="flex flex-col gap-2">
+        {options.map((o) => {
+          const selected = o.value === mode
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onMode(o.value)}
+              className={`flex min-h-13 items-center gap-3 rounded-xl px-3 py-2 text-left ${
+                selected ? 'border-[1.5px] border-sage-600 bg-sage-50' : 'border border-[#D9D5CB] bg-card'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`size-5 shrink-0 rounded-full border-2 ${selected ? 'border-[6px] border-sage-600' : 'border-[#B9B5AB]'}`}
+              />
+              <span className="flex flex-col">
+                <span className={selected ? 'font-bold text-sage-700' : ''}>{o.label}</span>
+                <span className="text-[13px] text-ink-muted">{o.hint}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {mode === 'pick' && (
+        <select
+          aria-label="รอบที่เริ่มใช้เงินเดือนใหม่"
+          value={pickFrom}
+          onChange={(e) => onPick(e.target.value)}
+          className="h-12 rounded-xl border border-[#D9D5CB] bg-[#F9F8F5] px-2.5 text-base"
+        >
+          {pastCycles.map((c) => (
+            <option key={c.start} value={c.start}>
+              รอบ{formatMonthYear(c.year, c.month)} ({cycleRange(c)})
+            </option>
+          ))}
+        </select>
+      )}
+      <p className="text-[13px] text-ink-muted">รอบก่อนหน้านั้นยังคิดด้วยเงินเดือนเดิม</p>
+    </div>
+  )
+}
+
+function SalaryHistoryList({ profile, onRemove }: { profile: Profile; onRemove: (from: ISODate) => void }) {
+  return (
+    <div className="mt-1 flex flex-col border-t border-[#EFEDE7] pt-3">
+      <p className="font-semibold">ประวัติเงินเดือน</p>
+      <ul className="flex flex-col">
+        {salaryHistory(profile).map((h) => (
+          <li key={h.from ?? 'start'} className="flex min-h-12 items-center gap-2 border-b border-[#EFEDE7] last:border-b-0">
+            <span className="flex-1 text-[15px] text-ink-soft">
+              {h.from ? `ตั้งแต่ ${formatDayMonth(h.from)} ${yearShort(h.from)}` : 'ตั้งต้น'}
+            </span>
+            <span className="font-semibold tabular-nums">{formatAmountInput(h.salary)}</span>
+            {h.from ? (
+              <IconButton label={`ลบเงินเดือนที่ใช้ตั้งแต่ ${formatDayMonth(h.from)}`} onClick={() => onRemove(h.from!)} className="w-9">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12" />
+                  <path d="M18 6L6 18" />
+                </svg>
+              </IconButton>
+            ) : (
+              <span className="w-9" aria-hidden="true" />
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

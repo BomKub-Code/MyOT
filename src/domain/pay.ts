@@ -1,4 +1,5 @@
 import { addDays, daysBetween, lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
+import { salaryForCycle } from './salary'
 import type { IncomeItem, OtEntry, Profile } from './types'
 
 /** เรท OT ตามกฎหมายแรงงาน */
@@ -74,6 +75,7 @@ function isWorkedDay(e: OtEntry): boolean {
 }
 
 export type CycleSummary = {
+  salary: number // เงินเดือนของรอบนี้
   rate: number
   hours: { hours15: number; hours1: number; hours3: number }
   ot: { hours15: number; hours1: number; hours3: number; total: number }
@@ -84,7 +86,8 @@ export type CycleSummary = {
 }
 
 export function summarizeCycle(profile: Profile, items: IncomeItem[], entries: OtEntry[], cycle: PayCycle): CycleSummary {
-  const rate = hourlyRate(profile.salary)
+  const salary = salaryForCycle(profile, cycle)
+  const rate = hourlyRate(salary)
   const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end))
   const hours = { hours15: 0, hours1: 0, hours3: 0 }
   for (const e of inCycle) {
@@ -108,8 +111,8 @@ export function summarizeCycle(profile: Profile, items: IncomeItem[], entries: O
         ? { id: it.id, name: it.name, amount: it.amount * workedDays, perDay: true, days: workedDays }
         : { id: it.id, name: it.name, amount: it.amount, perDay: false },
     )
-  const base = profile.salary + itemRows.reduce((sum, r) => sum + r.amount, 0)
-  return { rate, hours, ot, workedDays, items: itemRows, base, total: base + ot.total }
+  const base = salary + itemRows.reduce((sum, r) => sum + r.amount, 0)
+  return { salary, rate, hours, ot, workedDays, items: itemRows, base, total: base + ot.total }
 }
 
 const baht = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

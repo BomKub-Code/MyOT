@@ -2,8 +2,12 @@
 
 export type DayStatus = 'work' | 'off' | 'leave'
 
+/** เงินเดือนใหม่ที่ใช้ตั้งแต่วันเริ่มรอบ from */
+export type SalaryChange = { from: string; salary: number }
+
 export type Profile = {
-  salary: number
+  salary: number // เงินเดือนตั้งต้น
+  salaryChanges?: SalaryChange[] // ไม่มี = ไม่เคยเปลี่ยน (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
   cutoffDay: number | null // null = ตัดรอบสิ้นเดือน
   payday: number | null // null = จ่ายสิ้นเดือน
 }

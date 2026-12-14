@@ -4,11 +4,18 @@ import { entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profi
 describe('mappers', () => {
   it('profile: แถว ↔ แอป (numeric ที่มาเป็นสตริงถูกแปลงเป็นตัวเลข)', () => {
     expect(profileFromRow({ user_id: 'u', salary: '18000.00', cutoff_day: 20, payday: null })).toEqual({
-      salary: 18000, cutoffDay: 20, payday: null,
+      salary: 18000, salaryChanges: [], cutoffDay: 20, payday: null,
     })
     expect(profileToRow('u', { salary: 18000, cutoffDay: null, payday: 25 })).toMatchObject({
       user_id: 'u', salary: 18000, cutoff_day: null, payday: 25,
     })
+  })
+
+  it('profile: ประวัติเงินเดือน (jsonb) ไปแล้วกลับได้ค่าเดิม', () => {
+    const p = { salary: 18000, salaryChanges: [{ from: '2026-12-21', salary: 19000 }], cutoffDay: 20, payday: 5 }
+    const row = profileToRow('u', p)
+    expect(row.salary_changes).toEqual(p.salaryChanges)
+    expect(profileFromRow({ ...row, salary_changes: [{ from: '2026-12-21', salary: '19000' }] })).toEqual(p)
   })
 
   it('income item: ไปแล้วกลับได้ค่าเดิม', () => {
