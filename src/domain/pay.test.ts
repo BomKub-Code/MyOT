@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatThaiDate, daysBetween } from './dates'
-import { cycleFor, cycleWeeks, entryOtAmount, hourlyRate, paydayFor, summarizeCycle, unrecordedWeekdays, defaultStatusFor } from './pay'
+import { cycleFor, cycleWeeks, entryOtAmount, hourlyRate, paydayFor, summarizeCycle, unrecordedWeekdays, defaultStatusFor, getsDailyWage } from './pay'
 import type { OtEntry } from './types'
 
 const entry = (workDate: string, h: Partial<OtEntry> = {}): OtEntry => ({
@@ -169,6 +169,44 @@ describe('รายวัน: วันธรรมดาที่ยังไ�
   it('รายเดือนไม่เปลี่ยน', () => {
     const s = summarizeCycle({ salary: 18000, cutoffDay: null, payday: null }, [], [], dec, '2026-12-14')
     expect(s).toMatchObject({ assumedDays: 0, paidDays: 0, salary: 18000, workedDays: 0 })
+  })
+})
+
+describe('รายวัน: ทำงานวันหยุดได้ 2 เท่าแทนค่าแรง ไม่ซ้อนกัน', () => {
+  const daily = { payType: 'daily' as const, salary: 800, cutoffDay: null, payday: null }
+  const dec = cycleFor('2026-12-14', null)
+
+  it('นักขัตฤกษ์วันธรรมดา (สถานะวันทำงาน) ทำ 8 ชม. สองแรง = 1,600 ไม่ใช่ 2,400', () => {
+    const s = summarizeCycle(daily, [], [entry('2026-12-10', { hours2: 8 })], dec)
+    expect(s.paidDays).toBe(0)
+    expect(s.salary + s.ot.total).toBe(1600)
+  })
+
+  it('ตั้งเป็นวันหยุดก็ได้เท่ากัน', () => {
+    const s = summarizeCycle(daily, [], [entry('2026-12-10', { status: 'off', hours2: 8 })], dec)
+    expect(s.salary + s.ot.total).toBe(1600)
+  })
+
+  it('สองแรงแล้วต่อโอที 3 เท่า 2 ชม. = 1,600 + 600', () => {
+    const s = summarizeCycle(daily, [], [entry('2026-12-10', { hours2: 8, hours3: 2 })], dec)
+    expect(s.salary + s.ot.total).toBe(2200)
+  })
+
+  it('วันทำงานปกติยังได้ค่าแรง + โอที 1.5', () => {
+    const s = summarizeCycle(daily, [], [entry('2026-12-09', { hours15: 2 })], dec)
+    expect(s.salary + s.ot.total).toBe(800 + 300)
+  })
+
+  it('วันทำงานวันหยุดยังนับเป็นวันมาทำงานสำหรับค่าอาหาร', () => {
+    const s = summarizeCycle(daily, [{ id: 'f', name: 'ค่าอาหาร', amount: 20, perDay: true, sortOrder: 0 }], [entry('2026-12-10', { hours2: 8 })], dec)
+    expect(s.items[0]).toMatchObject({ days: 1, amount: 20 })
+  })
+
+  it('getsDailyWage', () => {
+    expect(getsDailyWage({ status: 'work' })).toBe(true)
+    expect(getsDailyWage({ status: 'work', hours2: 8 })).toBe(false)
+    expect(getsDailyWage({ status: 'off' })).toBe(false)
+    expect(getsDailyWage({ status: 'leave' })).toBe(false)
   })
 })
 

@@ -5,9 +5,9 @@ import { Card, PrimaryButton, Segmented } from '../components/ui'
 import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
-import { defaultStatusFor, entryOtAmount, formatBaht } from '../domain/pay'
+import { defaultStatusFor, entryOtAmount, formatBaht, getsDailyWage } from '../domain/pay'
 import { RATE_INFO, rateHint, visibleRates, type RateKey } from '../domain/rates'
-import { hourlyRateForDate } from '../domain/salary'
+import { hourlyRateForDate, salaryForDate } from '../domain/salary'
 import type { DayStatus, OtEntry, Profile } from '../domain/types'
 import HoursStepper from '../features/record/HoursStepper'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
@@ -99,7 +99,9 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     hours3: isLeave ? 0 : h3,
     note: note.trim(),
   }
-  const amount = entryOtAmount(draft, hourlyRateForDate(profile, date))
+  // รายวัน: รวมค่าแรงของวันนั้นด้วย (ไม่รวมถ้าเป็นวันที่ได้ 2 เท่าแทน) / รายเดือน: เฉพาะโอที
+  const dayWage = profile.payType === 'daily' && getsDailyWage(draft) ? salaryForDate(profile, date) : 0
+  const amount = dayWage + entryOtAmount(draft, hourlyRateForDate(profile, date))
   const [showAllRates, setShowAllRates] = useShowAllRates()
   const fields: Record<RateKey, [number, (v: number) => void]> = {
     hours1: [h1, setH1],

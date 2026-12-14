@@ -81,6 +81,16 @@ export function inRange(date: ISODate, start: ISODate, end: ISODate): boolean {
 }
 
 /** วันที่นับเป็น "มาทำงาน" สำหรับรายได้ต่อวัน (เช่น ค่าอาหาร) */
+/**
+ * รายวัน: วันนี้ได้ค่าแรงรายวันไหม
+ * - ได้เฉพาะวันที่บันทึกเป็น "วันทำงาน"
+ * - ถ้ามีชั่วโมง 2 เท่า (ทำงานวันหยุด/สองแรง) ค่า 2 เท่านั้นคือค่าแรงของวันนั้นแล้ว ไม่จ่ายรายวันซ้ำ
+ *   (เช่น ค่าแรง 800 ทำวันหยุด 8 ชม. = 1,600 ไม่ใช่ 800 + 1,600)
+ */
+export function getsDailyWage(e: Pick<OtEntry, 'status' | 'hours2'>): boolean {
+  return e.status === 'work' && hours2Of(e) === 0
+}
+
 function isWorkedDay(e: OtEntry): boolean {
   if (e.status === 'leave') return false
   if (e.status === 'work') return true
@@ -134,7 +144,7 @@ export function summarizeCycle(
   // รายวัน: ได้ค่าแรงวันที่บันทึกเป็น "วันทำงาน" + วันธรรมดาที่ยังไม่บันทึก
   // (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที)
   const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today, profile.workWeek) : 0
-  const paidDays = payType === 'daily' ? inCycle.filter((e) => e.status === 'work').length + assumedDays : 0
+  const paidDays = payType === 'daily' ? inCycle.filter(getsDailyWage).length + assumedDays : 0
   const salary = payType === 'daily' ? wage * paidDays : wage
   const hours = { hours15: 0, hours1: 0, hours2: 0, hours3: 0 }
   for (const e of inCycle) {
