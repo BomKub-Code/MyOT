@@ -90,7 +90,8 @@ function isWorkedDay(e: OtEntry): boolean {
 export type CycleSummary = {
   payType: PayType
   wage: number // เงินเดือน หรือค่าแรงต่อวัน ของรอบนี้
-  paidDays: number // รายวัน: จำนวนวันทำงานที่ได้ค่าแรง (รายเดือน = 0)
+  paidDays: number // รายวัน: จำนวนวันทำงานที่ได้ค่าแรง รวม assumedDays (รายเดือน = 0)
+  assumedDays: number // รายวัน: วันจันทร์–ศุกร์ที่ผ่านมาแล้วแต่ยังไม่บันทึก นับเป็นวันทำงาน (รายเดือน = 0)
   salary: number // เงินเดือนของรอบนี้ หรือค่าแรงรายวัน × paidDays
   rate: number
   hours: { hours15: number; hours1: number; hours2: number; hours3: number }
@@ -101,13 +102,39 @@ export type CycleSummary = {
   total: number // base + ot (ยังไม่หักภาษี)
 }
 
-export function summarizeCycle(profile: Profile, items: IncomeItem[], entries: OtEntry[], cycle: PayCycle): CycleSummary {
+/**
+ * วันจันทร์–ศุกร์ในรอบที่ผ่านมาแล้ว (ถึง today) แต่ยังไม่มีบันทึก
+ * คนรายวันมักบันทึกเฉพาะวันที่มีโอที ถ้าไม่นับวันเหล่านี้ ค่าแรงในสรุปจะต่ำกว่าจริงมาก
+ */
+export function unrecordedWeekdays(cycle: PayCycle, entries: OtEntry[], today: ISODate): number {
+  const recorded = new Set(entries.map((e) => e.workDate))
+  const last = today < cycle.end ? today : cycle.end
+  let n = 0
+  for (let d = cycle.start; d <= last; d = addDays(d, 1)) {
+    if (!recorded.has(d) && defaultStatusFor(d) === 'work') n++
+  }
+  return n
+}
+
+/**
+ * สรุปรอบเงินเดือน
+ * today: ใช้กับรายวัน เพื่อนับวันธรรมดาที่ผ่านมาแล้วแต่ยังไม่บันทึกเป็นวันทำงาน (ไม่ใส่ = ไม่นับ)
+ */
+export function summarizeCycle(
+  profile: Profile,
+  items: IncomeItem[],
+  entries: OtEntry[],
+  cycle: PayCycle,
+  today?: ISODate,
+): CycleSummary {
   const payType = profile.payType ?? 'monthly'
   const wage = salaryForCycle(profile, cycle)
   const rate = hourlyRate(wage, payType)
   const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end))
-  // รายวัน: ได้ค่าแรงเฉพาะวันที่บันทึกเป็น "วันทำงาน" (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที)
-  const paidDays = payType === 'daily' ? inCycle.filter((e) => e.status === 'work').length : 0
+  // รายวัน: ได้ค่าแรงวันที่บันทึกเป็น "วันทำงาน" + วันธรรมดาที่ยังไม่บันทึก
+  // (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที)
+  const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today) : 0
+  const paidDays = payType === 'daily' ? inCycle.filter((e) => e.status === 'work').length + assumedDays : 0
   const salary = payType === 'daily' ? wage * paidDays : wage
   const hours = { hours15: 0, hours1: 0, hours2: 0, hours3: 0 }
   for (const e of inCycle) {
@@ -125,7 +152,7 @@ export function summarizeCycle(profile: Profile, items: IncomeItem[], entries: O
     total: 0,
   }
   ot.total = ot.hours15 + ot.hours1 + ot.hours2 + ot.hours3
-  const workedDays = inCycle.filter(isWorkedDay).length
+  const workedDays = inCycle.filter(isWorkedDay).length + assumedDays
   const itemRows = [...items]
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((it) =>
@@ -134,7 +161,7 @@ export function summarizeCycle(profile: Profile, items: IncomeItem[], entries: O
         : { id: it.id, name: it.name, amount: it.amount, perDay: false },
     )
   const base = salary + itemRows.reduce((sum, r) => sum + r.amount, 0)
-  return { payType, wage, paidDays, salary, rate, hours, ot, workedDays, items: itemRows, base, total: base + ot.total }
+  return { payType, wage, paidDays, assumedDays, salary, rate, hours, ot, workedDays, items: itemRows, base, total: base + ot.total }
 }
 
 const baht = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

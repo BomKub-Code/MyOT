@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatThaiDate, daysBetween } from './dates'
-import { cycleFor, cycleWeeks, entryOtAmount, hourlyRate, paydayFor, summarizeCycle } from './pay'
+import { cycleFor, cycleWeeks, entryOtAmount, hourlyRate, paydayFor, summarizeCycle, unrecordedWeekdays } from './pay'
 import type { OtEntry } from './types'
 
 const entry = (workDate: string, h: Partial<OtEntry> = {}): OtEntry => ({
@@ -122,6 +122,46 @@ describe('ค่าแรงรายวัน', () => {
     expect(s.ot).toEqual({ hours15: 450, hours1: 400, hours2: 0, hours3: 0, total: 850 })
     expect(s.items[0]).toMatchObject({ amount: 80, days: 4 }) // วันหยุดที่มาทำงานได้ค่าอาหารด้วย
     expect(s.total).toBe(1200 + 80 + 850)
+  })
+})
+
+describe('รายวัน: วันธรรมดาที่ยังไม่บันทึกนับเป็นวันทำงาน', () => {
+  const daily = { payType: 'daily' as const, salary: 800, cutoffDay: null, payday: 10 }
+  const dec = cycleFor('2026-12-14', null) // 1–31 ธ.ค. 2569 (1 ธ.ค. = อังคาร)
+
+  it('ยังไม่บันทึกเลย: นับ จ.–ศ. ตั้งแต่ต้นรอบถึงวันนี้', () => {
+    // 1–14 ธ.ค.: อ.1 พ.2 พฤ.3 ศ.4 | จ.7–ศ.11 | จ.14 = 10 วัน
+    expect(unrecordedWeekdays(dec, [], '2026-12-14')).toBe(10)
+    const s = summarizeCycle(daily, [], [], dec, '2026-12-14')
+    expect(s).toMatchObject({ assumedDays: 10, paidDays: 10, salary: 8000 })
+  })
+
+  it('วันที่บันทึกแล้วใช้ตามที่บันทึก: ลาและวันหยุดไม่ได้ วันทำงานไม่นับซ้ำ', () => {
+    const entries = [
+      entry('2026-12-01', { hours15: 2 }), // ทำงาน มีโอที
+      entry('2026-12-02', { status: 'leave' }), // ลา
+      entry('2026-12-03', { status: 'off' }), // หยุด (เช่น วันหยุดบริษัท)
+      entry('2026-12-05', { status: 'off', hours2: 8 }), // เสาร์ มาทำ 2 เท่า
+    ]
+    const s = summarizeCycle(daily, [], entries, dec, '2026-12-14')
+    expect(s.assumedDays).toBe(7) // 10 - 3 วันธรรมดาที่บันทึกแล้ว
+    expect(s.paidDays).toBe(8) // 7 + วันที่ 1
+    expect(s.salary).toBe(6400)
+  })
+
+  it('รายได้ต่อวัน (เช่น ค่าอาหาร) นับวันที่สมมติด้วย', () => {
+    const s = summarizeCycle(daily, [{ id: 'f', name: 'ค่าอาหาร', amount: 20, perDay: true, sortOrder: 0 }], [], dec, '2026-12-14')
+    expect(s.items[0]).toMatchObject({ amount: 200, days: 10 })
+  })
+
+  it('ไม่นับวันที่ยังไม่ถึง และรอบที่ผ่านไปแล้วนับถึงวันสิ้นรอบ', () => {
+    expect(unrecordedWeekdays(dec, [], '2026-11-30')).toBe(0)
+    expect(unrecordedWeekdays(cycleFor('2026-11-10', null), [], '2026-12-14')).toBe(21) // พ.ย. 2569 มี 21 วันทำการ
+  })
+
+  it('รายเดือนไม่เปลี่ยน', () => {
+    const s = summarizeCycle({ salary: 18000, cutoffDay: null, payday: null }, [], [], dec, '2026-12-14')
+    expect(s).toMatchObject({ assumedDays: 0, paidDays: 0, salary: 18000, workedDays: 0 })
   })
 })
 
