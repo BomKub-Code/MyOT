@@ -8,6 +8,15 @@
     <meta name="apple-mobile-web-app-title" content="MyOT" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>MyOT</title>
+    <script>
+      // ตั้งโหมดสีก่อนหน้าเว็บแสดง กันหน้าขาวกะพริบตอนใช้โหมดมืด (ตรงกับ src/lib/theme.ts)
+      try {
+        var p = localStorage.getItem('myot:theme')
+        var dark = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#151917')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

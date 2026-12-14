@@ -98,7 +98,7 @@ export default function SummaryPage() {
         <p className="mt-1 text-sm text-ink-muted">
           เงินเดือนและเงินพิเศษ {money(s.base)} · โอที {money(s.ot.total)}
         </p>
-        <p className="mt-2.5 flex h-8 items-center gap-1.5 self-start rounded-full bg-[#EAF1EC] px-3 text-sm font-semibold text-sage-700">
+        <p className="mt-2.5 flex h-8 items-center gap-1.5 self-start rounded-full bg-sage-25 px-3 text-sm font-semibold text-sage-700">
           <IconCalendar size={16} />
           เงินเข้า {formatDayMonth(payday)} · {pay.label}
         </p>
@@ -152,7 +152,7 @@ export default function SummaryPage() {
               <span className="font-semibold">{money(r.amount)}</span>
             </div>
           ))}
-          <div className="mt-1 flex h-10 items-center justify-between border-t border-[#EFEDE7] font-bold">
+          <div className="mt-1 flex h-10 items-center justify-between border-t border-divider font-bold">
             <span>รวม OT</span>
             <span>{money(s.ot.total)} บาท</span>
           </div>
@@ -172,7 +172,7 @@ export default function SummaryPage() {
           />
         ))}
         <Row label="ค่าโอที" value={money(s.ot.total)} />
-        <div className="mt-0.5 flex h-10 items-center justify-between border-t border-[#EFEDE7] font-bold">
+        <div className="mt-0.5 flex h-10 items-center justify-between border-t border-divider font-bold">
           <span>รวม</span>
           <span>{hidden ? MASK : formatBaht(s.total)} บาท</span>
         </div>

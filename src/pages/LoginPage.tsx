@@ -58,7 +58,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={signInAsGuest}
-            className="h-12 rounded-[14px] border border-dashed border-[#B5AFA3] text-[15px] text-ink-soft"
+            className="h-12 rounded-[14px] border border-dashed border-line-dash text-[15px] text-ink-soft"
           >
             เข้าโหมดทดลอง (ยังไม่ได้ตั้งค่า Supabase)
           </button>
