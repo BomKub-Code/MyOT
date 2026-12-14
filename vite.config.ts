@@ -28,9 +28,9 @@ export default defineConfig({
         injectThemeColor: false,
       },
       manifest: {
-        name: 'บันทึก OT',
-        short_name: 'บันทึก OT',
-        description: 'จดชั่วโมงโอทีและดูรายได้ของตัวเอง',
+        name: 'MyOT',
+        short_name: 'MyOT',
+        description: 'MyOT – จดชั่วโมงโอทีและดูรายได้ของตัวเอง',
         lang: 'th',
         start_url: '/record',
         scope: '/',

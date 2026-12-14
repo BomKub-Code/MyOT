@@ -39,8 +39,8 @@ export default function WeeklyChart({ weeks, initialIndex, hidden, mask }: Props
               className="flex h-full flex-1 items-end justify-center"
             >
               <span
-                style={{ height: h }}
-                className={`w-7 rounded-t ${
+                style={{ height: h, animationDelay: `${i * 50}ms` }}
+                className={`animate-grow-up w-7 rounded-t transition-[height,background-color] duration-300 ease-out ${
                   future ? 'border border-b-0 border-dashed border-[#C9C4B9]' : isSel ? 'bg-sage-600' : 'bg-[#B7CBBE]'
                 }`}
               />

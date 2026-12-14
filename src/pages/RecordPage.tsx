@@ -114,7 +114,7 @@ function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean;
   const dayWord = isToday ? 'วันนี้' : 'วันนั้น'
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="animate-rise-in flex flex-col gap-4">
       <header className="flex flex-col">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[15px] text-ink-muted">{subtitle} · แตะวันที่เพื่อเปลี่ยนวัน</p>
@@ -143,14 +143,14 @@ function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean;
       <Segmented label="สถานะวัน" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
 
       {isLeave ? (
-        <div className="flex min-h-[140px] flex-col justify-center gap-1.5 rounded-[20px] border border-[#E2E0DA] bg-[#ECEBE7] p-5">
+        <div className="animate-rise-in flex min-h-[140px] flex-col justify-center gap-1.5 rounded-[20px] border border-[#E2E0DA] bg-[#ECEBE7] p-5">
           <span className="text-[17px] font-semibold">วันลา</span>
           <span className="text-[15px] leading-relaxed text-[#4A5053]">
             {dayWord}ไม่มีชั่วโมงโอที ปฏิทินจะแสดงเป็นสีเทาพร้อมป้าย “ลา”
           </span>
         </div>
       ) : (
-        <section className="flex flex-col gap-2" aria-labelledby="hours-title">
+        <section className="animate-rise-in flex flex-col gap-2" aria-labelledby="hours-title">
           <h2 id="hours-title" className="text-[15px] font-semibold text-ink-soft">
             ชั่วโมงโอทีแยกตามเรท
           </h2>
@@ -209,8 +209,8 @@ function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean;
         )}
       </div>
 
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 flex justify-center px-4">
-        {toast && <p className="rounded-full bg-ink px-4 py-2.5 text-sm text-white shadow-lg">{toast}</p>}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        {toast && <p key={toast} className="animate-drop-in rounded-full bg-ink px-4 py-2.5 text-sm text-white shadow-lg">{toast}</p>}
       </div>
     </div>
   )
