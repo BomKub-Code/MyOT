@@ -2,11 +2,15 @@
 
 export type DayStatus = 'work' | 'off' | 'leave'
 
-/** เงินเดือนใหม่ที่ใช้ตั้งแต่วันเริ่มรอบ from */
+/** monthly = เงินเดือน, daily = ค่าแรงรายวัน (ได้เฉพาะวันที่มาทำงาน) */
+export type PayType = 'monthly' | 'daily'
+
+/** เงินเดือน (หรือค่าแรงรายวัน) ใหม่ที่ใช้ตั้งแต่วันเริ่มรอบ from */
 export type SalaryChange = { from: string; salary: number }
 
 export type Profile = {
-  salary: number // เงินเดือนตั้งต้น
+  payType?: PayType // ไม่มี = monthly (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
+  salary: number // เงินเดือนตั้งต้น หรือค่าแรงต่อวันตั้งต้น ตาม payType
   salaryChanges?: SalaryChange[] // ไม่มี = ไม่เคยเปลี่ยน (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
   cutoffDay: number | null // null = ตัดรอบสิ้นเดือน
   payday: number | null // null = จ่ายสิ้นเดือน
@@ -25,6 +29,7 @@ export type OtEntry = {
   status: DayStatus
   hours15: number
   hours1: number
+  hours2?: number // เรท 2 เท่า (สองแรง) ไม่มี = 0 (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
   hours3: number
   note: string
 }

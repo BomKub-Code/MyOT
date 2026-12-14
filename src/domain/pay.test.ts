@@ -70,11 +70,58 @@ describe('สรุปรอบ (ตรงกับตัวเลขในแ�
       [...weekdays, ...weekends],
       cycleFor('2026-12-18', 20),
     )
-    expect(s.hours).toEqual({ hours15: 16, hours1: 32, hours3: 12 })
-    expect(s.ot).toEqual({ hours15: 1800, hours1: 2400, hours3: 2700, total: 6900 })
+    expect(s.hours).toEqual({ hours15: 16, hours1: 32, hours2: 0, hours3: 12 })
+    expect(s.ot).toEqual({ hours15: 1800, hours1: 2400, hours2: 0, hours3: 2700, total: 6900 })
     expect(s.workedDays).toBe(12)
     expect(s.items[1]).toMatchObject({ name: 'ค่าอาหาร', amount: 240, days: 12 })
     expect(s.total).toBe(26640)
+  })
+})
+
+describe('เรท 2 เท่า (สองแรง)', () => {
+  it('ชั่วโมง × ค่าแรงต่อชั่วโมง × 2 และรวมในสรุปรอบ', () => {
+    expect(entryOtAmount(entry('2026-12-19', { status: 'off', hours2: 8 }), 50)).toBe(800)
+    const s = summarizeCycle(
+      { payType: 'daily', salary: 400, cutoffDay: 20, payday: null },
+      [],
+      [entry('2026-12-06', { status: 'off', hours2: 8, hours3: 2 })],
+      cycleFor('2026-12-18', 20),
+    )
+    expect(s.hours.hours2).toBe(8)
+    expect(s.ot).toEqual({ hours15: 0, hours1: 0, hours2: 800, hours3: 300, total: 1100 })
+    expect(s.paidDays).toBe(0) // วันหยุดไม่ได้ค่าแรงรายวัน ได้เป็นโอทีแทน
+  })
+
+  it('ข้อมูลเก่าที่ไม่มีช่อง hours2 นับเป็น 0', () => {
+    const old = { workDate: '2026-12-01', status: 'work' as const, hours15: 2, hours1: 0, hours3: 0, note: '' }
+    expect(entryOtAmount(old, 75)).toBe(225)
+  })
+})
+
+describe('ค่าแรงรายวัน', () => {
+  it('ค่าแรงต่อชั่วโมง = ค่าแรงต่อวัน ÷ 8', () => {
+    expect(hourlyRate(400, 'daily')).toBe(50)
+    expect(hourlyRate(18000, 'monthly')).toBe(75)
+  })
+
+  it('ได้ค่าแรงเฉพาะวันทำงาน ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที', () => {
+    const work = ['01', '02', '03'].map((d) => entry(`2026-12-${d}`, { hours15: 2 }))
+    const leave = entry('2026-12-04', { status: 'leave' })
+    const off = entry('2026-12-05', { status: 'off', hours1: 8 })
+    const s = summarizeCycle(
+      { payType: 'daily', salary: 400, cutoffDay: 20, payday: null },
+      [{ id: 'b', name: 'ค่าอาหาร', amount: 20, perDay: true, sortOrder: 0 }],
+      [...work, leave, off],
+      cycleFor('2026-12-18', 20),
+    )
+    expect(s.payType).toBe('daily')
+    expect(s.wage).toBe(400)
+    expect(s.paidDays).toBe(3)
+    expect(s.salary).toBe(1200)
+    expect(s.rate).toBe(50)
+    expect(s.ot).toEqual({ hours15: 450, hours1: 400, hours2: 0, hours3: 0, total: 850 })
+    expect(s.items[0]).toMatchObject({ amount: 80, days: 4 }) // วันหยุดที่มาทำงานได้ค่าอาหารด้วย
+    expect(s.total).toBe(1200 + 80 + 850)
   })
 })
 

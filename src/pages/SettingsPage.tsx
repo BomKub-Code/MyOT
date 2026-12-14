@@ -33,7 +33,10 @@ export default function SettingsPage() {
       <Section title="รายได้">
         {data ? (
           <>
-            <Row label="เงินเดือน" value={`${formatAmountInput(salaryForDate(data.profile, todayISO()))} บาท`} />
+            <Row
+              label={data.profile.payType === 'daily' ? 'ค่าแรงรายวัน' : 'เงินเดือน'}
+              value={`${formatAmountInput(salaryForDate(data.profile, todayISO()))} บาท${data.profile.payType === 'daily' ? '/วัน' : ''}`}
+            />
             {data.items.map((it) => (
               <Row key={it.id} label={it.name} value={`${formatAmountInput(it.amount)} บาท/${it.perDay ? 'วัน' : 'เดือน'}`} />
             ))}
@@ -63,6 +66,7 @@ export default function SettingsPage() {
           <span className="flex gap-1.5 text-[13px] font-semibold">
             <span className="rounded-lg bg-sage-50 px-2 py-0.5">1</span>
             <span className="rounded-lg bg-rate-15-tint px-2 py-0.5">1.5</span>
+            <span className="rounded-lg bg-rate-2-tint px-2 py-0.5">2</span>
             <span className="rounded-lg bg-rate-3-tint px-2 py-0.5">3</span>
           </span>
         </div>
