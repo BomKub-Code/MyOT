@@ -66,6 +66,19 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
+  // ที่จำไว้อาจเก่า (เช่น บันทึกจากอีกเครื่อง) แล้วข้อมูลใหม่มาทีหลัง → เติมช่องด้วยค่าล่าสุด
+  // ไม่อย่างนั้นช่องค้างค่าเก่า และกดบันทึกแล้วจะเขียนทับชั่วโมงจริง
+  // (หลังกดบันทึกเอง ค่าใหม่คือค่าในช่องอยู่แล้ว เติมซ้ำก็ได้ค่าเดิม)
+  const [syncedEntry, setSyncedEntry] = useState(entry)
+  if (entry !== syncedEntry && JSON.stringify(entry) !== JSON.stringify(syncedEntry)) {
+    setSyncedEntry(entry)
+    setStatus(entry?.status ?? defaultStatusFor(date))
+    setH15(entry?.hours15 ?? 0)
+    setH1(entry?.hours1 ?? 0)
+    setH3(entry?.hours3 ?? 0)
+    setNote(entry?.note ?? '')
+  }
+
   useEffect(() => {
     if (!toast) return
     const t = setTimeout(() => setToast(null), 2500)
