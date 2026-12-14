@@ -31,7 +31,7 @@ export default function SummaryPage() {
 
   const cycle = cycleFor(anchor, profile.cutoffDay)
   const isCurrent = cycle.end >= today
-  const s = summarizeCycle(profile, items, entries, cycle)
+  const s = summarizeCycle(profile, items, entries, cycle, today)
   const payday = paydayFor(cycle, profile.payday)
   const pay = paydayText(payday, today)
   const weeks = weeklyOt(cycle, entries, s.rate, today)
@@ -184,6 +184,15 @@ export default function SummaryPage() {
           <span>รวม</span>
           <span>{hidden ? MASK : formatBaht(s.total)} บาท</span>
         </div>
+        {s.assumedDays > 0 && (
+          <p className="mt-2 rounded-xl bg-sage-25 px-3 py-2 text-[13px] leading-relaxed text-ink-2">
+            รวมวันจันทร์–ศุกร์ที่ยังไม่ได้บันทึก {s.assumedDays} วัน นับเป็นวันทำงาน
+            ถ้าวันไหนไม่ได้ไป ให้ตั้งเป็นวันหยุดหรือลาใน{' '}
+            <Link to="/calendar" className="font-semibold text-sage-700 underline underline-offset-2">
+              ปฏิทิน
+            </Link>
+          </p>
+        )}
       </Card>
 
       <p className="px-1 text-[13px] leading-relaxed text-ink-muted">
