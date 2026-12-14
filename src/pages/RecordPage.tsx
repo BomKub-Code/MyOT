@@ -60,7 +60,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const { saveEntry, deleteEntry } = useDataActions()
   const navigate = useNavigate()
   const { hidden, toggle } = useHideAmounts()
-  const [status, setStatus] = useState<DayStatus>(entry?.status ?? defaultStatusFor(date))
+  const [status, setStatus] = useState<DayStatus>(entry?.status ?? defaultStatusFor(date, profile.workWeek))
   const [h15, setH15] = useState(entry?.hours15 ?? 0)
   const [h1, setH1] = useState(entry?.hours1 ?? 0)
   const [h2, setH2] = useState(entry?.hours2 ?? 0)
@@ -75,7 +75,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const [syncedEntry, setSyncedEntry] = useState(entry)
   if (entry !== syncedEntry && JSON.stringify(entry) !== JSON.stringify(syncedEntry)) {
     setSyncedEntry(entry)
-    setStatus(entry?.status ?? defaultStatusFor(date))
+    setStatus(entry?.status ?? defaultStatusFor(date, profile.workWeek))
     setH15(entry?.hours15 ?? 0)
     setH1(entry?.hours1 ?? 0)
     setH2(entry?.hours2 ?? 0)
@@ -133,7 +133,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
       setToast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง')
       return
     }
-    setStatus(defaultStatusFor(date))
+    setStatus(defaultStatusFor(date, profile.workWeek))
     setH15(0)
     setH1(0)
     setH3(0)

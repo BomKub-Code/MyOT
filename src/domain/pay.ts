@@ -1,6 +1,6 @@
 import { addDays, daysBetween, lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
 import { salaryForCycle } from './salary'
-import type { IncomeItem, OtEntry, PayType, Profile } from './types'
+import type { IncomeItem, OtEntry, PayType, Profile, WorkWeek } from './types'
 
 /** เรท OT ตามกฎหมายแรงงาน */
 export const OT_RATES = { hours15: 1.5, hours1: 1, hours2: 2, hours3: 3 } as const
@@ -103,15 +103,15 @@ export type CycleSummary = {
 }
 
 /**
- * วันจันทร์–ศุกร์ในรอบที่ผ่านมาแล้ว (ถึง today) แต่ยังไม่มีบันทึก
+ * วันทำงานปกติ (จ.–ศ. หรือ จ.–ส.) ในรอบที่ผ่านมาแล้ว (ถึง today) แต่ยังไม่มีบันทึก
  * คนรายวันมักบันทึกเฉพาะวันที่มีโอที ถ้าไม่นับวันเหล่านี้ ค่าแรงในสรุปจะต่ำกว่าจริงมาก
  */
-export function unrecordedWeekdays(cycle: PayCycle, entries: OtEntry[], today: ISODate): number {
+export function unrecordedWeekdays(cycle: PayCycle, entries: OtEntry[], today: ISODate, workWeek: WorkWeek = 'mon-fri'): number {
   const recorded = new Set(entries.map((e) => e.workDate))
   const last = today < cycle.end ? today : cycle.end
   let n = 0
   for (let d = cycle.start; d <= last; d = addDays(d, 1)) {
-    if (!recorded.has(d) && defaultStatusFor(d) === 'work') n++
+    if (!recorded.has(d) && defaultStatusFor(d, workWeek) === 'work') n++
   }
   return n
 }
@@ -133,7 +133,7 @@ export function summarizeCycle(
   const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end))
   // รายวัน: ได้ค่าแรงวันที่บันทึกเป็น "วันทำงาน" + วันธรรมดาที่ยังไม่บันทึก
   // (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที)
-  const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today) : 0
+  const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today, profile.workWeek) : 0
   const paidDays = payType === 'daily' ? inCycle.filter((e) => e.status === 'work').length + assumedDays : 0
   const salary = payType === 'daily' ? wage * paidDays : wage
   const hours = { hours15: 0, hours1: 0, hours2: 0, hours3: 0 }
@@ -178,9 +178,11 @@ export function formatBahtWhole(n: number): string {
 }
 
 /** สถานะเริ่มต้นของวันที่ยังไม่ได้บันทึก: เสาร์–อาทิตย์เป็นวันหยุด */
-export function defaultStatusFor(date: ISODate): 'work' | 'off' {
+export function defaultStatusFor(date: ISODate, workWeek: WorkWeek = 'mon-fri'): 'work' | 'off' {
   const { weekday } = parts(date)
-  return weekday === 0 || weekday === 6 ? 'off' : 'work'
+  if (weekday === 0) return 'off'
+  if (weekday === 6) return workWeek === 'mon-sat' ? 'work' : 'off'
+  return 'work'
 }
 
 /** 2 → "2", 2.5 → "2.5" */

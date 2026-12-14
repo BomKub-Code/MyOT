@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatThaiDate, daysBetween } from './dates'
-import { cycleFor, cycleWeeks, entryOtAmount, hourlyRate, paydayFor, summarizeCycle, unrecordedWeekdays } from './pay'
+import { cycleFor, cycleWeeks, entryOtAmount, hourlyRate, paydayFor, summarizeCycle, unrecordedWeekdays, defaultStatusFor } from './pay'
 import type { OtEntry } from './types'
 
 const entry = (workDate: string, h: Partial<OtEntry> = {}): OtEntry => ({
@@ -159,9 +159,27 @@ describe('รายวัน: วันธรรมดาที่ยังไ�
     expect(unrecordedWeekdays(cycleFor('2026-11-10', null), [], '2026-12-14')).toBe(21) // พ.ย. 2569 มี 21 วันทำการ
   })
 
+  it('ทำงานจันทร์–เสาร์: นับวันเสาร์ที่ยังไม่บันทึกด้วย', () => {
+    // 1–14 ธ.ค. จ.–ศ. 10 วัน + เสาร์ 5, 12 = 12 วัน
+    expect(unrecordedWeekdays(dec, [], '2026-12-14', 'mon-sat')).toBe(12)
+    const s = summarizeCycle({ ...daily, workWeek: 'mon-sat' }, [], [entry('2026-12-05', { hours15: 2 })], dec, '2026-12-14')
+    expect(s).toMatchObject({ assumedDays: 11, paidDays: 12, salary: 9600 })
+  })
+
   it('รายเดือนไม่เปลี่ยน', () => {
     const s = summarizeCycle({ salary: 18000, cutoffDay: null, payday: null }, [], [], dec, '2026-12-14')
     expect(s).toMatchObject({ assumedDays: 0, paidDays: 0, salary: 18000, workedDays: 0 })
+  })
+})
+
+describe('สถานะเริ่มต้นของวัน', () => {
+  it('จันทร์–ศุกร์: เสาร์อาทิตย์เป็นวันหยุด', () => {
+    expect(defaultStatusFor('2026-12-12')).toBe('off') // เสาร์
+    expect(defaultStatusFor('2026-12-14')).toBe('work') // จันทร์
+  })
+  it('จันทร์–เสาร์: เสาร์เป็นวันทำงาน อาทิตย์ยังเป็นวันหยุด', () => {
+    expect(defaultStatusFor('2026-12-12', 'mon-sat')).toBe('work')
+    expect(defaultStatusFor('2026-12-13', 'mon-sat')).toBe('off')
   })
 })
 

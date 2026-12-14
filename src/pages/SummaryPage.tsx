@@ -186,7 +186,7 @@ export default function SummaryPage() {
         </div>
         {s.assumedDays > 0 && (
           <p className="mt-2 rounded-xl bg-sage-25 px-3 py-2 text-[13px] leading-relaxed text-ink-2">
-            รวมวันจันทร์–ศุกร์ที่ยังไม่ได้บันทึก {s.assumedDays} วัน นับเป็นวันทำงาน
+            รวมวัน{profile.workWeek === 'mon-sat' ? 'จันทร์–เสาร์' : 'จันทร์–ศุกร์'}ที่ยังไม่ได้บันทึก {s.assumedDays} วัน นับเป็นวันทำงาน
             ถ้าวันไหนไม่ได้ไป ให้ตั้งเป็นวันหยุดหรือลาใน{' '}
             <Link to="/calendar" className="font-semibold text-sage-700 underline underline-offset-2">
               ปฏิทิน
