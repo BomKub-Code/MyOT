@@ -7,7 +7,7 @@ import { isOffline, looksLikeNetworkFailure, NetworkError } from './errors'
 import type { Repo } from './repo'
 
 /** เก็บข้อมูลใน Supabase (Row Level Security ใน schema.sql ทำให้เข้าถึงได้เฉพาะข้อมูลของตัวเอง) */
-export function createSupabaseRepo(db: Pick<Db, 'from'>, userId: string): Repo {
+export function createSupabaseRepo(db: Pick<Db, 'from' | 'rpc'>, userId: string): Repo {
   const fail = (action: string, error: { message: string }) => {
     if (isOffline() || looksLikeNetworkFailure(error.message)) throw new NetworkError(`${action}: ไม่มีการเชื่อมต่อ`)
     throw new Error(`${action}: ${error.message}`)
@@ -73,6 +73,12 @@ export function createSupabaseRepo(db: Pick<Db, 'from'>, userId: string): Repo {
     async saveEntry(e) {
       const { error } = await db.from('ot_entries').upsert(entryToRow(userId, e), { onConflict: 'user_id,work_date' })
       if (error) fail('บันทึก', error)
+    },
+
+    // ลบผู้ใช้ใน auth.users → ตารางทั้งหมดลบตาม (on delete cascade) · แบบสอบถามเก็บแยก ไม่มี user_id
+    async deleteAccount({ reasons, note }) {
+      const { error } = await db.rpc('delete_my_account', { reasons, note })
+      if (error) fail('ลบบัญชี', error)
     },
 
     async deleteEntry(date) {

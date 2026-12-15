@@ -1,11 +1,17 @@
 import { useState } from 'react'
-import { useAuth } from '../auth/useAuth'
+import { DELETED_KEY, useAuth } from '../auth/useAuth'
 import { Spinner } from '../components/ui'
 
 export default function LoginPage() {
   const { signInWithGoogle, signInAsGuest } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // เพิ่งลบบัญชี → ขึ้นข้อความยืนยันครั้งเดียว
+  const [justDeleted] = useState(() => {
+    const v = sessionStorage.getItem(DELETED_KEY) !== null
+    sessionStorage.removeItem(DELETED_KEY)
+    return v
+  })
 
   const handleLogin = async () => {
     setBusy(true)
@@ -20,6 +26,11 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+      {justDeleted && (
+        <p role="status" className="animate-drop-in rounded-2xl bg-sage-25 px-4 py-3 text-center text-[15px] text-sage-700">
+          ลบบัญชีและข้อมูลทั้งหมดแล้ว ขอบคุณที่ใช้ MyOT
+        </p>
+      )}
       <div className="flex flex-1 flex-col justify-center gap-5">
         <div className="animate-rise-far flex size-16 items-center justify-center rounded-[20px] bg-sage-50">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-sage-600" aria-hidden="true">

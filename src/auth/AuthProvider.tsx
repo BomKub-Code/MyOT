@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { queryCache } from '../data/queryCache'
 import { supabase } from '../lib/supabase'
-import { AuthContext, type AppUser } from './useAuth'
+import { AuthContext, DELETED_KEY, type AppUser } from './useAuth'
 
 const GUEST_KEY = 'myot:guest'
 const GUEST: AppUser = { id: 'guest', email: null, isGuest: true }
@@ -54,8 +54,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const forgetAccount = async () => {
+    queryCache.clear()
+    sessionStorage.setItem(DELETED_KEY, '1') // หน้าเข้าสู่ระบบจะขึ้นข้อความยืนยันครั้งเดียว
+    if (supabase) {
+      await supabase.auth.signOut({ scope: 'local' })
+    } else {
+      localStorage.removeItem(GUEST_KEY)
+      setUser(null)
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signInAsGuest, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signInAsGuest, signOut, forgetAccount }}>
       {children}
     </AuthContext.Provider>
   )

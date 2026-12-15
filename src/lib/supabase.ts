@@ -31,7 +31,7 @@ function createLightClient(supabaseUrl: string, supabaseKey: string) {
   }
   const rest = new PostgrestClient(new URL('rest/v1', base).href, { fetch: fetchWithAuth })
 
-  return { auth, from: rest.from.bind(rest) }
+  return { auth, from: rest.from.bind(rest), rpc: rest.rpc.bind(rest) }
 }
 
 export type Db = ReturnType<typeof createLightClient>

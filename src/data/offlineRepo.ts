@@ -154,6 +154,13 @@ export function createOfflineRepo(remote: Repo, userId: string, storage: Storage
       }
     },
 
+    // ต้องต่อเน็ต (ลบไม่ได้แบบค้างไว้ส่งทีหลัง) · ลบสำเร็จแล้วล้างสำเนาและรายการค้างในเครื่องด้วย
+    async deleteAccount(feedback) {
+      await remote.deleteAccount(feedback)
+      storage.removeItem(key)
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event(PENDING_EVENT))
+    },
+
     async flush() {
       for (const op of read().pending) {
         try {

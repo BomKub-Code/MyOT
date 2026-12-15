@@ -160,6 +160,10 @@ export default function SettingsPage() {
         </svg>
         {user?.isGuest ? 'ออกจากโหมดทดลอง' : 'ออกจากระบบ'}
       </button>
+
+      <Link to="/settings/delete-account" className="flex min-h-11 items-center justify-center text-sm text-ink-muted underline underline-offset-2">
+        ลบบัญชีและข้อมูลทั้งหมด
+      </Link>
     </div>
   )
 }
