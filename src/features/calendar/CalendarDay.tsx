@@ -17,6 +17,7 @@ function cellStyle(c: DayCell): string {
     case 'todo':
       return 'border border-dashed border-line-strong text-ink-muted'
     case 'future':
+    case 'before':
       return 'border border-transparent text-ink-muted'
   }
 }
@@ -39,7 +40,7 @@ export default function CalendarDay({ cell, href }: { cell: DayCell; href: strin
   )
   const cls = `flex h-[54px] flex-col items-center gap-1 rounded-xl pt-1.5 text-[15px] ${cellStyle(cell)}`
 
-  if (cell.kind === 'future') {
+  if (cell.kind === 'future' || cell.kind === 'before') {
     return (
       <div className={cls} aria-label={cell.label}>
         {body}

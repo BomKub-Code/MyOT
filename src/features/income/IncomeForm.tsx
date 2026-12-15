@@ -173,7 +173,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
           {salaryValue !== null && salaryValue > 0 && <> → {formatBaht(hourlyRate(salaryValue, payType))} บาท</>}
         </p>
         {payType === 'daily' && (
-          <p className="text-[13px] text-ink-muted">ได้ค่าแรงทุกวันทำงาน วันที่ยังไม่บันทึกนับตามวันทำงานปกติด้านล่าง วันลาและวันหยุดไม่ได้</p>
+          <p className="text-[13px] text-ink-muted">ได้ค่าแรงทุกวันทำงาน วันที่ยังไม่บันทึกนับตามวันทำงานปกติด้านล่าง ตั้งแต่วันที่เริ่มใช้แอป วันลาและวันหยุดไม่ได้</p>
         )}
         {payTypeChanged && (
           <p role="status" className="rounded-xl bg-sage-25 px-3 py-2 text-[13px] text-sage-700">

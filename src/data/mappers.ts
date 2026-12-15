@@ -1,9 +1,11 @@
+import { todayISO } from '../domain/dates'
 import type { DayStatus, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from '../domain/types'
 
 // แปลงระหว่างแถวในฐานข้อมูล (snake_case, ตาม supabase/schema.sql) กับชนิดข้อมูลในแอป
 
 export type ProfileRow = {
   user_id: string
+  created_at?: string // อ่านอย่างเดียว ไม่ส่งกลับตอนบันทึก
   display_name?: string | null
   birth_year?: number | null
   pay_type?: PayType | null
@@ -37,6 +39,7 @@ export type OtEntryRow = {
 const num = (v: number | string) => Number(v)
 
 export const profileFromRow = (r: ProfileRow): Profile => ({
+  ...(r.created_at ? { startedOn: todayISO(new Date(r.created_at)) } : {}), // วันที่ตามเวลาเครื่องผู้ใช้
   displayName: r.display_name ?? null,
   birthYear: r.birth_year ?? null,
   payType: r.pay_type ?? 'monthly',
