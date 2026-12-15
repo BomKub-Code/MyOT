@@ -19,6 +19,7 @@ export const pages = {
   editIncome: () => import('./pages/EditIncomePage'),
   welcome: () => import('./pages/WelcomePage'),
   editProfile: () => import('./pages/EditProfilePage'),
+  help: () => import('./pages/HelpPage'),
   deleteAccount: () => import('./pages/DeleteAccountPage'),
 }
 const lazyPage = (load: () => Promise<{ default: ComponentType }>) => async () => ({ Component: (await load()).default })
@@ -45,6 +46,7 @@ export const router = createBrowserRouter([
           // ฟีเจอร์ 6: หน้าแก้ไขรายได้ (เต็มจอ ไม่มีเมนูล่าง)
           { path: 'settings/income', lazy: lazyPage(pages.editIncome) },
           { path: 'settings/profile', lazy: lazyPage(pages.editProfile) },
+          { path: 'settings/help', lazy: lazyPage(pages.help) },
           { path: 'settings/delete-account', lazy: lazyPage(pages.deleteAccount) },
           {
             Component: AppLayout,
