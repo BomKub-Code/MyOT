@@ -7,19 +7,19 @@ export const OT_HOUR_POINTS = 2
 
 export const MAX_LEVEL = 100
 
-/** ชื่อเปลี่ยนทุก 10 Level */
+/** ชื่อเปลี่ยนทุก 10 Level · ทุกสีใช้ตัวหนังสือขาวอ่านชัด */
 export const TITLES = [
-  { name: 'เด็กใหม่', from: 1 },
-  { name: 'ผ่านโปร', from: 10 },
-  { name: 'ตัวจริง', from: 20 },
-  { name: 'คนขยัน', from: 30 },
-  { name: 'มือเก๋า', from: 40 },
-  { name: 'รุ่นพี่', from: 50 },
-  { name: 'ตัวท็อป', from: 60 },
-  { name: 'ระดับเซียน', from: 70 },
-  { name: 'ปรมาจารย์', from: 80 },
-  { name: 'ขั้นเทพ', from: 90 },
-  { name: 'ตำนาน', from: 100 },
+  { name: 'เด็กใหม่', from: 1, color: '#5F6E66' },
+  { name: 'ผ่านโปร', from: 10, color: '#4E7A63' },
+  { name: 'ตัวจริง', from: 20, color: '#2C7472' },
+  { name: 'คนขยัน', from: 30, color: '#3F6E9A' },
+  { name: 'มือเก๋า', from: 40, color: '#4F5FA8' },
+  { name: 'รุ่นพี่', from: 50, color: '#6A5394' },
+  { name: 'ตัวท็อป', from: 60, color: '#8A4A8C' },
+  { name: 'ระดับเซียน', from: 70, color: '#A14D63' },
+  { name: 'ปรมาจารย์', from: 80, color: '#9A5A35' },
+  { name: 'ขั้นเทพ', from: 90, color: '#80611B' },
+  { name: 'ตำนาน', from: 100, color: 'var(--color-legend)' },
 ] as const
 
 /**
@@ -33,6 +33,7 @@ export const titleOf = (level: number): string => TITLES.findLast((t) => level >
 export type Level = {
   level: number // 1–100
   name: string
+  color: string
   points: number
   days: number
   otHours: number
@@ -56,6 +57,7 @@ export function levelOf(entries: OtEntry[]): Level {
   return {
     level,
     name: titleOf(level),
+    color: TITLES.findLast((t) => level >= t.from)!.color,
     points,
     days: worked.length,
     otHours,

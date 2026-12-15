@@ -7,6 +7,12 @@ import { AuthContext, DELETED_KEY, type AppUser } from './useAuth'
 const GUEST_KEY = 'myot:guest'
 const GUEST: AppUser = { id: 'guest', email: null, isGuest: true }
 
+/** รูปบัญชี Google แสดงเฉพาะเมื่อผู้ใช้เลือกใช้เอง */
+const googlePhoto = (meta: Record<string, unknown> | undefined): string | null => {
+  const url = meta?.avatar_url ?? meta?.picture
+  return typeof url === 'string' && url.startsWith('https://') ? url : null
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(() =>
     !supabase && localStorage.getItem(GUEST_KEY) ? GUEST : null,
@@ -15,8 +21,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) return
-    const toUser = (u: { id: string; email?: string } | null | undefined): AppUser | null =>
-      u ? { id: u.id, email: u.email ?? null, isGuest: false } : null
+    const toUser = (u: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null | undefined): AppUser | null =>
+      u ? { id: u.id, email: u.email ?? null, isGuest: false, photoUrl: googlePhoto(u.user_metadata) } : null
     supabase.auth.getSession().then(({ data, error }) => {
       // ไม่มีใครล็อกอินอยู่ → ไม่ทิ้งสำเนาเงินเดือนไว้ในเครื่อง (เน็ตหลุดจะมี error ไม่นับว่าออกจากระบบ)
       if (!error && !data.session) clearDeviceData(null)

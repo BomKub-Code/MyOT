@@ -37,6 +37,8 @@ function fakeRemote() {
     getEntry: guard(server.getEntry),
     saveEntry: guard(server.saveEntry),
     deleteEntry: guard(server.deleteEntry),
+    getAvatarImage: guard(server.getAvatarImage),
+    saveAvatarImage: guard(server.saveAvatarImage),
     recordVisits: guard(server.recordVisits),
     deleteAccount: guard(server.deleteAccount),
   }
@@ -50,6 +52,16 @@ let repo: ReturnType<typeof createOfflineRepo>
 beforeEach(() => {
   f = fakeRemote()
   repo = createOfflineRepo(f.remote, 'u1', memoryStorage())
+})
+
+describe('offlineRepo: รูปโปรไฟล์', () => {
+  it('เน็ตหลุด: ยังเห็นรูปเดิม แต่เปลี่ยนรูปไม่ได้', async () => {
+    await repo.saveAvatarImage('data:image/jpeg;base64,AAAA')
+    f.state.online = false
+    expect(await repo.getAvatarImage()).toBe('data:image/jpeg;base64,AAAA')
+    await expect(repo.saveAvatarImage(null)).rejects.toBeInstanceOf(NetworkError)
+    expect(await repo.getAvatarImage()).toBe('data:image/jpeg;base64,AAAA')
+  })
 })
 
 describe('offlineRepo: วันที่เข้าแอป', () => {

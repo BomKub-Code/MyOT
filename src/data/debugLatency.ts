@@ -11,7 +11,7 @@ export function withDebugLatency(repo: Repo): Repo {
   if (!ms) return repo
   const wait = () => new Promise((r) => setTimeout(r, ms))
   // หน่วงเฉพาะคำสั่งอ่าน/เขียนข้อมูล (flush / pendingCount ของ offlineRepo คงเดิม)
-  const slow = new Set(['getProfile', 'saveProfile', 'listIncomeItems', 'replaceIncomeItems', 'listEntries', 'getEntry', 'saveEntry', 'deleteEntry', 'recordVisits', 'deleteAccount'])
+  const slow = new Set(['getProfile', 'saveProfile', 'listIncomeItems', 'replaceIncomeItems', 'listEntries', 'getEntry', 'saveEntry', 'deleteEntry', 'getAvatarImage', 'saveAvatarImage', 'recordVisits', 'deleteAccount'])
   const out: Record<string, unknown> = { ...repo }
   for (const [name, fn] of Object.entries(repo)) {
     if (slow.has(name) && typeof fn === 'function') {

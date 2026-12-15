@@ -20,6 +20,7 @@ await Promise.all([
   png(BODY_SAFE, 512, 'public/maskable-icon-512x512.png'),
   png(BODY, 180, 'public/apple-touch-icon-180x180.png'),
   cut(BODY, 384).webp({ quality: 88 }).toFile('src/assets/logo.webp'), // หน้าเข้าสู่ระบบ
+  cut(FACE, 264).webp({ quality: 86 }).toFile('src/assets/face.webp'), // รูปโปรไฟล์ตัวละคร
 ])
 const faces = await Promise.all([16, 32, 48].map((s) => cut(FACE, s).png().toBuffer()))
 await writeFile('public/favicon.ico', ico.encode(faces))
