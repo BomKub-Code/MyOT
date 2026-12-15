@@ -17,6 +17,7 @@ import type { DayStatus, OtEntry, Profile } from '../domain/types'
 import FirstSavedSheet from '../features/guide/FirstSavedSheet'
 import Spotlight from '../features/guide/Spotlight'
 import { useFirstUse } from '../features/guide/useFirstUse'
+import DeleteEntrySheet from '../features/record/DeleteEntrySheet'
 import HoursStepper from '../features/record/HoursStepper'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
 import { useShowAllRates } from '../lib/useShowAllRates'
@@ -170,6 +171,9 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     if (replay) setParams({}, { replace: true })
   }
 
+  // เก็บสำเนาไว้แสดงในแผ่นยืนยัน เพราะพอลบแล้ว entry จะว่างก่อนแผ่นปิดเสร็จ
+  const [deleting, setDeleting] = useState<OtEntry | null>(null)
+
   const save = async () => {
     const isFirstSave = firstUse // จำไว้ก่อน เพราะบันทึกแล้วจะไม่ใช่ครั้งแรกอีก
     setSaving(true)
@@ -194,13 +198,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   }
 
   const remove = async () => {
-    if (!window.confirm(`ลบบันทึกของ${formatThaiDate(date)} ใช่ไหม`)) return
-    try {
-      await deleteEntry(date)
-    } catch {
-      showToast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง')
-      return
-    }
+    await deleteEntry(date) // ลบไม่สำเร็จ แผ่นยืนยันจะบอกเอง
     setStatus(defaultStatusFor(date, profile.workWeek))
     setMode(dailyModeOf(null, defaultStatusFor(date, profile.workWeek)))
     setH15(0)
@@ -356,7 +354,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         {existed && (
           <button
             type="button"
-            onClick={remove}
+            onClick={() => setDeleting(entry)}
             className="flex h-13 items-center justify-center gap-2 rounded-2xl border-[1.5px] border-danger bg-card font-semibold text-danger"
           >
             <IconTrash />
@@ -403,6 +401,15 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
             </button>
           )}
         </Spotlight>
+      )}
+      {deleting && (
+        <DeleteEntrySheet
+          entry={deleting}
+          profile={profile}
+          dayWord={dayWord}
+          onDelete={remove}
+          onClose={() => setDeleting(null)}
+        />
       )}
       {guide === 'saved' && (
         <FirstSavedSheet message={savedMessage} canBackfill={(recordFrom ?? '') < today} onClose={() => setGuide('closed')} />
