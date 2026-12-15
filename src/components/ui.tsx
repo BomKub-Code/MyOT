@@ -60,10 +60,10 @@ export function IconButton({ label, className = '', ...props }: ButtonHTMLAttrib
 
 /** แถบเลือกแบบเม็ดยา (เช่น วันทำงาน / วันหยุด / ลา) */
 export function Segmented<T extends string>({
-  label, options, value, onChange,
-}: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  label, options, value, onChange, grid = false,
+}: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; grid?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-2xl bg-fill p-1">
+    <div role="radiogroup" aria-label={label} className={`${grid ? 'grid grid-cols-2' : 'flex'} gap-1 rounded-2xl bg-fill p-1`}>
       {options.map((o) => {
         const selected = o.value === value
         return (
