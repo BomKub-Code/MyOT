@@ -11,14 +11,14 @@ function cellStyle(c: DayCell): string {
   if (c.isToday) return 'border-2 border-sage-600 bg-sage-25 font-bold text-sage-700'
   switch (c.kind) {
     case 'recorded':
-      return 'border border-line bg-field font-medium text-ink'
+      return 'border border-icon bg-card font-medium text-ink'
     case 'leave':
-      return 'border border-chip-line bg-chip text-ink-soft'
+      return 'border border-icon bg-chip text-ink-2'
     case 'todo':
-      return 'border border-dashed border-line-strong text-ink-muted'
+      return 'border border-dashed border-icon bg-card text-ink'
     case 'future':
     case 'before':
-      return 'border border-transparent text-ink-muted'
+      return 'border border-transparent text-icon'
   }
 }
 
@@ -27,7 +27,7 @@ export default function CalendarDay({ cell, href }: { cell: DayCell; href: strin
     <>
       <span>{cell.day}</span>
       {cell.tag ? (
-        <span className={`animate-fade-in rounded-md px-1 text-[10px] leading-4 font-semibold ${TAG_STYLE[cell.tag]}`}>{cell.tag}</span>
+        <span className={`animate-fade-in rounded-md px-0.5 text-[10px] leading-4 whitespace-nowrap font-semibold ${TAG_STYLE[cell.tag]}`}>{cell.tag}</span>
       ) : (
         <span className="animate-fade-in flex h-[7px] gap-[3px]" aria-hidden="true">
           {cell.dots.r1 && <span className="size-[7px] rounded-full bg-rate-1" />}

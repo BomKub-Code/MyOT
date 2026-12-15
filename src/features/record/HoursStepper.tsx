@@ -56,7 +56,7 @@ export default function HoursStepper({ label, hint, color, value, onChange, step
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit()
   }
 
-  const btn = 'flex size-12 shrink-0 items-center justify-center rounded-full border border-field-line bg-field text-ink disabled:opacity-35'
+  const btn = 'flex size-12 shrink-0 items-center justify-center rounded-full btn-tap'
   const field =
     'h-12 w-16 rounded-xl border-[1.5px] border-sage-600 bg-card text-center text-[22px] font-bold tabular-nums outline-none focus:ring-2 focus:ring-sage-600/30'
 
@@ -79,8 +79,8 @@ export default function HoursStepper({ label, hint, color, value, onChange, step
           aria-expanded={draft !== null}
           aria-controls={`${id}-edit`}
           aria-label={`${label} ${formatDuration(value)} แตะเพื่อพิมพ์ชั่วโมงและนาที`}
-          className={`animate-pop flex w-16 flex-col items-center rounded-lg border-b-2 border-dashed leading-tight ${
-            invalid ? 'border-danger bg-danger-tint' : 'border-field-line'
+          className={`animate-pop flex h-13 w-16 flex-col items-center justify-center rounded-xl border-[1.5px] leading-tight ${
+            invalid ? 'border-danger bg-danger-tint' : 'border-icon bg-card'
           }`}
         >
           <span className="text-[22px] font-bold tabular-nums">{m === 0 ? h : `${h}:${String(m).padStart(2, '0')}`}</span>

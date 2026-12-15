@@ -151,7 +151,7 @@ export default function SettingsPage() {
       <button
         type="button"
         onClick={handleSignOut}
-        className="flex h-13 items-center justify-center gap-2 rounded-2xl border border-danger-line bg-card font-semibold text-danger"
+        className="flex h-13 items-center justify-center gap-2 rounded-2xl border-[1.5px] border-danger bg-card font-semibold text-danger"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
@@ -190,14 +190,16 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function EditLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="flex min-h-14 items-center gap-2 font-semibold text-sage-700">
+    <div className="py-3">
+    <Link to={to} className="btn-tap flex min-h-12 items-center gap-2 rounded-xl px-3.5">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M16 4.5a2 2 0 0 1 3 3L8 18.5l-4 1 1-4z" />
       </svg>
       <span className="flex-1">{children}</span>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-icon" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M9 6l6 6-6 6" />
       </svg>
     </Link>
+    </div>
   )
 }

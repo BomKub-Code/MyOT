@@ -97,14 +97,14 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
                 onClick={() => setPicked(d)}
                 className={`flex h-13 flex-col items-center justify-center rounded-xl leading-tight ${
                   selected
-                    ? 'animate-pop border-[1.5px] border-sage-600 bg-sage-50 font-bold text-sage-700'
+                    ? 'animate-pop bg-sage-600 font-bold text-white'
                     : d === normal
-                      ? 'border border-dashed border-sage-600 bg-card'
-                      : 'border border-field-line bg-card'
+                      ? 'border-[1.5px] border-dashed border-sage-600 bg-card'
+                      : 'border-[1.5px] border-icon bg-card'
                 }`}
               >
                 <span className="text-[17px]">{parts(d).day}</span>
-                {showMonth && <span className="text-[11px] text-ink-muted">{formatDayMonth(d).split(' ')[1]}</span>}
+                {showMonth && <span className="text-[11px] opacity-85">{formatDayMonth(d).split(' ')[1]}</span>}
               </button>
             )
           })}
@@ -122,7 +122,7 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
         )}
 
         <div className="flex flex-col gap-2">
-          <PrimaryButton onClick={() => save(picked)} disabled={saving || !changed}>
+          <PrimaryButton onClick={() => save(picked)} disabled={saving || !changed} aria-busy={saving}>
             {saving ? 'กำลังบันทึก…' : 'บันทึก'}
           </PrimaryButton>
           {moved && (
@@ -130,12 +130,12 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
               type="button"
               onClick={() => save(null)}
               disabled={saving}
-              className="flex h-12 items-center justify-center font-semibold text-sage-700"
+              className="btn-tap flex h-12 items-center justify-center rounded-2xl"
             >
               ใช้วันตัดปกติ ({formatDayMonth(normal)})
             </button>
           )}
-          <button type="button" onClick={requestClose} className="flex h-11 items-center justify-center text-ink-muted">
+          <button type="button" onClick={requestClose} className="btn-option flex h-12 items-center justify-center rounded-2xl font-semibold">
             ยกเลิก
           </button>
         </div>
