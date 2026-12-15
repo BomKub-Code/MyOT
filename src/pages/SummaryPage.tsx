@@ -1,15 +1,17 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff } from '../components/icons'
 import { Card } from '../components/ui'
 import { PageSkeleton } from '../components/Skeleton'
-import { useEntriesQuery, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
-import { addDays, formatDayMonth, formatMonthYear, isISODate, todayISO } from '../domain/dates'
+import { useDataActions, useEntriesQuery, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
+import { addDays, formatDayMonth, formatMonthYear, isISODate, parts, todayISO, type ISODate } from '../domain/dates'
 import {
-  currentWeekIndex, cycleFor, formatBaht, formatBahtWhole, formatHours, paydayFor, paydayText, summarizeCycle, weeklyOt,
+  currentWeekIndex, defaultCycleEnd, formatBaht, formatBahtWhole, formatHours, paydayFor, paydayText, profileCycleFor,
+  setCutoffOverride, summarizeCycle, weeklyOt,
 } from '../domain/pay'
 import { RATE_INFO, visibleRates } from '../domain/rates'
 import { withDirection } from '../lib/navDirection'
+import CutoffSheet from '../features/summary/CutoffSheet'
 import WeeklyChart from '../features/summary/WeeklyChart'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
 
@@ -20,16 +22,18 @@ export default function SummaryPage() {
   const d = params.get('d')
   const anchor = isISODate(d ?? undefined) && d! <= today ? d! : today
   const { hidden, toggle } = useHideAmounts()
+  const { saveProfile } = useDataActions()
+  const [editingCutoff, setEditingCutoff] = useState(false)
 
   // ข้อมูลจากที่จำไว้ (รอบปัจจุบันถูกโหลดไว้ล่วงหน้าตั้งแต่เปิดแอป)
   const profile = useProfileQuery().data
   const items = useIncomeItemsQuery().data
-  const range = useMemo(() => (profile ? cycleFor(anchor, profile.cutoffDay) : null), [profile, anchor])
+  const range = useMemo(() => (profile ? profileCycleFor(profile, anchor) : null), [profile, anchor])
   const entries = useEntriesQuery(range ? { start: range.start, end: range.end } : null).data
 
   if (!profile || !items || !entries) return <PageSkeleton cards={[196, 250, 236]} />
 
-  const cycle = cycleFor(anchor, profile.cutoffDay)
+  const cycle = profileCycleFor(profile, anchor)
   const isCurrent = cycle.end >= today
   const s = summarizeCycle(profile, items, entries, cycle, today)
   const payday = paydayFor(cycle, profile.payday)
@@ -38,14 +42,28 @@ export default function SummaryPage() {
   const money = (n: number) => (hidden ? MASK : formatBahtWhole(n))
   const totalHours = s.hours.hours15 + s.hours.hours1 + s.hours.hours2 + s.hours.hours3
   const share = (n: number) => (s.ot.total > 0 ? (n / s.ot.total) * 100 : 0)
-  const cutoffText = profile.cutoffDay ? `ตัดรอบวันที่ ${profile.cutoffDay}` : 'ตัดรอบสิ้นเดือน'
+  const cutoffMoved = cycle.end !== defaultCycleEnd(cycle.year, cycle.month, profile.cutoffDay)
+  const cutoffText = cutoffMoved
+    ? `ตัดรอบวันที่ ${parts(cycle.end).day} (เลื่อนเฉพาะรอบนี้)`
+    : profile.cutoffDay
+      ? `ตัดรอบวันที่ ${profile.cutoffDay}`
+      : 'ตัดรอบสิ้นเดือน'
+
+  const saveCutoff = async (end: ISODate | null) => {
+    const edited = cycle
+    const next = setCutoffOverride(profile, edited.year, edited.month, end)
+    await saveProfile(next)
+    // อยู่ที่รอบที่เพิ่งแก้ต่อ (ถ้าเลื่อนวันตัดมาก่อนวันนี้ รอบนี้จะกลายเป็นรอบที่ผ่านแล้ว)
+    const newEnd = profileCycleFor(next, edited.start).end
+    setParams(today >= edited.start && today <= newEnd ? {} : { d: edited.start })
+  }
   const payText = profile.payday ? `จ่ายวันที่ ${profile.payday}` : 'จ่ายสิ้นเดือน'
 
   const goPrev = () => withDirection('back', () => setParams({ d: addDays(cycle.start, -1) }))
   const goNext = () => {
     const next = addDays(cycle.end, 1)
     withDirection('forward', () => {
-      if (next >= cycleFor(today, profile.cutoffDay).start) setParams({})
+      if (next >= profileCycleFor(profile, today).start) setParams({})
       else setParams({ d: next })
     })
   }
@@ -66,9 +84,20 @@ export default function SummaryPage() {
         <div className="flex min-w-0 flex-col">
           <p className="text-[15px] text-ink-muted">สรุปรอบเงินเดือน</p>
           <h1 className="text-[26px] leading-snug font-bold">{formatMonthYear(cycle.year, cycle.month)}</h1>
-          <p className="text-sm text-ink-muted">
-            {formatDayMonth(cycle.start)} – {formatDayMonth(cycle.end)} · {cutoffText} · {payText}
-          </p>
+          <button
+            type="button"
+            onClick={() => setEditingCutoff(true)}
+            aria-label={`${formatDayMonth(cycle.start)} ถึง ${formatDayMonth(cycle.end)} ${cutoffText} แตะเพื่อเปลี่ยนวันตัดรอบของรอบนี้`}
+            className="-mx-1 flex min-h-11 items-center gap-1 self-start rounded-lg px-1 text-left text-sm text-ink-muted"
+          >
+            <span>
+              {formatDayMonth(cycle.start)} – {formatDayMonth(cycle.end)} ·{' '}
+              <span className={cutoffMoved ? 'font-semibold text-sage-700' : ''}>{cutoffText}</span> · {payText}
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-sage-600">
+              <path d="M16 4.5a2 2 0 0 1 3 3L8 18.5l-4 1 1-4z" />
+            </svg>
+          </button>
         </div>
         <div className="flex shrink-0 gap-2">
           <button type="button" aria-label="รอบก่อน" onClick={goPrev} className={navBtn}>
@@ -186,7 +215,7 @@ export default function SummaryPage() {
         </div>
         {s.assumedDays > 0 && (
           <p className="mt-2 rounded-xl bg-sage-25 px-3 py-2 text-[13px] leading-relaxed text-ink-2">
-            รวมวันจันทร์–ศุกร์ที่ยังไม่ได้บันทึก {s.assumedDays} วัน นับเป็นวันทำงาน
+            รวมวัน{profile.workWeek === 'mon-sat' ? 'จันทร์–เสาร์' : 'จันทร์–ศุกร์'}ที่ยังไม่ได้บันทึก {s.assumedDays} วัน นับเป็นวันทำงาน
             ถ้าวันไหนไม่ได้ไป ให้ตั้งเป็นวันหยุดหรือลาใน{' '}
             <Link to="/calendar" className="font-semibold text-sage-700 underline underline-offset-2">
               ปฏิทิน
@@ -194,6 +223,10 @@ export default function SummaryPage() {
           </p>
         )}
       </Card>
+
+      {editingCutoff && (
+        <CutoffSheet cycle={cycle} cutoffDay={profile.cutoffDay} onSave={saveCutoff} onClose={() => setEditingCutoff(false)} />
+      )}
 
       <p className="px-1 text-[13px] leading-relaxed text-ink-muted">
         ยอดทั้งหมดเป็นการประมาณ อาจต่างจากสลิปจริงเล็กน้อย จากการปัดเศษหรือวิธีคิดของแต่ละบริษัท

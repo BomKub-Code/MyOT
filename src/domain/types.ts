@@ -2,17 +2,25 @@
 
 export type DayStatus = 'work' | 'off' | 'leave'
 
+/** วันตัดรอบที่เลื่อนเฉพาะบางเดือน: "YYYY-MM" (เดือนของรอบ) → วันตัดรอบ YYYY-MM-DD */
+export type CutoffOverrides = Record<string, string>
+
 /** monthly = เงินเดือน, daily = ค่าแรงรายวัน (ได้เฉพาะวันที่มาทำงาน) */
 export type PayType = 'monthly' | 'daily'
+
+/** วันทำงานปกติ: จันทร์–ศุกร์ หรือ จันทร์–เสาร์ */
+export type WorkWeek = 'mon-fri' | 'mon-sat'
 
 /** เงินเดือน (หรือค่าแรงรายวัน) ใหม่ที่ใช้ตั้งแต่วันเริ่มรอบ from */
 export type SalaryChange = { from: string; salary: number }
 
 export type Profile = {
   payType?: PayType // ไม่มี = monthly (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
+  workWeek?: WorkWeek // ไม่มี = mon-fri
   salary: number // เงินเดือนตั้งต้น หรือค่าแรงต่อวันตั้งต้น ตาม payType
   salaryChanges?: SalaryChange[] // ไม่มี = ไม่เคยเปลี่ยน (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
   cutoffDay: number | null // null = ตัดรอบสิ้นเดือน
+  cutoffOverrides?: CutoffOverrides // เดือนที่ตัดรอบไม่ตรงวันปกติ (ไม่มี = ไม่เคยเลื่อน)
   payday: number | null // null = จ่ายสิ้นเดือน
 }
 

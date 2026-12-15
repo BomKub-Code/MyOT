@@ -6,10 +6,14 @@ create table public.profiles (
   user_id     uuid primary key references auth.users (id) on delete cascade,
   -- monthly = เงินเดือน, daily = ค่าแรงรายวัน (salary คือค่าแรงต่อวัน)
   pay_type    text not null default 'monthly' check (pay_type in ('monthly', 'daily')),
+  -- วันทำงานปกติ: ใช้ตั้งสถานะวันในหน้าบันทึก และนับวันที่ยังไม่บันทึกของคนรายวัน
+  work_week   text not null default 'mon-fri' check (work_week in ('mon-fri', 'mon-sat')),
   salary      numeric(12, 2) not null check (salary >= 0),             -- เงินเดือน/ค่าแรงต่อวัน ตั้งต้น
   -- เงินเดือนใหม่ที่ใช้ตั้งแต่วันเริ่มรอบ เช่น [{"from":"2026-12-21","salary":19000}]
   salary_changes jsonb not null default '[]'::jsonb check (jsonb_typeof(salary_changes) = 'array'),
   cutoff_day  smallint check (cutoff_day between 1 and 28), -- null = ตัดรอบสิ้นเดือน
+  -- วันตัดรอบที่เลื่อนเฉพาะบางเดือน เช่น {"2026-12": "2026-12-18"}
+  cutoff_overrides jsonb not null default '{}'::jsonb check (jsonb_typeof(cutoff_overrides) = 'object'),
   payday      smallint check (payday between 1 and 28),     -- null = จ่ายสิ้นเดือน
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()

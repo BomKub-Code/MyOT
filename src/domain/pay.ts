@@ -1,6 +1,6 @@
 import { addDays, daysBetween, lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
 import { salaryForCycle } from './salary'
-import type { IncomeItem, OtEntry, PayType, Profile } from './types'
+import type { CutoffOverrides, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from './types'
 
 /** เรท OT ตามกฎหมายแรงงาน */
 export const OT_RATES = { hours15: 1.5, hours1: 1, hours2: 2, hours3: 3 } as const
@@ -36,22 +36,72 @@ export type PayCycle = {
   month: number
 }
 
-/** รอบเงินเดือนที่ date อยู่ */
-export function cycleFor(date: ISODate, cutoffDay: number | null): PayCycle {
-  const { year, month, day } = parts(date)
-  if (cutoffDay === null) {
-    return { start: makeISO(year, month, 1), end: makeISO(year, month, lastDayOfMonth(year, month)), year, month }
+/** เลื่อนวันตัดรอบจากวันปกติได้ไม่เกินกี่วัน (ทั้งก่อนและหลัง) */
+export const MAX_CUTOFF_SHIFT = 7
+
+export const cycleKey = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`
+const prevMonth = (y: number, m: number): [number, number] => (m === 1 ? [y - 1, 12] : [y, m - 1])
+const nextMonth = (y: number, m: number): [number, number] => (m === 12 ? [y + 1, 1] : [y, m + 1])
+
+/** วันตัดรอบปกติของรอบเดือน year/month (เกินจำนวนวันของเดือน = วันสุดท้ายของเดือน) */
+export function defaultCycleEnd(year: number, month: number, cutoffDay: number | null): ISODate {
+  const last = lastDayOfMonth(year, month)
+  return makeISO(year, month, cutoffDay === null ? last : Math.min(cutoffDay, last))
+}
+
+/** วันตัดรอบของรอบเดือน year/month: ใช้วันที่เลื่อนไว้ถ้ามี (และไม่ห่างจากวันปกติเกินกำหนด) */
+export function cycleEnd(year: number, month: number, cutoffDay: number | null, overrides?: CutoffOverrides): ISODate {
+  const normal = defaultCycleEnd(year, month, cutoffDay)
+  const moved = overrides?.[cycleKey(year, month)]
+  return moved && Math.abs(daysBetween(normal, moved)) <= MAX_CUTOFF_SHIFT ? moved : normal
+}
+
+/** รอบของเดือน year/month: เริ่มวันถัดจากวันตัดรอบเดือนก่อน ถึงวันตัดรอบเดือนนี้ */
+export function cycleOf(year: number, month: number, cutoffDay: number | null, overrides?: CutoffOverrides): PayCycle {
+  const [py, pm] = prevMonth(year, month)
+  return {
+    start: addDays(cycleEnd(py, pm, cutoffDay, overrides), 1),
+    end: cycleEnd(year, month, cutoffDay, overrides),
+    year,
+    month,
   }
-  // วันตัดรอบที่เกินจำนวนวันของเดือน ให้ใช้วันสุดท้ายของเดือนแทน
-  const cutIn = (y: number, m: number) => makeISO(y, m, Math.min(cutoffDay, lastDayOfMonth(y, m)))
-  const cutThisMonth = cutIn(year, month)
-  if (day <= parts(cutThisMonth).day) {
-    const prevEnd = cutIn(month === 1 ? year - 1 : year, month === 1 ? 12 : month - 1)
-    return { start: addDays(prevEnd, 1), end: cutThisMonth, year, month }
-  }
-  const ny = month === 12 ? year + 1 : year
-  const nm = month === 12 ? 1 : month + 1
-  return { start: addDays(cutThisMonth, 1), end: cutIn(ny, nm), year: ny, month: nm }
+}
+
+/** รอบเงินเดือนที่ date อยู่ (overrides = วันตัดรอบที่เลื่อนเฉพาะบางเดือน) */
+export function cycleFor(date: ISODate, cutoffDay: number | null, overrides?: CutoffOverrides): PayCycle {
+  const { year, month } = parts(date)
+  const c = cycleOf(year, month, cutoffDay, overrides)
+  if (date > c.end) return cycleOf(...nextMonth(year, month), cutoffDay, overrides)
+  if (date < c.start) return cycleOf(...prevMonth(year, month), cutoffDay, overrides)
+  return c
+}
+
+/** รอบของ profile ที่ date อยู่ (รวมวันตัดรอบที่เลื่อน) */
+export function profileCycleFor(profile: Pick<Profile, 'cutoffDay' | 'cutoffOverrides'>, date: ISODate): PayCycle {
+  return cycleFor(date, profile.cutoffDay, profile.cutoffOverrides)
+}
+
+/**
+ * เลื่อนวันตัดรอบของรอบ year/month (end = null หรือวันปกติ = กลับไปใช้วันปกติ)
+ * รอบถัดไปเริ่มวันถัดจากวันใหม่เอง เดือนอื่นไม่เปลี่ยน
+ */
+export function setCutoffOverride<P extends Pick<Profile, 'cutoffDay' | 'cutoffOverrides'>>(
+  profile: P,
+  year: number,
+  month: number,
+  end: ISODate | null,
+): P {
+  const next = { ...(profile.cutoffOverrides ?? {}) }
+  const key = cycleKey(year, month)
+  if (end === null || end === defaultCycleEnd(year, month, profile.cutoffDay)) delete next[key]
+  else next[key] = end
+  return { ...profile, cutoffOverrides: next }
+}
+
+/** วันที่เลือกเป็นวันตัดรอบของรอบ year/month ได้ (วันปกติ ± MAX_CUTOFF_SHIFT) */
+export function cutoffChoices(year: number, month: number, cutoffDay: number | null): ISODate[] {
+  const normal = defaultCycleEnd(year, month, cutoffDay)
+  return Array.from({ length: MAX_CUTOFF_SHIFT * 2 + 1 }, (_, i) => addDays(normal, i - MAX_CUTOFF_SHIFT))
 }
 
 /** วันเงินเข้าของรอบ: ถ้าวันจ่ายมาก่อนหรือตรงกับวันตัดรอบ ให้เลื่อนไปเดือนถัดไป */
@@ -81,6 +131,16 @@ export function inRange(date: ISODate, start: ISODate, end: ISODate): boolean {
 }
 
 /** วันที่นับเป็น "มาทำงาน" สำหรับรายได้ต่อวัน (เช่น ค่าอาหาร) */
+/**
+ * รายวัน: วันนี้ได้ค่าแรงรายวันไหม
+ * - ได้เฉพาะวันที่บันทึกเป็น "วันทำงาน"
+ * - ถ้ามีชั่วโมง 2 เท่า (ทำงานวันหยุด/สองแรง) ค่า 2 เท่านั้นคือค่าแรงของวันนั้นแล้ว ไม่จ่ายรายวันซ้ำ
+ *   (เช่น ค่าแรง 800 ทำวันหยุด 8 ชม. = 1,600 ไม่ใช่ 800 + 1,600)
+ */
+export function getsDailyWage(e: Pick<OtEntry, 'status' | 'hours2'>): boolean {
+  return e.status === 'work' && hours2Of(e) === 0
+}
+
 function isWorkedDay(e: OtEntry): boolean {
   if (e.status === 'leave') return false
   if (e.status === 'work') return true
@@ -103,15 +163,15 @@ export type CycleSummary = {
 }
 
 /**
- * วันจันทร์–ศุกร์ในรอบที่ผ่านมาแล้ว (ถึง today) แต่ยังไม่มีบันทึก
+ * วันทำงานปกติ (จ.–ศ. หรือ จ.–ส.) ในรอบที่ผ่านมาแล้ว (ถึง today) แต่ยังไม่มีบันทึก
  * คนรายวันมักบันทึกเฉพาะวันที่มีโอที ถ้าไม่นับวันเหล่านี้ ค่าแรงในสรุปจะต่ำกว่าจริงมาก
  */
-export function unrecordedWeekdays(cycle: PayCycle, entries: OtEntry[], today: ISODate): number {
+export function unrecordedWeekdays(cycle: PayCycle, entries: OtEntry[], today: ISODate, workWeek: WorkWeek = 'mon-fri'): number {
   const recorded = new Set(entries.map((e) => e.workDate))
   const last = today < cycle.end ? today : cycle.end
   let n = 0
   for (let d = cycle.start; d <= last; d = addDays(d, 1)) {
-    if (!recorded.has(d) && defaultStatusFor(d) === 'work') n++
+    if (!recorded.has(d) && defaultStatusFor(d, workWeek) === 'work') n++
   }
   return n
 }
@@ -133,8 +193,8 @@ export function summarizeCycle(
   const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end))
   // รายวัน: ได้ค่าแรงวันที่บันทึกเป็น "วันทำงาน" + วันธรรมดาที่ยังไม่บันทึก
   // (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที)
-  const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today) : 0
-  const paidDays = payType === 'daily' ? inCycle.filter((e) => e.status === 'work').length + assumedDays : 0
+  const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today, profile.workWeek) : 0
+  const paidDays = payType === 'daily' ? inCycle.filter(getsDailyWage).length + assumedDays : 0
   const salary = payType === 'daily' ? wage * paidDays : wage
   const hours = { hours15: 0, hours1: 0, hours2: 0, hours3: 0 }
   for (const e of inCycle) {
@@ -178,9 +238,11 @@ export function formatBahtWhole(n: number): string {
 }
 
 /** สถานะเริ่มต้นของวันที่ยังไม่ได้บันทึก: เสาร์–อาทิตย์เป็นวันหยุด */
-export function defaultStatusFor(date: ISODate): 'work' | 'off' {
+export function defaultStatusFor(date: ISODate, workWeek: WorkWeek = 'mon-fri'): 'work' | 'off' {
   const { weekday } = parts(date)
-  return weekday === 0 || weekday === 6 ? 'off' : 'work'
+  if (weekday === 0) return 'off'
+  if (weekday === 6) return workWeek === 'mon-sat' ? 'work' : 'off'
+  return 'work'
 }
 
 /** 2 → "2", 2.5 → "2.5" */

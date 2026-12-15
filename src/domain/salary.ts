@@ -1,6 +1,6 @@
 import { addDays, type ISODate } from './dates'
 import { cycleFor, hourlyRate, type PayCycle } from './pay'
-import type { PayType, Profile, SalaryChange } from './types'
+import type { CutoffOverrides, PayType, Profile, SalaryChange } from './types'
 
 /**
  * เงินเดือนตามช่วงเวลา
@@ -27,7 +27,7 @@ export function salaryForCycle(profile: Profile, cycle: Pick<PayCycle, 'end'>): 
 
 /** เงินเดือนของรอบที่ date อยู่ (ใช้คิดเงิน OT ของวันนั้น) */
 export function salaryForDate(profile: Profile, date: ISODate): number {
-  return salaryForCycle(profile, cycleFor(date, profile.cutoffDay))
+  return salaryForCycle(profile, cycleFor(date, profile.cutoffDay, profile.cutoffOverrides))
 }
 
 /** ค่าแรงต่อชั่วโมงของวันที่ date (ใช้คิดเงิน OT ของวันนั้น) */
@@ -81,13 +81,19 @@ export function salaryHistory(profile: Profile): { from: ISODate | null; salary:
  * รอบที่เลือกเป็น "ใช้ตั้งแต่" ได้: ย้อนหลัง back รอบ ถึงล่วงหน้า ahead รอบ เรียงจากใหม่ไปเก่า
  * เมื่อวันตัดรอบเปลี่ยน วันเริ่มรอบจะคิดจากวันตัดรอบปัจจุบัน
  */
-export function selectableCycles(today: ISODate, cutoffDay: number | null, back = 12, ahead = 1): PayCycle[] {
-  let c = cycleFor(today, cutoffDay)
-  for (let i = 0; i < ahead; i++) c = cycleFor(addDays(c.end, 1), cutoffDay)
+export function selectableCycles(
+  today: ISODate,
+  cutoffDay: number | null,
+  back = 12,
+  ahead = 1,
+  overrides?: CutoffOverrides,
+): PayCycle[] {
+  let c = cycleFor(today, cutoffDay, overrides)
+  for (let i = 0; i < ahead; i++) c = cycleFor(addDays(c.end, 1), cutoffDay, overrides)
   const out: PayCycle[] = []
   for (let i = 0; i <= back + ahead; i++) {
     out.push(c)
-    c = cycleFor(addDays(c.start, -1), cutoffDay)
+    c = cycleFor(addDays(c.start, -1), cutoffDay, overrides)
   }
   return out
 }

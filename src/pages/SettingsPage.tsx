@@ -57,6 +57,7 @@ export default function SettingsPage() {
           <>
             <Row label="รอบตัดเงินเดือน" value={dayText(data.profile.cutoffDay, 'ตัด')} />
             <Row label="วันจ่ายเงินเดือน" value={dayText(data.profile.payday, 'จ่าย')} />
+            <Row label="วันทำงานปกติ" value={data.profile.workWeek === 'mon-sat' ? 'จันทร์–เสาร์' : 'จันทร์–ศุกร์'} />
           </>
         )}
         <div className="flex min-h-14 items-center gap-2">
