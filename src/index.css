@@ -254,6 +254,70 @@ body {
   animation: grow-up 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* หน้าล็อกอิน: ลอยขึ้นตามกันทีละชิ้น (รวมไม่เกิน 0.4 วิ กดได้ทันที) */
+@keyframes rise-far {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@utility animate-rise-far {
+  animation: rise-far 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@utility delay-1 { animation-delay: 60ms; }
+@utility delay-2 { animation-delay: 120ms; }
+@utility delay-3 { animation-delay: 180ms; }
+
+/* แถบแจ้งเตือน/แผ่นด้านล่าง: ออกเร็วกว่าเข้า */
+@keyframes lift-out {
+  to { opacity: 0; transform: translateY(-16px); }
+}
+@utility animate-lift-out {
+  animation: lift-out 200ms ease-in both;
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@utility animate-fade-out {
+  animation: fade-out 180ms ease-in both;
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+@utility animate-sheet-up {
+  animation: sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes sheet-down {
+  to { transform: translateY(100%); }
+}
+@utility animate-sheet-down {
+  animation: sheet-down 180ms ease-in both;
+}
+
+/* เครื่องหมายถูกหลังบันทึก: วาดเส้น */
+@keyframes draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+@utility animate-draw {
+  stroke-dasharray: 24;
+  animation: draw 300ms ease-out both;
+}
+
+/* ปุ่มยุบนิดหนึ่งตอนกด ให้รู้ว่ากดโดน (ใส่ data-no-press เพื่อปิด) */
+:where(button, a[href]):not([data-no-press]) {
+  transition: transform 120ms ease;
+}
+:where(button):not(:disabled, [data-no-press]):active,
+:where(a[href]):not([data-no-press]):active {
+  transform: scale(0.96);
+}
+
+/* เปลี่ยนสีหลัก/โหมดสี: สีทั้งแอปค่อย ๆ เปลี่ยน (ใส่ class นี้ที่ <html> ชั่วครู่) */
+.theme-changing,
+.theme-changing *,
+.theme-changing *::before,
+.theme-changing *::after {
+  transition: background-color 250ms ease, color 250ms ease, border-color 250ms ease, fill 250ms ease !important;
+}
+
 /* เคารพการตั้งค่า "ลดการเคลื่อนไหว" ของเครื่อง */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { IconChevronDown, IconEye, IconEyeOff, IconTrash } from '../components/icons'
-import { Card, PrimaryButton, Segmented } from '../components/ui'
+import { Card, DrawnCheck, PrimaryButton, Segmented, Spinner } from '../components/ui'
 import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
@@ -75,6 +75,12 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const [mode, setMode] = useState<DailyMode>(() => dailyModeOf(entry, defaultStatusFor(date, profile.workWeek)))
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [toastLeaving, setToastLeaving] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
+  const showToast = (msg: string) => {
+    setToastLeaving(false)
+    setToast(msg)
+  }
 
   // ที่จำไว้อาจเก่า (เช่น บันทึกจากอีกเครื่อง) แล้วข้อมูลใหม่มาทีหลัง → เติมช่องด้วยค่าล่าสุด
   // ไม่อย่างนั้นช่องค้างค่าเก่า และกดบันทึกแล้วจะเขียนทับชั่วโมงจริง
@@ -91,11 +97,22 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     setMode(dailyModeOf(entry, defaultStatusFor(date, profile.workWeek)))
   }
 
+  // แถบแจ้งเตือนค้าง 2.5 วิ แล้วเลื่อนขึ้นหายไป (ออกเร็วกว่าเข้า)
   useEffect(() => {
     if (!toast) return
+    const leave = setTimeout(() => setToastLeaving(true), 2300)
     const t = setTimeout(() => setToast(null), 2500)
-    return () => clearTimeout(t)
+    return () => {
+      clearTimeout(leave)
+      clearTimeout(t)
+    }
   }, [toast])
+
+  useEffect(() => {
+    if (!justSaved) return
+    const t = setTimeout(() => setJustSaved(false), 1400)
+    return () => clearTimeout(t)
+  }, [justSaved])
 
   const formHours = { hours1: h1, hours15: h15, hours2: h2, hours3: h3 }
   const isLeave = isDaily ? mode === 'leave' : status === 'leave'
@@ -134,11 +151,12 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     setSaving(true)
     try {
       await saveEntry(draft)
-      setToast(
+      setJustSaved(true) // ปุ่มขึ้น ✓ ชั่วครู่
+      showToast(
         navigator.onLine ? (existed ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกแล้ว') : 'บันทึกในเครื่องแล้ว จะส่งเมื่อมีเน็ต',
       )
     } catch {
-      setToast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')
+      showToast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')
     } finally {
       setSaving(false)
     }
@@ -149,7 +167,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     try {
       await deleteEntry(date)
     } catch {
-      setToast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง')
+      showToast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง')
       return
     }
     setStatus(defaultStatusFor(date, profile.workWeek))
@@ -159,7 +177,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     setH2(0)
     setH3(0)
     setNote('')
-    setToast('ลบบันทึกแล้ว')
+    showToast('ลบบันทึกแล้ว')
   }
 
   const goToDate = (d: string) => {
@@ -263,7 +281,10 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
             {dayWord}ได้ <span className="text-[13px] text-ink-soft">(ประมาณ)</span>
           </span>
           <span className="text-[26px] font-bold tabular-nums">
-            {hidden ? MASK : formatBaht(amount)} <span className="text-base font-medium">บาท</span>
+            <span key={amount} className="inline-block animate-pop">
+              {hidden ? MASK : formatBaht(amount)}
+            </span>{' '}
+            <span className="text-base font-medium">บาท</span>
           </span>
           <button
             type="button"
@@ -276,7 +297,9 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
           </button>
         </div>
         <PrimaryButton onClick={save} disabled={saving}>
-          {saving ? 'กำลังบันทึก…' : existed ? 'บันทึกการแก้ไข' : 'บันทึก'}
+          {saving && <Spinner />}
+          {justSaved && !saving && <DrawnCheck />}
+          {saving ? 'กำลังบันทึก…' : justSaved ? 'บันทึกแล้ว' : existed ? 'บันทึกการแก้ไข' : 'บันทึก'}
         </PrimaryButton>
         {existed && (
           <button
@@ -291,7 +314,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
       </div>
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        {toast && <p key={toast} className="animate-drop-in rounded-full bg-ink px-4 py-2.5 text-sm text-on-ink shadow-lg">{toast}</p>}
+        {toast && <p key={toast} className={`${toastLeaving ? 'animate-lift-out' : 'animate-drop-in'} rounded-full bg-ink px-4 py-2.5 text-sm text-on-ink shadow-lg`}>{toast}</p>}
       </div>
     </div>
   )
