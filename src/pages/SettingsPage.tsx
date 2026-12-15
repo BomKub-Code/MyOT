@@ -8,7 +8,7 @@ import { todayISO } from '../domain/dates'
 import { formatAmountInput } from '../domain/number'
 import { RATE_INFO, visibleRates } from '../domain/rates'
 import { salaryForDate } from '../domain/salary'
-import { useThemePref, type ThemePref } from '../lib/theme'
+import { ACCENT_OPTIONS, useAccent, useThemePref, type ThemePref } from '../lib/theme'
 
 const dayText = (day: number | null, prefix: string) => (day ? `${prefix}วันที่ ${day}` : `${prefix}สิ้นเดือน`)
 
@@ -19,6 +19,7 @@ export default function SettingsPage() {
   const items = useIncomeItemsQuery().data
   const data = profile && items ? { profile, items } : null
   const [theme, setTheme] = useThemePref()
+  const [accent, setAccent] = useAccent()
 
   const handleSignOut = async () => {
     const msg = user?.isGuest
@@ -91,6 +92,37 @@ export default function SettingsPage() {
                 { value: 'dark', label: 'มืด' },
               ]}
             />
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 py-3.5">
+          <span id="accent-title">
+            สีหลัก <span className="text-[13px] text-ink-muted">· {ACCENT_OPTIONS.find((o) => o.value === accent)?.label}</span>
+          </span>
+          <div role="radiogroup" aria-labelledby="accent-title" className="flex gap-3">
+            {ACCENT_OPTIONS.map((o) => {
+              const selected = o.value === accent
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={o.label}
+                  onClick={() => setAccent(o.value)}
+                  className={`flex size-12 items-center justify-center rounded-full border-2 ${
+                    selected ? 'border-ink' : 'border-transparent'
+                  }`}
+                >
+                  <span className="flex size-9 items-center justify-center rounded-full text-white" style={{ background: o.swatch }}>
+                    {selected && (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    )}
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </div>
       </Section>
