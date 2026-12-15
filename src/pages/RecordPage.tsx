@@ -256,6 +256,8 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         </h1>
       </header>
 
+      <div className="flex flex-col gap-4 duo:grid duo:grid-cols-2 duo:items-start duo:gap-6">
+      <div className="flex min-w-0 flex-col gap-4">
       <div ref={dayRef}>
         {isDaily ? (
           <Segmented label={`${dayWord}ไปทำงานแบบไหน`} options={DAILY_MODE_OPTIONS} value={mode} onChange={chooseMode} grid />
@@ -306,8 +308,11 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         </section>
       )}
 
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <label htmlFor="note" className="text-[15px] font-semibold text-ink-soft">
+        <label htmlFor="note" className="text-[15px] leading-6 font-semibold text-ink-soft">
           หมายเหตุ
         </label>
         <input
@@ -360,12 +365,15 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         )}
       </div>
 
+      </div>
+      </div>
+
       {step && (
         <Spotlight
           key={step}
           target={step === 1 ? dayRef : step === 2 ? hoursRef : saveRef}
           side={step === 3 ? 'above' : 'below'}
-          arrow={step === 1 ? 'left' : step === 2 ? 'right' : 'center'}
+          aim={step === 1 ? 0.16 : step === 2 ? 0.89 : 0.5}
           step={guideSteps(noHours).indexOf(step) + 1}
           total={guideSteps(noHours).length}
           {...(step === 1

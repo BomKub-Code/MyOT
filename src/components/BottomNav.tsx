@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { CSSProperties, MouseEvent } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { withDirection } from '../lib/navDirection'
 import { IconCalendar, IconChart, IconPencil, IconSliders } from './icons'
@@ -28,19 +28,19 @@ export default function BottomNav() {
       aria-label="เมนูหลัก"
       // ชื่อ view-transition ของตัวเอง → ตอนเปลี่ยนหน้าเมนูล่างอยู่บนสุดและนิ่ง ไม่โดนเนื้อหาหน้าทับ (ไม่กระพริบ)
       style={{ viewTransitionName: 'bottom-nav' }}
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] wide:inset-y-0 wide:right-auto wide:w-[calc(5.5rem+env(safe-area-inset-left))] wide:overflow-y-auto wide:border-t-0 wide:border-r wide:px-0 wide:pt-5 wide:pl-[env(safe-area-inset-left)]"
     >
-      <ul className="relative mx-auto flex max-w-md">
-        {/* แถบไฮไลต์อันเดียว เลื่อนไปหาแท็บที่เลือก */}
+      <ul className="relative mx-auto flex max-w-md wide:flex-col wide:gap-0">
+        {/* แถบไฮไลต์อันเดียว เลื่อนไปหาแท็บที่เลือก (จอกว้างเลื่อนแนวตั้ง) */}
         <li
           aria-hidden="true"
-          className="pointer-events-none absolute top-[5px] left-0 flex w-1/4 justify-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
-          style={{ transform: `translateX(${Math.max(current, 0) * 100}%)`, opacity: current < 0 ? 0 : 1 }}
+          className="pointer-events-none absolute top-0 left-0 flex h-14 w-1/4 translate-x-[calc(var(--tab)*100%)] justify-center pt-[5px] transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] wide:h-16 wide:w-full wide:translate-x-0 wide:translate-y-[calc(var(--tab)*100%)]"
+          style={{ '--tab': Math.max(current, 0), opacity: current < 0 ? 0 : 1 } as CSSProperties}
         >
           <span className="h-[30px] w-14 rounded-full bg-sage-50" />
         </li>
         {TABS.map(({ to, label, Icon }, i) => (
-          <li key={to} className="relative flex-1">
+          <li key={to} className="relative flex-1 wide:h-16 wide:flex-none">
             <NavLink
               to={to}
               onClick={(e) => go(e, i)}

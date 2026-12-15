@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { EDGE, GAP, PAD, bubbleWidth, placeBubble, type Box } from './placement'
 
 type Props = {
   target: RefObject<HTMLElement | null>
-  side: 'below' | 'above' // กล่องข้อความอยู่ใต้หรือเหนือส่วนที่ชี้
-  arrow?: 'left' | 'center' | 'right'
+  side: 'below' | 'above' // ด้านที่อยากให้กล่องอยู่ (ที่ไม่พอจะย้ายด้านให้เอง)
+  aim?: number // ลูกศรชี้ตรงไหนของส่วนที่ชี้ (0 = ซ้ายสุด, 1 = ขวาสุด)
   step: number // ลำดับที่แสดง (1-based)
   total: number
   title: string
@@ -13,18 +14,15 @@ type Props = {
   children: ReactNode // ปุ่ม
 }
 
-type Box = { x: number; y: number; w: number; h: number; vw: number; vh: number; bubble: number }
-const PAD = 8 // ขอบสว่างรอบส่วนที่ชี้
-const GAP = 22
-const EDGE = 12
+type Measured = Box & { bubble: number }
 
 /**
  * ฉากมืดที่เจาะช่องตรงส่วนที่ต้องกด: ปุ่มจริงข้างใต้กดได้ตามปกติ ที่อื่นกดไม่ได้
  * (clip-path ตัดทั้งภาพและการแตะ จึงไม่ต้องย้ายปุ่มขึ้นมาทับฉาก)
  */
-export default function Spotlight({ target, side, arrow = 'center', step, total, title, body, onEscape, children }: Props) {
+export default function Spotlight({ target, side, aim = 0.5, step, total, title, body, onEscape, children }: Props) {
   const bubbleRef = useRef<HTMLDivElement>(null)
-  const [box, setBox] = useState<Box | null>(null)
+  const [box, setBox] = useState<Measured | null>(null)
 
   // วัดตำแหน่งทุกเฟรมระหว่างไกด์เปิดอยู่ ตามทันทั้งเลื่อนจอ คีย์บอร์ดขึ้น และช่องพิมพ์ที่เปิดเพิ่ม
   useLayoutEffect(() => {
@@ -32,11 +30,11 @@ export default function Spotlight({ target, side, arrow = 'center', step, total,
     const measure = () => {
       const r = target.current?.getBoundingClientRect()
       if (r) {
-        const next: Box = {
+        const next: Measured = {
           x: r.left, y: r.top, w: r.width, h: r.height,
           vw: window.innerWidth, vh: window.innerHeight, bubble: bubbleRef.current?.offsetHeight ?? 0,
         }
-        setBox((prev) => (prev && (Object.keys(next) as (keyof Box)[]).every((k) => Math.abs(prev[k] - next[k]) < 0.5) ? prev : next))
+        setBox((prev) => (prev && (Object.keys(next) as (keyof Measured)[]).every((k) => Math.abs(prev[k] - next[k]) < 0.5) ? prev : next))
       }
       id = requestAnimationFrame(measure)
     }
@@ -50,16 +48,18 @@ export default function Spotlight({ target, side, arrow = 'center', step, total,
     const r = target.current?.getBoundingClientRect()
     if (!bubble || !r) return
     bubble.focus({ preventScroll: true })
-    const nav = document.querySelector('nav')?.offsetHeight ?? 0
+    const navEl = document.querySelector('nav')
+    const nav = navEl && navEl.offsetWidth > navEl.offsetHeight ? navEl.offsetHeight : 0 // เมนูซ้ายไม่บังด้านล่าง
     const need = bubble.offsetHeight + GAP + EDGE
     const bottomLimit = window.innerHeight - nav - EDGE
+    const b = { x: r.left, y: r.top, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight }
+    const at = placeBubble(b, bubble.offsetWidth, bubble.offsetHeight, side).side
+    const visible = r.top >= EDGE && r.bottom <= bottomLimit
     const fits =
-      side === 'below'
-        ? r.top >= EDGE && r.bottom + need <= window.innerHeight
-        : r.top - need >= 0 && r.bottom <= bottomLimit
+      at === 'below' ? r.top >= EDGE && r.bottom + need <= window.innerHeight : at === 'above' ? r.top - need >= 0 && visible : visible
     if (fits) return
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.scrollBy({ top: side === 'below' ? r.top - EDGE - PAD : r.bottom - bottomLimit, behavior: calm ? 'auto' : 'smooth' })
+    window.scrollBy({ top: at === 'above' ? r.bottom - bottomLimit : r.top - EDGE - PAD, behavior: calm ? 'auto' : 'smooth' })
   }, [target, side, step])
 
   useEffect(() => {
@@ -71,11 +71,9 @@ export default function Spotlight({ target, side, arrow = 'center', step, total,
     return () => window.removeEventListener('keydown', onKey)
   }, [onEscape])
 
-  const top = !box
-    ? 0
-    : side === 'below'
-      ? Math.max(EDGE, Math.min(box.y + box.h + GAP, box.vh - box.bubble - EDGE))
-      : Math.max(EDGE, box.y - GAP - box.bubble)
+  const width = bubbleWidth(box?.vw ?? window.innerWidth)
+  const place = box ? placeBubble(box, width, box.bubble, side, aim) : null
+  const alongX = place?.side === 'below' || place?.side === 'above'
 
   return createPortal(
     <>
@@ -91,14 +89,13 @@ export default function Spotlight({ target, side, arrow = 'center', step, total,
         aria-labelledby="guide-title"
         aria-describedby="guide-body"
         tabIndex={-1}
-        className="fixed inset-x-4 z-50 mx-auto max-w-[calc(28rem-2rem)] rounded-[20px] border border-line bg-card p-[18px] outline-none"
-        style={{ top, visibility: box?.bubble ? undefined : 'hidden' }}
+        className="fixed z-50 max-h-dvh overflow-visible rounded-[20px] border border-line bg-card p-[18px] outline-none"
+        style={{ width, left: place?.left, top: place?.top, visibility: box?.bubble ? undefined : 'hidden' }}
       >
         <span
           aria-hidden="true"
-          className={`absolute size-[18px] rotate-45 rounded-[4px] bg-card ${side === 'below' ? '-top-2' : '-bottom-2'} ${
-            arrow === 'left' ? 'left-11' : arrow === 'right' ? 'right-[30px]' : 'left-1/2 -ml-2'
-          }`}
+          className={`absolute size-[18px] rotate-45 rounded-[4px] bg-card ${ARROW[place?.side ?? 'below']}`}
+          style={alongX ? { left: (place?.arrow ?? 0) - 9 } : { top: (place?.arrow ?? 0) - 9 }}
         />
         <div key={step} className="animate-fade-in flex flex-col gap-1.5">
           <p className="text-sm text-ink-muted">
@@ -117,6 +114,9 @@ export default function Spotlight({ target, side, arrow = 'center', step, total,
     document.body,
   )
 }
+
+/** ลูกศรอยู่ขอบที่ติดกับส่วนที่ชี้ */
+const ARROW = { below: '-top-2', above: '-bottom-2', right: '-left-2', left: '-right-2' }
 
 /** สี่เหลี่ยมเต็มจอ เจาะช่องมุมมนตรงกลาง (evenodd) */
 function holePath({ x, y, w, h, vw, vh }: Box): string {

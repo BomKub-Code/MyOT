@@ -25,9 +25,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] duo:grid duo:max-w-4xl duo:grid-cols-2 duo:content-center duo:items-center duo:gap-x-12 duo:py-6">
       {justDeleted && (
-        <p role="status" className="animate-drop-in rounded-2xl bg-sage-25 px-4 py-3 text-center text-[15px] text-sage-700">
+        <p role="status" className="animate-drop-in duo:col-span-2 duo:mb-6 rounded-2xl bg-sage-25 px-4 py-3 text-center text-[15px] text-sage-700">
           ลบบัญชีและข้อมูลทั้งหมดแล้ว ขอบคุณที่ใช้ MyOT
         </p>
       )}

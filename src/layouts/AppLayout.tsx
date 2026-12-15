@@ -6,7 +6,7 @@ import { usePrefetchData } from '../data/queries'
 import { PAGE_TRANSITION } from '../lib/navDirection'
 import { prefetchPages } from '../router'
 
-/** โครงหน้าหลัก 4 แท็บ: เนื้อหา + เมนูล่าง (เมนูล่างอยู่นอก ViewTransition จึงไม่ขยับตอนเปลี่ยนหน้า) */
+/** โครงหน้าหลัก 4 แท็บ: เนื้อหา + เมนู ล่างบนมือถือ ซ้ายบนจอกว้าง (เมนูอยู่นอก ViewTransition จึงไม่ขยับตอนเปลี่ยนหน้า) */
 export default function AppLayout() {
   // เปิดหน้าแรกเสร็จแล้วค่อยโหลดหน้าอื่นไว้ล่วงหน้า
   useEffect(prefetchPages, [])
@@ -14,13 +14,15 @@ export default function AppLayout() {
 
   return (
     <>
-      <main className="mx-auto max-w-md px-4 pt-5 pb-28">
+      <main className="px-4 pt-5 pb-28 wide:pl-[calc(5.5rem+1.25rem)] wide:pr-5 wide:pb-8 pad:pt-8">
+        <div className="mx-auto max-w-md duo:max-w-4xl">
         <SyncStatus />
         <ViewTransition default={PAGE_TRANSITION} enter={PAGE_TRANSITION}>
           <div>
             <Outlet />
           </div>
         </ViewTransition>
+        </div>
       </main>
       <BottomNav />
     </>

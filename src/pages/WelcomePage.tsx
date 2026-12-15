@@ -13,7 +13,7 @@ export default function WelcomePage() {
   if (profile.displayName) return <Navigate to="/record" replace />
 
   return (
-    <main className="animate-rise-in mx-auto flex max-w-md flex-col gap-5 px-4 pt-7">
+    <main className="animate-rise-in mx-auto flex max-w-md pad:max-w-xl pad:pt-10 flex-col gap-5 px-4 pt-7">
       <header className="flex flex-col gap-1.5 px-1">
         <h1 className="text-[26px] leading-snug font-bold">อยากให้เราเรียกคุณว่าอะไร</h1>
         <p className="text-[15px] leading-relaxed text-ink-soft">ถามครั้งเดียว ข้อมูลรายได้และบันทึกเดิมของคุณยังอยู่ครบ</p>

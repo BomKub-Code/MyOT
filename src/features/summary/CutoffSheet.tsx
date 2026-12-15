@@ -61,7 +61,7 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
 
   // วางที่ body: หน้าที่มีแอนิเมชันเลื่อน (transform) จะทำให้ fixed ติดอยู่ในหน้าและอยู่ใต้เมนูล่าง
   return createPortal(
-    <div className="fixed inset-0 z-30 flex items-end justify-center">
+    <div className="fixed inset-0 z-30 flex items-end justify-center pad:items-center">
       <div
         aria-hidden="true"
         onClick={requestClose}
@@ -71,7 +71,7 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
         role="dialog"
         aria-modal="true"
         aria-labelledby="cutoff-title"
-        className={`${closing ? 'animate-sheet-down' : 'animate-sheet-up'} relative flex w-full max-w-md flex-col gap-4 rounded-t-[24px] bg-card px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]`}
+        className={`${closing ? 'animate-sheet-down' : 'animate-sheet-up'} relative flex max-h-dvh w-full max-w-md flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-[24px] pad:rounded-b-[24px] bg-card px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]`}
       >
         <div>
           <h2 id="cutoff-title" className="text-lg font-bold">
