@@ -3,7 +3,6 @@ import { useAuth } from '../auth/useAuth'
 import { addDays, todayISO, lastDayOfMonth, makeISO, parts, type ISODate } from '../domain/dates'
 import { cycleFor, firstRecordDate } from '../domain/pay'
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
-import { VISIT_HISTORY_DAYS } from '../domain/visits'
 import { queryCache } from './queryCache'
 import type { Repo } from './repo'
 import { useRepo } from './useRepo'
@@ -34,7 +33,6 @@ const keys = {
   profile: (uid: string) => `${uid}|profile`,
   items: (uid: string) => `${uid}|items`,
   entry: (uid: string, date: ISODate) => `${uid}|entry|${date}`,
-  visits: (uid: string) => `${uid}|visits`,
   entries: (uid: string, start: ISODate, end: ISODate) => `${uid}|entries|${start}|${end}`,
 }
 
@@ -61,12 +59,6 @@ export function useEntriesQuery(range: { start: ISODate; end: ISODate } | null) 
   return useQuery<OtEntry[]>(range ? keys.entries(uid, range.start, range.end) : null, () =>
     repo.listEntries(range!.start, range!.end),
   )
-}
-
-/** วันที่เข้าแอป (undefined = ยังไม่รู้ หรือโหลดไม่ได้ → ไม่ต้องแสดงสถิติ) */
-export function useVisitsQuery(today: ISODate) {
-  const repo = useRepo()
-  return useQuery<ISODate[]>(keys.visits(useUid()), () => repo.listVisits(addDays(today, -VISIT_HISTORY_DAYS), today))
 }
 
 /** จำว่าวันนี้เข้าแอป วันละครั้ง ทั้งตอนเปิดแอปและตอนสลับกลับมาในวันใหม่ */

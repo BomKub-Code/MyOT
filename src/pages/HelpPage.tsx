@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { IconChevronDown, IconChevronLeft } from '../components/icons'
 import { useProfileQuery } from '../data/queries'
+import { DAY_POINTS, MAX_LEVEL, OT_HOUR_POINTS, TITLES } from '../domain/level'
 import type { PayType } from '../domain/types'
 
 /** คำถามที่เจอบ่อย คำตอบตามแบบการจ่ายของผู้ใช้ */
@@ -29,6 +30,14 @@ function faqs(payType: PayType): { q: string; a: string[] }[] {
       ],
     },
     { q: 'ดูเงินที่จะได้รอบนี้ตรงไหน', a: ['แตะ “หน้าหลัก” ในเมนู จะเห็นยอดรวม ที่มาของเงิน และวันที่เงินเข้า'] },
+    {
+      q: 'Level คิดจากอะไร',
+      a: [
+        `ลงวันทำงาน 1 วันได้ ${DAY_POINTS} แต้ม โอที 1 ชม. ได้ ${OT_HOUR_POINTS} แต้ม วันลาและวันหยุดไม่ได้แต้มแต่ไม่ถูกหัก`,
+        `มี ${MAX_LEVEL} Level ช่วงแรกเลื่อนเร็ว ช่วงหลังใช้แต้มมากขึ้น ชื่อเปลี่ยนทุก 10 Level`,
+        TITLES.map((t) => `Lv.${t.from} ${t.name}`).join(' · '),
+      ],
+    },
     {
       q: 'บริษัทเลื่อนวันตัดรอบเดือนนี้',
       a: ['ในหน้าหลัก แตะกรอบวันที่ใต้ชื่อเดือน แล้วเลือกวันตัดใหม่ เปลี่ยนเฉพาะรอบนั้น'],

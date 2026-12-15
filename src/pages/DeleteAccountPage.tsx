@@ -67,7 +67,7 @@ export default function DeleteAccountPage() {
           {!isGuest && <li>บัญชีและการเข้าสู่ระบบด้วย Google</li>}
           <li>ชื่อและอายุ</li>
           <li>เงินเดือน รายได้อื่น และประวัติเงินเดือน</li>
-          <li>บันทึกโอทีทุกวัน และสถิติการเข้าแอป</li>
+          <li>บันทึกโอทีทุกวัน และวันที่เข้าแอป</li>
         </ul>
         {!isGuest && (
           <p className="text-[13px] text-ink-muted">ถ้าอยากใช้อีก สมัครใหม่ด้วย Google ได้ แต่จะเริ่มจากศูนย์</p>

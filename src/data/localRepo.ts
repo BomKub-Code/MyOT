@@ -57,9 +57,6 @@ export function createLocalRepo(userId: string): Repo {
         s.visits = [...new Set([...(s.visits ?? []), ...dates])].sort()
       })
     },
-    async listVisits(start, end) {
-      return (read().visits ?? []).filter((d) => d >= start && d <= end)
-    },
     // โหมดทดลอง: ลบข้อมูลในเครื่อง (ไม่มีที่ส่งแบบสอบถาม)
     async deleteAccount() {
       localStorage.removeItem(key)
