@@ -1,7 +1,7 @@
 import type { Db } from '../lib/supabase'
 import {
-  entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profileToRow,
-  type IncomeItemRow, type OtEntryRow, type ProfileRow,
+  entryFromRow, entryToRow, itemFromRow, itemToRow, memberFromRow, profileFromRow, profileToRow, rankingFromRows,
+  type IncomeItemRow, type MemberRow, type OtEntryRow, type ProfileRow, type RankingRow,
 } from './mappers'
 import { isOffline, looksLikeNetworkFailure, NetworkError } from './errors'
 import type { Repo } from './repo'
@@ -92,6 +92,33 @@ export function createSupabaseRepo(db: Pick<Db, 'from' | 'rpc'>, userId: string)
       const rows = dates.map((visit_date) => ({ user_id: userId, visit_date }))
       const { error } = await db.from('app_visits').upsert(rows, { onConflict: 'user_id,visit_date', ignoreDuplicates: true })
       if (error) fail('บันทึกการเข้าแอป', error)
+    },
+
+    async getMembership() {
+      const { data, error } = await db.from('leaderboard_members').select('display_name, joined_on').eq('user_id', userId).maybeSingle()
+      if (error) fail('โหลดสถานะอันดับ', error)
+      return data ? memberFromRow(data as MemberRow) : null
+    },
+
+    async joinLeaderboard(displayName) {
+      const { data, error } = await db
+        .from('leaderboard_members')
+        .upsert({ user_id: userId, display_name: displayName }, { onConflict: 'user_id' })
+        .select('display_name, joined_on')
+        .single()
+      if (error) fail('เข้าร่วมอันดับ', error)
+      return memberFromRow(data as MemberRow)
+    },
+
+    async leaveLeaderboard() {
+      const { error } = await db.from('leaderboard_members').delete().eq('user_id', userId)
+      if (error) fail('ออกจากอันดับ', error)
+    },
+
+    async getRanking({ year, month }) {
+      const { data, error } = await db.rpc('get_leaderboard', { p_year: year, p_month: month })
+      if (error) fail('โหลดอันดับ', error)
+      return rankingFromRows((data ?? []) as RankingRow[])
     },
 
     // ลบผู้ใช้ใน auth.users → ตารางทั้งหมดลบตาม (on delete cascade) · แบบสอบถามเก็บแยก ไม่มี user_id

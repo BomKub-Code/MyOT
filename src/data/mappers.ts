@@ -1,6 +1,7 @@
 import { parseAvatar } from '../domain/avatar'
 import { parseGender } from '../domain/person'
 import { todayISO } from '../domain/dates'
+import type { Membership, Ranking } from '../domain/leaderboard'
 import type { DayStatus, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from '../domain/types'
 
 // แปลงระหว่างแถวในฐานข้อมูล (snake_case, ตาม supabase/schema.sql) กับชนิดข้อมูลในแอป
@@ -113,4 +114,32 @@ export const entryToRow = (userId: string, e: OtEntry) => ({
   hours_3: e.hours3,
   note: e.note === '' ? null : e.note,
   updated_at: new Date().toISOString(),
+})
+
+export type MemberRow = { display_name: string; joined_on: string }
+export const memberFromRow = (r: MemberRow): Membership => ({ displayName: r.display_name, joinedOn: r.joined_on })
+
+/** แถวจากฟังก์ชัน get_leaderboard (มีแค่ผลรวม ไม่มีรหัสผู้ใช้) */
+export type RankingRow = {
+  place: number
+  display_name: string
+  avatar_kind: string
+  avatar_color: string | null
+  level: number
+  points: number
+  ot_hours: number | string
+  is_me: boolean
+  players: number
+}
+export const rankingFromRows = (rows: RankingRow[]): Ranking => ({
+  players: rows[0]?.players ?? 0,
+  rows: rows.map((r) => ({
+    place: r.place,
+    name: r.display_name,
+    avatar: parseAvatar({ kind: r.avatar_kind === 'letter' ? 'letter' : 'face', color: r.avatar_color }),
+    level: r.level,
+    points: r.points,
+    otHours: num(r.ot_hours),
+    isMe: r.is_me,
+  })),
 })

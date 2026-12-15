@@ -1,7 +1,12 @@
+import { parseAvatar } from '../domain/avatar'
+import { todayISO } from '../domain/dates'
+import { rankPoints, visibleIn, type Membership } from '../domain/leaderboard'
+import { levelOf } from '../domain/level'
+import { totalHours } from '../domain/pay'
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
 import type { Repo } from './repo'
 
-type Store = { profile: Profile | null; items: IncomeItem[]; entries: Record<string, OtEntry>; visits?: string[]; avatarImage?: string | null }
+type Store = { profile: Profile | null; items: IncomeItem[]; entries: Record<string, OtEntry>; visits?: string[]; avatarImage?: string | null; member?: Membership | null }
 
 /** เก็บข้อมูลใน localStorage ของเบราว์เซอร์ ใช้ในโหมดทดลอง */
 export function createLocalRepo(userId: string): Repo {
@@ -64,6 +69,37 @@ export function createLocalRepo(userId: string): Repo {
       update((s) => {
         s.visits = [...new Set([...(s.visits ?? []), ...dates])].sort()
       })
+    },
+    async getMembership() {
+      return read().member ?? null
+    },
+    async joinLeaderboard(displayName) {
+      const member = { displayName, joinedOn: read().member?.joinedOn ?? todayISO() }
+      update((s) => {
+        s.member = member
+      })
+      return member
+    },
+    async leaveLeaderboard() {
+      update((s) => {
+        s.member = null
+      })
+    },
+    // โหมดทดลองมีคนเดียว: อันดับจึงมีแค่ตัวเอง (ของจริงรวมในฐานข้อมูล)
+    async getRanking(period) {
+      const { member, entries, profile } = read()
+      const all = Object.values(entries)
+      const mine = member ? all.filter((e) => visibleIn(e.workDate, period, member.joinedOn)) : []
+      const points = rankPoints(mine)
+      if (!member || points === 0) return { players: 0, rows: [] }
+      const avatar = parseAvatar(profile?.avatar)
+      return {
+        players: 1,
+        rows: [{
+          place: 1, name: member.displayName, avatar: { ...avatar, kind: avatar.kind === 'face' ? 'face' : 'letter' }, level: levelOf(all).level,
+          points, otHours: mine.reduce((h, e) => h + totalHours(e), 0), isMe: true,
+        }],
+      }
     },
     // โหมดทดลอง: ลบข้อมูลในเครื่อง (ไม่มีที่ส่งแบบสอบถาม)
     async deleteAccount() {

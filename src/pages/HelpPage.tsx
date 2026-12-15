@@ -3,6 +3,7 @@ import { IconChevronDown } from '../components/icons'
 import PageHead from '../components/PageHead'
 import { useProfileQuery } from '../data/queries'
 import { DAY_POINTS, MAX_LEVEL, OT_HOUR_POINTS, TITLES } from '../domain/level'
+import { RANK_HOURS_PER_DAY } from '../domain/leaderboard'
 import type { PayType } from '../domain/types'
 
 /** คำถามที่เจอบ่อย คำตอบตามแบบการจ่ายของผู้ใช้ */
@@ -38,6 +39,13 @@ function faqs(payType: PayType): { q: string; a: string[] }[] {
         `ลงวันทำงาน 1 วันได้ ${DAY_POINTS} แต้ม OT 1 ชม. ได้ ${OT_HOUR_POINTS} แต้ม วันลาและวันหยุดไม่ได้แต้มแต่ไม่ถูกหัก`,
         `มี ${MAX_LEVEL} Level ช่วงแรกเลื่อนเร็ว ช่วงหลังใช้แต้มมากขึ้น ฉายาเปลี่ยนทุก 10 Level`,
         TITLES.map((t) => `Lv.${t.from} ${t.name}`).join(' · '),
+      ],
+    },
+    {
+      q: 'อันดับคิดยังไง ใครเห็นฉันบ้าง',
+      a: [
+        `แต้มเท่ากับ Level แต่นับ OT ไม่เกินวันละ ${RANK_HOURS_PER_DAY} ชม. เดือนใหม่เริ่มนับใหม่`,
+        'ถ้าไม่กดเข้าร่วม ไม่มีใครเห็นคุณ ถ้าเข้าร่วม คนอื่นเห็นแค่ชื่อที่ตั้ง Level แต้ม และชั่วโมง OT รวม ไม่เห็นเงินหรือวันลา',
       ],
     },
     {
