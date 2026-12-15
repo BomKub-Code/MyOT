@@ -2,15 +2,6 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { minimal2023Preset } from '@vite-pwa/assets-generator/config'
-
-const ICON_BG = '#4E7A63'
-// ไอคอนต้นฉบับเต็มกรอบอยู่แล้ว (ระบบมือถือจะตัดมุมเอง) จึงไม่ต้องเว้นขอบ และพื้นหลังเป็นสีเขียวเดียวกัน
-const iconPreset = {
-  ...minimal2023Preset,
-  maskable: { ...minimal2023Preset.maskable, padding: 0, resizeOptions: { background: ICON_BG } },
-  apple: { ...minimal2023Preset.apple, padding: 0, resizeOptions: { background: ICON_BG } },
-}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -21,12 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt', // มีเวอร์ชันใหม่ → ถามผู้ใช้ก่อนรีโหลด (กันข้อมูลที่กำลังกรอกหาย)
       injectRegister: false, // ลงทะเบียนเองใน PwaUpdater
-      pwaAssets: {
-        image: 'public/pwa-icon.svg',
-        preset: iconPreset,
-        overrideManifestIcons: true,
-        injectThemeColor: false,
-      },
+      // ไอคอนสร้างจากโลโก้ด้วย npm run icons (scripts/make-icons.mjs)
       manifest: {
         name: 'MyOT',
         short_name: 'MyOT',
@@ -39,9 +25,15 @@ export default defineConfig({
         orientation: 'any',
         background_color: '#F6F5F1',
         theme_color: '#F6F5F1',
+        icons: [
+          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         navigateFallback: 'index.html',
       },
     }),

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import logo from '../assets/logo.webp'
 import { DELETED_KEY, useAuth } from '../auth/useAuth'
 import { Spinner } from '../components/ui'
 
@@ -32,13 +33,13 @@ export default function LoginPage() {
         </p>
       )}
       <div className="flex flex-1 flex-col justify-center gap-5">
-        <div className="animate-rise-far flex size-16 items-center justify-center rounded-[20px] bg-sage-50">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-sage-600" aria-hidden="true">
-            <circle cx="12" cy="13" r="8" />
-            <path d="M12 9v4l2.5 2" />
-            <path d="M9 2h6" />
-          </svg>
-        </div>
+        <img
+          src={logo}
+          alt=""
+          width={120}
+          height={120}
+          className="animate-rise-far size-30 rounded-[28px] border border-line bg-white"
+        />
         <div className="flex flex-col gap-2">
           <h1 className="animate-rise-far delay-1 text-[34px] leading-tight font-bold">MyOT</h1>
           <p className="animate-rise-far delay-2 text-[17px] leading-relaxed text-ink-soft">
