@@ -31,9 +31,9 @@ export default function CalendarPage() {
 
   // ตารางวันที่ไม่ต้องรอข้อมูล: แสดงทันทีขนาดเท่าเดิม แล้วค่อยเติมจุดสี/ป้ายเมื่อข้อมูลมา
   const skeleton = useMemo(() => {
-    const ctx = { today, cutoffDates: new Set<string>(), paydays: new Set<string>() }
+    const ctx = { today, cutoffDates: new Set<string>(), paydays: new Set<string>(), workWeek: profile?.workWeek, startedOn: profile?.startedOn }
     return monthGrid(year, month).map((d) => (d ? dayCell(d, undefined, ctx) : null))
-  }, [year, month, today])
+  }, [year, month, today, profile])
 
   const view = useMemo(() => {
     if (!profile || !entries) return null
@@ -43,7 +43,7 @@ export default function CalendarPage() {
     const prev = shiftMonth(year, month, -1)
     const prevPayday = paydayFor(cycleFor(makeISO(prev.year, prev.month, 1), profile.cutoffDay, profile.cutoffOverrides), profile.payday)
     const byDate = new Map(entries.map((e) => [e.workDate, e]))
-    const ctx = { today, cutoffDates: new Set([cycle.end]), paydays: new Set([payday, prevPayday]), recordFrom }
+    const ctx = { today, cutoffDates: new Set([cycle.end]), paydays: new Set([payday, prevPayday]), recordFrom, workWeek: profile.workWeek, startedOn: profile.startedOn }
     const cells = monthGrid(year, month).map((d) => (d ? dayCell(d, byDate.get(d), ctx) : null))
     // คำอธิบายสี: เรทตามแบบการจ่าย + เรทอื่นที่มีในเดือนนี้
     const used = { hours1: 0, hours15: 0, hours2: 0, hours3: 0 }
@@ -114,7 +114,8 @@ export default function CalendarPage() {
           </Legend>
         ))}
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-icon bg-card" />}>ยังไม่ได้ลง</Legend>
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-icon bg-chip" />}>ลา / หยุดยาว</Legend>
+        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-icon bg-chip" />}>ลา</Legend>
+        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-line-strong bg-card" />}>ไม่ต้องลง</Legend>
       </div>
     </div>
   )

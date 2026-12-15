@@ -1,5 +1,6 @@
 import { lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
-import type { OtEntry } from './types'
+import { defaultStatusFor } from './pay'
+import type { OtEntry, WorkWeek } from './types'
 
 /** ตารางเดือน เริ่มวันอาทิตย์: null = ช่องว่างก่อนวันที่ 1 */
 export function monthGrid(year: number, month: number): (ISODate | null)[] {
@@ -25,8 +26,11 @@ export function parseYearMonth(s: string | null): { year: number; month: number 
 }
 export const formatYearMonth = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`
 
-/** before = ก่อนรอบที่เริ่มใช้แอป (ลงข้อมูลไม่ได้) */
-export type DayKind = 'recorded' | 'leave' | 'todo' | 'future' | 'before'
+/**
+ * todo = วันทำงานที่ยังไม่ได้ลง · rest = ไม่ต้องลง (วันหยุดปกติ หรือก่อนวันที่เริ่มใช้แอป) แต่แตะเพื่อลงได้
+ * before = ก่อนรอบที่เริ่มใช้แอป (ลงข้อมูลไม่ได้)
+ */
+export type DayKind = 'recorded' | 'leave' | 'todo' | 'rest' | 'future' | 'before'
 
 export type DayCell = {
   date: ISODate
@@ -41,11 +45,12 @@ export type DayCell = {
 export function dayCell(
   date: ISODate,
   entry: OtEntry | undefined,
-  ctx: { today: ISODate; cutoffDates: Set<ISODate>; paydays: Set<ISODate>; recordFrom?: ISODate | null },
+  ctx: { today: ISODate; cutoffDates: Set<ISODate>; paydays: Set<ISODate>; recordFrom?: ISODate | null; workWeek?: WorkWeek; startedOn?: ISODate },
 ): DayCell {
   const { day } = parts(date)
   const isToday = date === ctx.today
-  const kind: DayKind = entry ? (entry.status === 'leave' ? 'leave' : 'recorded') : date > ctx.today ? 'future' : ctx.recordFrom && date < ctx.recordFrom ? 'before' : 'todo'
+  const rest = defaultStatusFor(date, ctx.workWeek) === 'off' || (!!ctx.startedOn && date < ctx.startedOn)
+  const kind: DayKind = entry ? (entry.status === 'leave' ? 'leave' : 'recorded') : date > ctx.today ? 'future' : ctx.recordFrom && date < ctx.recordFrom ? 'before' : rest ? 'rest' : 'todo'
   const dots = {
     r15: kind === 'recorded' && !!entry && entry.hours15 > 0,
     r1: kind === 'recorded' && !!entry && entry.hours1 > 0,
@@ -56,7 +61,7 @@ export function dayCell(
 
   const rates = [dots.r1 && '1 เท่า', dots.r15 && '1.5 เท่า', dots.r2 && '2 เท่า', dots.r3 && '3 เท่า'].filter(Boolean).join(' ')
   const state =
-    kind === 'leave' ? 'ลา' : kind === 'recorded' ? (rates ? `บันทึกแล้ว โอที ${rates}` : 'บันทึกแล้ว ไม่มีโอที') : kind === 'future' ? 'ยังไม่ถึง' : kind === 'before' ? 'ก่อนเริ่มใช้งาน' : 'ยังไม่บันทึก'
+    kind === 'leave' ? 'ลา' : kind === 'recorded' ? (rates ? `บันทึกแล้ว โอที ${rates}` : 'บันทึกแล้ว ไม่มีโอที') : kind === 'future' ? 'ยังไม่ถึง' : kind === 'before' ? 'ก่อนเริ่มใช้งาน' : kind === 'rest' ? 'ไม่ต้องลง' : 'ยังไม่ได้ลง'
   const extra = [isToday && 'วันนี้', tag === 'ตัดรอบ' && 'วันตัดรอบ', ctx.paydays.has(date) && 'วันเงินเข้า'].filter(Boolean).join(' ')
   return { date, day, kind, isToday, dots, tag, label: `${day} ${state}${extra ? ` ${extra}` : ''}` }
 }
