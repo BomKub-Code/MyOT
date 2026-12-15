@@ -1,12 +1,12 @@
 import type { CSSProperties, MouseEvent } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { withDirection } from '../lib/navDirection'
-import { IconCalendar, IconChart, IconPencil, IconSliders } from './icons'
+import { IconCalendar, IconHome, IconPencil, IconSliders } from './icons'
 
 const TABS = [
+  { to: '/home', label: 'หน้าหลัก', Icon: IconHome },
   { to: '/record', label: 'บันทึก', Icon: IconPencil },
   { to: '/calendar', label: 'ปฏิทิน', Icon: IconCalendar },
-  { to: '/summary', label: 'สรุป', Icon: IconChart },
   { to: '/settings', label: 'ตั้งค่า', Icon: IconSliders },
 ]
 

@@ -17,11 +17,11 @@ export default function SetupPage() {
   const [step, setStep] = useState<1 | 2>(1)
 
   if (state.status === 'loading') return null
-  if (state.status === 'ready' && state.profile) return <Navigate to="/record" replace />
+  if (state.status === 'ready' && state.profile) return <Navigate to="/home" replace />
 
   const handleIncome = async ({ profile, items }: IncomeFormValue) => {
     await saveIncome({ ...profile, ...person, startedOn: todayISO() }, items)
-    navigate('/record', { replace: true })
+    navigate('/home', { replace: true })
   }
 
   return (

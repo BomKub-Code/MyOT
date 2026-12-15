@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { IconChevronLeft, IconChevronRight, IconPlus } from '../components/icons'
+import { useSearchParams } from 'react-router'
+import { IconChevronLeft, IconChevronRight } from '../components/icons'
 import { Card } from '../components/ui'
 import { useEntriesQuery, useHistoryLimit, useProfileQuery } from '../data/queries'
 import { dayCell, formatYearMonth, monthGrid, parseYearMonth, shiftMonth } from '../domain/calendar'
@@ -54,7 +54,7 @@ export default function CalendarPage() {
       if (c.dots.r2) used.hours2 = 1
       if (c.dots.r3) used.hours3 = 1
     }
-    return { cycle, payday, cells, rates: visibleRates(profile.payType, used) }
+    return { cycle, cells, rates: visibleRates(profile.payType, used) }
   }, [profile, entries, start, year, month, today, recordFrom])
 
   const go = (delta: number) => {
@@ -69,20 +69,11 @@ export default function CalendarPage() {
     <div className="flex flex-col gap-4">
       <header className="flex items-center justify-between gap-2 px-1">
         <div className="flex min-w-0 flex-col">
-          {/* จองพื้นที่ 2 บรรทัดไว้เสมอ หัวหน้าจะได้ไม่ขยับตอนข้อมูลมา */}
           <p className="text-[15px] leading-snug text-ink-muted" aria-busy={!view}>
             {view ? (
-              <>
-                รอบ {formatDayMonth(view.cycle.start)} – {formatDayMonth(view.cycle.end)}
-                <br />
-                เงินเข้า {formatDayMonth(view.payday)}
-              </>
+              `รอบ ${formatDayMonth(view.cycle.start)} – ${formatDayMonth(view.cycle.end)}`
             ) : (
-              <>
-                <span className="inline-block h-[1em] w-36 animate-pulse rounded bg-fill align-middle" />
-                <br />
-                <span className="inline-block h-[1em] w-24 animate-pulse rounded bg-fill align-middle" />
-              </>
+              <span className="inline-block h-[1em] w-36 animate-pulse rounded bg-fill align-middle" />
             )}
           </p>
           <h1 className="text-[26px] leading-snug font-bold">{formatMonthYear(year, month)}</h1>
@@ -97,8 +88,6 @@ export default function CalendarPage() {
         </div>
       </header>
 
-      <div className="flex flex-col gap-4 duo:grid duo:grid-cols-[minmax(0,1fr)_15rem] duo:items-start lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="flex flex-col gap-4">
       <Card className="rounded-[20px] px-2.5 pt-3.5 pb-3">
         <div className="mb-2 grid grid-cols-7 gap-1.5 text-center text-[13px] text-ink-muted" aria-hidden="true">
           {WEEKDAYS_SHORT.map((w) => (
@@ -116,31 +105,16 @@ export default function CalendarPage() {
         </div>
       </Card>
 
-      <p className="-mt-1.5 px-1 text-[13px] text-ink-muted">วันที่มีกรอบแตะได้ เพื่อดู แก้ไข หรือตั้งเป็นวันลา</p>
-      </div>
+      <p className="-mt-1 px-1 text-[15px] text-ink-2">แตะวันที่มีกรอบเพื่อดูหรือแก้ไข</p>
 
-      <div className="flex flex-col gap-4">
-      <Card className="grid grid-cols-2 duo:grid-cols-1 gap-x-3 gap-y-3 rounded-[20px] px-[18px] py-4 text-sm text-ink-3">
+      <div className="flex flex-wrap gap-x-[18px] gap-y-2.5 px-1 text-sm text-ink-3">
         {(view?.rates ?? visibleRates(profile?.payType)).map((k) => (
           <Legend key={k} swatch={<span className={`size-2.5 rounded-full ${RATE_INFO[k].dot}`} />}>
-            เรท {RATE_INFO[k].label}
+            {RATE_INFO[k].label}
           </Legend>
         ))}
+        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-icon bg-card" />}>ยังไม่ได้ลง</Legend>
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-icon bg-chip" />}>ลา / หยุดยาว</Legend>
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-icon bg-card" />}>ยังไม่บันทึก</Legend>
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border-2 border-sage-600 bg-sage-25" />}>วันนี้</Legend>
-        <Legend swatch={<span className="rounded-md bg-sage-50 px-1 text-[10px] font-semibold text-sage-700">ตัดรอบ</span>}>วันตัดรอบ</Legend>
-        <Legend swatch={<span className="rounded-md bg-rate-3-tint px-1 text-[10px] font-semibold text-rate-3-ink">เงินเข้า</span>}>วันเงินเข้า</Legend>
-      </Card>
-
-      <Link
-        to="/record"
-        className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-[17px] font-semibold text-white"
-      >
-        <IconPlus />
-        บันทึกวันนี้ ({formatDayMonth(today)})
-      </Link>
-      </div>
       </div>
     </div>
   )
@@ -148,8 +122,8 @@ export default function CalendarPage() {
 
 function Legend({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <span className="flex w-12 shrink-0 justify-center whitespace-nowrap">{swatch}</span>
+    <span className="flex items-center gap-1.5">
+      {swatch}
       {children}
     </span>
   )

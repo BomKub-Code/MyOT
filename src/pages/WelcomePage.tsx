@@ -10,7 +10,7 @@ export default function WelcomePage() {
 
   if (profile === undefined) return null
   if (profile === null) return <Navigate to="/setup" replace />
-  if (profile.displayName) return <Navigate to="/record" replace />
+  if (profile.displayName) return <Navigate to="/home" replace />
 
   return (
     <main className="animate-rise-in mx-auto flex max-w-md pad:max-w-xl pad:pt-10 flex-col gap-5 px-4 pt-7">
@@ -22,7 +22,7 @@ export default function WelcomePage() {
         submitLabel="บันทึก"
         onSubmit={async (v) => {
           await saveProfile({ ...profile, ...v })
-          navigate('/record', { replace: true })
+          navigate('/home', { replace: true })
         }}
       />
     </main>
