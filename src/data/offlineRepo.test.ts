@@ -38,7 +38,6 @@ function fakeRemote() {
     saveEntry: guard(server.saveEntry),
     deleteEntry: guard(server.deleteEntry),
     recordVisits: guard(server.recordVisits),
-    listVisits: guard(server.listVisits),
     deleteAccount: guard(server.deleteAccount),
   }
   return { remote, server, state }
@@ -53,16 +52,17 @@ beforeEach(() => {
   repo = createOfflineRepo(f.remote, 'u1', memoryStorage())
 })
 
-describe('offlineRepo: สถิติการเข้าแอป', () => {
-  it('เข้าแอปตอนเน็ตหลุด: ยังนับในเครื่อง และส่งขึ้นระบบในครั้งถัดไป', async () => {
+describe('offlineRepo: วันที่เข้าแอป', () => {
+  it('เข้าแอปตอนเน็ตหลุด: จำไว้ในเครื่อง แล้วส่งขึ้นระบบในครั้งถัดไป', async () => {
+    const sent = () => JSON.parse(localStorage.getItem('myot:data:server')!).visits
     await repo.recordVisits(['2026-12-13'])
     f.state.online = false
     await repo.recordVisits(['2026-12-14'])
-    expect(await repo.listVisits('2026-12-01', '2026-12-31')).toContain('2026-12-14')
+    expect(sent()).toEqual(['2026-12-13'])
     expect(repo.pendingCount()).toBe(0) // ไม่โชว์เป็นรายการค้าง
     f.state.online = true
     await repo.recordVisits(['2026-12-15'])
-    expect(await f.server.listVisits('2026-12-01', '2026-12-31')).toEqual(['2026-12-13', '2026-12-14', '2026-12-15'])
+    expect(sent()).toEqual(['2026-12-13', '2026-12-14', '2026-12-15'])
   })
 })
 

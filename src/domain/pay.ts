@@ -152,7 +152,7 @@ export function getsDailyWage(e: Pick<OtEntry, 'status' | 'hours2'>): boolean {
   return e.status === 'work' && hours2Of(e) === 0
 }
 
-function isWorkedDay(e: OtEntry): boolean {
+export function isWorkedDay(e: OtEntry): boolean {
   if (e.status === 'leave') return false
   if (e.status === 'work') return true
   return e.hours15 + e.hours1 + hours2Of(e) + e.hours3 > 0

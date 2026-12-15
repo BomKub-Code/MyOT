@@ -81,18 +81,6 @@ export function createSupabaseRepo(db: Pick<Db, 'from' | 'rpc'>, userId: string)
       if (error) fail('บันทึกการเข้าแอป', error)
     },
 
-    async listVisits(start, end) {
-      const { data, error } = await db
-        .from('app_visits')
-        .select('visit_date')
-        .eq('user_id', userId)
-        .gte('visit_date', start)
-        .lte('visit_date', end)
-        .order('visit_date')
-      if (error) fail('โหลดสถิติการเข้าแอป', error)
-      return ((data ?? []) as { visit_date: string }[]).map((r) => r.visit_date)
-    },
-
     // ลบผู้ใช้ใน auth.users → ตารางทั้งหมดลบตาม (on delete cascade) · แบบสอบถามเก็บแยก ไม่มี user_id
     async deleteAccount({ reasons, note }) {
       const { error } = await db.rpc('delete_my_account', { reasons, note })
