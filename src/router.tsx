@@ -21,6 +21,7 @@ export const pages = {
   editIncome: () => import('./pages/EditIncomePage'),
   welcome: () => import('./pages/WelcomePage'),
   editProfile: () => import('./pages/EditProfilePage'),
+  rank: () => import('./pages/RankPage'),
   share: () => import('./pages/SharePage'),
   look: () => import('./pages/LookPage'),
   level: () => import('./pages/LevelPage'),
@@ -68,6 +69,7 @@ export const router = createBrowserRouter([
           // ฟีเจอร์ 6: หน้าแก้ไขรายได้ (เต็มจอ ไม่มีเมนูล่าง)
           { path: 'settings/income', lazy: lazyPage(pages.editIncome) },
           { path: 'settings/profile', lazy: lazyPage(pages.editProfile) },
+          { path: 'level/rank', lazy: lazyPage(pages.rank) },
           { path: 'level/share', lazy: lazyPage(pages.share) },
           { path: 'settings/look', lazy: lazyPage(pages.look) },
           { path: 'level', lazy: lazyPage(pages.level) },

@@ -3,6 +3,7 @@ import { useAuth } from '../auth/useAuth'
 import type { Avatar } from '../domain/avatar'
 import { addDays, todayISO, lastDayOfMonth, makeISO, parts, type ISODate } from '../domain/dates'
 import { cycleFor, firstRecordDate } from '../domain/pay'
+import type { Membership, Ranking, RankPeriod } from '../domain/leaderboard'
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
 import { queryCache } from './queryCache'
 import type { Repo } from './repo'
@@ -33,6 +34,8 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>): { data: T
 const keys = {
   profile: (uid: string) => `${uid}|profile`,
   avatar: (uid: string) => `${uid}|avatar`,
+  member: (uid: string) => `${uid}|member`,
+  rank: (uid: string, p: RankPeriod) => `${uid}|rank|${p.year}-${p.month ?? 'all'}`,
   items: (uid: string) => `${uid}|items`,
   entry: (uid: string, date: ISODate) => `${uid}|entry|${date}`,
   entries: (uid: string, start: ISODate, end: ISODate) => `${uid}|entries|${start}|${end}`,
@@ -51,6 +54,15 @@ export function useAvatarImageQuery(enabled: boolean) {
   const repo = useRepo()
   const uid = useUid()
   return useQuery<string | null>(enabled ? keys.avatar(uid) : null, () => repo.getAvatarImage())
+}
+/** null = ยังไม่เข้าร่วมอันดับ */
+export function useMembershipQuery() {
+  const repo = useRepo()
+  return useQuery<Membership | null>(keys.member(useUid()), () => repo.getMembership())
+}
+export function useRankingQuery(period: RankPeriod) {
+  const repo = useRepo()
+  return useQuery<Ranking>(keys.rank(useUid(), period), () => repo.getRanking(period))
 }
 export function useIncomeItemsQuery() {
   const repo = useRepo()
@@ -112,6 +124,7 @@ export function useDataActions() {
         await repo.saveEntry(e)
         queryCache.set(keys.entry(uid, e.workDate), e)
         queryCache.revalidate(`${uid}|entries|`)
+        queryCache.revalidate(`${uid}|rank|`)
       },
       [repo, uid],
     ),
@@ -120,6 +133,7 @@ export function useDataActions() {
         await repo.deleteEntry(date)
         queryCache.set(keys.entry(uid, date), null)
         queryCache.revalidate(`${uid}|entries|`)
+        queryCache.revalidate(`${uid}|rank|`)
       },
       [repo, uid],
     ),
@@ -143,6 +157,19 @@ export function useDataActions() {
       },
       [repo, uid],
     ),
+    joinLeaderboard: useCallback(
+      async (displayName: string) => {
+        const member = await repo.joinLeaderboard(displayName)
+        queryCache.set(keys.member(uid), member)
+        queryCache.revalidate(`${uid}|rank|`)
+      },
+      [repo, uid],
+    ),
+    leaveLeaderboard: useCallback(async () => {
+      await repo.leaveLeaderboard()
+      queryCache.set(keys.member(uid), null)
+      queryCache.forget(`${uid}|rank|`) // ชื่อของคนอื่นไม่ค้างในเครื่อง
+    }, [repo, uid]),
     saveIncome: useCallback(
       async (profile: Profile, items: IncomeItem[]) => {
         await repo.saveProfile(profile)

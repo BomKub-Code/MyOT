@@ -72,6 +72,12 @@ export function createQueryCache(storage: Storage | null = typeof localStorage =
     revalidate(prefix: string) {
       for (const [key, fn] of fetchers) if (key.startsWith(prefix)) void cache.fetch(key, fn).catch(() => {})
     },
+    /** ลืมทุก key ที่ขึ้นต้นด้วย prefix (เช่น ข้อมูลคนอื่นที่ไม่มีสิทธิ์ดูแล้ว) */
+    forget(prefix: string) {
+      for (const key of [...data.keys()]) if (key.startsWith(prefix)) data.delete(key)
+      for (const key of [...fetchers.keys()]) if (key.startsWith(prefix)) fetchers.delete(key)
+      notify()
+    },
     /** ลบทุกอย่าง (เช่น ตอนออกจากระบบ) */
     clear() {
       data.clear()

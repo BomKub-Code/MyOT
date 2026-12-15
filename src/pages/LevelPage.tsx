@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
 import LoadError from '../components/LoadError'
-import PageHead from '../components/PageHead'
 import { PageSkeleton } from '../components/Skeleton'
 import { Card } from '../components/ui'
 import { formatDuration } from '../domain/pay'
 import { DAY_POINTS, OT_HOUR_POINTS, pointsFor, titleFor, TITLES, type Level } from '../domain/level'
 import { MyAvatar } from '../features/avatar/AvatarView'
+import LevelTabs from '../features/level/LevelTabs'
 import LevelRing from '../features/level/LevelRing'
 import { useLevelQuery } from '../features/level/useLevel'
 import { usePlace } from '../lib/usePlace'
@@ -17,7 +17,8 @@ export default function LevelPage() {
   const { level, error } = useLevelQuery()
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-[18px] pt-[18px] pb-[max(2rem,env(safe-area-inset-bottom))] pad:max-w-xl pad:pt-10">
-      <PageHead to="/home" back="กลับหน้าหลัก" title="Level ของฉัน" />
+      <h1 className="sr-only">Level ของฉัน</h1>
+      <LevelTabs />
       {level ? <View level={level} /> : error ? <LoadError /> : <PageSkeleton cards={[360, 500]} />}
     </main>
   )
