@@ -5,7 +5,7 @@ export type RateKey = 'hours1' | 'hours15' | 'hours2' | 'hours3'
 export const RATE_KEYS: RateKey[] = ['hours1', 'hours15', 'hours2', 'hours3']
 
 export const RATE_INFO: Record<RateKey, { label: string; short: string; dot: string; tint: string }> = {
-  hours1: { label: '1 เท่า', short: '1', dot: 'bg-rate-1', tint: 'bg-sage-50' },
+  hours1: { label: '1 เท่า', short: '1', dot: 'bg-rate-1', tint: 'bg-rate-1-tint' },
   hours15: { label: '1.5 เท่า', short: '1.5', dot: 'bg-rate-15', tint: 'bg-rate-15-tint' },
   hours2: { label: '2 เท่า', short: '2', dot: 'bg-rate-2', tint: 'bg-rate-2-tint' },
   hours3: { label: '3 เท่า', short: '3', dot: 'bg-rate-3', tint: 'bg-rate-3-tint' },

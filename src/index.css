@@ -36,6 +36,7 @@
   --color-on-ink: #FFFFFF;
   --color-on-ink-muted: #C9CED0;
   --color-sage-25: #EAF1EC;
+  --color-rate-1-tint: #E3EDE6; /* คงสีเขียวของเรท 1 เท่าไว้ ไม่เปลี่ยนตามสีหลัก */
   --color-rate-15-tint: #DCE7EF;
   --color-rate-2-tint: #F2E8CC;
   --color-rate-3-tint: #F4E2D4;
@@ -80,6 +81,7 @@
   --color-on-ink: #151917;
   --color-on-ink-muted: #4A524D;
   --color-sage-25: #1F2D25;
+  --color-rate-1-tint: #243A2E;
   --color-rate-15-tint: #22323E;
   --color-rate-2-tint: #3A3320;
   --color-rate-3-tint: #3E2C21;
@@ -93,6 +95,65 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/* สีหลักของแอป (ตั้งค่า › การแสดงผล › สีหลัก) เปลี่ยนเฉพาะโทน sage ที่ใช้กับปุ่ม ไฮไลต์ และเมนู
+   สีเรท OT สีเตือน และพื้นหลังไม่เปลี่ยน · ทุกชุดตรวจ contrast แล้ว: ตัวอักษรขาวบนปุ่ม ≥ 4.3, ตัวอักษรสีหลักบนการ์ด ≥ 4.5 (สว่าง) */
+:root[data-accent='blue'] {
+  --color-sage-25: #EAF0F6;
+  --color-sage-50: #DCE6F1;
+  --color-sage-600: #3F6E9A;
+  --color-sage-700: #335C82;
+  --color-bar-muted: #B9CBDD;
+}
+:root[data-accent='purple'] {
+  --color-sage-25: #F1EDF6;
+  --color-sage-50: #E6DEF0;
+  --color-sage-600: #6A5394;
+  --color-sage-700: #57437C;
+  --color-bar-muted: #CBC0DC;
+}
+:root[data-accent='rose'] {
+  --color-sage-25: #F8EDEF;
+  --color-sage-50: #F1DDE2;
+  --color-sage-600: #A14D63;
+  --color-sage-700: #873E52;
+  --color-bar-muted: #DDBFC7;
+}
+:root[data-accent='graphite'] {
+  --color-sage-25: #EEEFF0;
+  --color-sage-50: #E2E4E6;
+  --color-sage-600: #4C5459;
+  --color-sage-700: #3B4246;
+  --color-bar-muted: #C3C8CB;
+}
+:root[data-theme='dark'][data-accent='blue'] {
+  --color-sage-25: #1C2733;
+  --color-sage-50: #22344A;
+  --color-sage-600: #4A7DAB;
+  --color-sage-700: #9CC0E3;
+  --color-bar-muted: #46607A;
+}
+:root[data-theme='dark'][data-accent='purple'] {
+  --color-sage-25: #25202E;
+  --color-sage-50: #322845;
+  --color-sage-600: #7F68AD;
+  --color-sage-700: #C4B2E3;
+  --color-bar-muted: #594C70;
+}
+:root[data-theme='dark'][data-accent='rose'] {
+  --color-sage-25: #2E1F23;
+  --color-sage-50: #43262F;
+  --color-sage-600: #B35D74;
+  --color-sage-700: #E8A9B9;
+  --color-bar-muted: #6E4652;
+}
+:root[data-theme='dark'][data-accent='graphite'] {
+  --color-sage-25: #212527;
+  --color-sage-50: #2C3134;
+  --color-sage-600: #6B767E;
+  --color-sage-700: #C9CFD2;
+  --color-bar-muted: #50585D;
 }
 
 /* ───────────── Animations (เบา: ใช้แค่ opacity/transform ซึ่งการ์ดจอทำให้ ไม่กระทบความเร็ว) ───────────── */
