@@ -34,7 +34,7 @@ export default function FirstSavedSheet({ message, canBackfill, onClose }: Props
         </h2>
         <p className="leading-relaxed text-ink-2">{message}</p>
         <div className="mt-3 flex flex-col gap-2.5">
-          <Link to="/summary" className="flex h-14 items-center justify-center rounded-2xl bg-sage-600 text-lg font-semibold text-white">
+          <Link to="/home" className="flex h-14 items-center justify-center rounded-2xl bg-sage-600 text-lg font-semibold text-white">
             ดูยอดเงินรอบนี้
           </Link>
           {canBackfill && (

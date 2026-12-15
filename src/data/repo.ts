@@ -14,6 +14,9 @@ export interface Repo {
   getEntry(date: ISODate): Promise<OtEntry | null>
   saveEntry(e: OtEntry): Promise<void>
   deleteEntry(date: ISODate): Promise<void>
+  /** จำว่าเข้าแอปในวันเหล่านี้ (วันที่มีอยู่แล้วข้ามไป) */
+  recordVisits(dates: ISODate[]): Promise<void>
+  listVisits(start: ISODate, end: ISODate): Promise<ISODate[]>
   /** ลบบัญชีและข้อมูลทั้งหมดถาวร (ต้องต่อเน็ต) */
   deleteAccount(feedback: DeletionFeedback): Promise<void>
 }

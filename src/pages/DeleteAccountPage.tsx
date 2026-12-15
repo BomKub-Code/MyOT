@@ -41,7 +41,7 @@ export default function DeleteAccountPage() {
     try {
       await repo.deleteAccount({ reasons, note: note.trim().slice(0, NOTE_MAX) })
       await forgetAccount() // ไม่มีบัญชีแล้ว → หน้าเข้าสู่ระบบเปิดเอง
-      navigate('/record', { replace: true }) // ถ้าสมัครใหม่ จะไม่กลับมาที่หน้าลบบัญชี
+      navigate('/home', { replace: true }) // ถ้าสมัครใหม่ จะไม่กลับมาที่หน้าลบบัญชี
     } catch (err) {
       setError(err instanceof NetworkError ? 'ต้องต่อเน็ตก่อนจึงจะลบบัญชีได้' : 'ลบบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง')
       setDeleting(false)
@@ -67,7 +67,7 @@ export default function DeleteAccountPage() {
           {!isGuest && <li>บัญชีและการเข้าสู่ระบบด้วย Google</li>}
           <li>ชื่อและอายุ</li>
           <li>เงินเดือน รายได้อื่น และประวัติเงินเดือน</li>
-          <li>บันทึกโอทีทุกวัน</li>
+          <li>บันทึกโอทีทุกวัน และสถิติการเข้าแอป</li>
         </ul>
         {!isGuest && (
           <p className="text-[13px] text-ink-muted">ถ้าอยากใช้อีก สมัครใหม่ด้วย Google ได้ แต่จะเริ่มจากศูนย์</p>

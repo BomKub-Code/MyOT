@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router'
 import AppSplash from './components/AppSplash'
 import AppLayout from './layouts/AppLayout'
+import OldSummaryLink from './layouts/OldSummaryLink'
 import RequireAuth from './layouts/RequireAuth'
 import RequireProfile from './layouts/RequireProfile'
 
@@ -11,10 +12,10 @@ import RequireProfile from './layouts/RequireProfile'
  * React Router รอให้ไฟล์โหลดเสร็จก่อนค่อยเปลี่ยนหน้า จึงไม่มีหน้าว่างแวบขึ้นมา
  */
 export const pages = {
+  home: () => import('./pages/HomePage'),
   setup: () => import('./pages/SetupPage'),
   record: () => import('./pages/RecordPage'),
   calendar: () => import('./pages/CalendarPage'),
-  summary: () => import('./pages/SummaryPage'),
   settings: () => import('./pages/SettingsPage'),
   editIncome: () => import('./pages/EditIncomePage'),
   welcome: () => import('./pages/WelcomePage'),
@@ -30,6 +31,20 @@ export function prefetchPages() {
   if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 3000 })
   else setTimeout(run, 1500)
 }
+
+/**
+ * แอปที่ติดตั้งไว้ก่อนมีหน้าหลักจะเปิดมาที่ /record เสมอ (iPhone ไม่อัปเดตหน้าเริ่มต้นให้)
+ * เปิดแอปครั้งแรกของรอบ → พาไปหน้าหลัก · รีโหลดระหว่างใช้ไม่โดน
+ */
+function openInstalledAppAtHome() {
+  const KEY = 'myot:opened'
+  const opened = sessionStorage.getItem(KEY) !== null
+  sessionStorage.setItem(KEY, '1')
+  const installed =
+    window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+  if (!opened && installed && location.pathname === '/record' && !location.search) history.replaceState(null, '', '/home')
+}
+openInstalledAppAtHome()
 
 export const router = createBrowserRouter([
   {
@@ -51,21 +66,22 @@ export const router = createBrowserRouter([
           {
             Component: AppLayout,
             children: [
-              { index: true, element: <Navigate to="/record" replace /> },
+              { index: true, element: <Navigate to="/home" replace /> },
+              // หน้าหลัก: วันนี้ + สรุปรอบเงินเดือน (เดิมคือ /summary)
+              { path: 'home', lazy: lazyPage(pages.home) },
+              { path: 'summary', element: <OldSummaryLink /> },
               // ฟีเจอร์ 3: บันทึกวันนี้ / ย้อนหลัง / แก้ไข
               { path: 'record', lazy: lazyPage(pages.record) },
               { path: 'record/:date', lazy: lazyPage(pages.record) },
               // ฟีเจอร์ 4: ปฏิทินรายเดือน แตะวันเพื่อแก้ไข
               { path: 'calendar', lazy: lazyPage(pages.calendar) },
-              // ฟีเจอร์ 5: สรุปรอบเงินเดือน
-              { path: 'summary', lazy: lazyPage(pages.summary) },
               // ฟีเจอร์ 6: ตั้งค่า
               { path: 'settings', lazy: lazyPage(pages.settings) },
             ],
           },
         ],
       },
-      { path: '*', element: <Navigate to="/record" replace /> },
+      { path: '*', element: <Navigate to="/home" replace /> },
     ],
   },
 ])
