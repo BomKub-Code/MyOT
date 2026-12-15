@@ -17,9 +17,6 @@ export const IconHome = ({ className, size = 22 }: P) => (
 export const IconSliders = ({ className, size = 22 }: P) => (
   <svg {...base(size)} className={className}><path d="M4 7h10" /><path d="M18 7h2" /><circle cx="16" cy="7" r="2" /><path d="M4 17h2" /><path d="M10 17h10" /><circle cx="8" cy="17" r="2" /></svg>
 )
-export const IconClock = ({ className, size = 32 }: P) => (
-  <svg {...base(size)} className={className}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2" /><path d="M9 2h6" /></svg>
-)
 export const IconChevronDown = ({ className, size = 22 }: P) => (
   <svg {...base(size)} className={className}><path d="M6 9l6 6 6-6" /></svg>
 )
