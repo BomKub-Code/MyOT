@@ -80,7 +80,7 @@ export default function HomePage() {
   const navBtn = 'flex size-12 items-center justify-center rounded-full btn-tap'
 
   return (
-    <div className="animate-rise-in flex flex-col gap-3 tabular-nums">
+    <div className="animate-rise-in flex flex-col gap-3 tabular-nums duo:gap-4">
       <header className="px-1">
         <p className="text-[15px] text-ink-muted">{formatThaiDate(today)}</p>
         <h1 className="text-[26px] leading-snug font-bold break-words">
@@ -88,9 +88,11 @@ export default function HomePage() {
         </h1>
       </header>
 
+      <LevelCard />
+
       <div className="flex flex-col gap-3 duo:grid duo:grid-cols-2 duo:items-start duo:gap-4">
         <div className="flex min-w-0 flex-col gap-3 duo:gap-4">
-          <TodayCard profile={profile} today={today} hidden={hidden} />
+          <TodayCard profile={profile} today={today} />
 
           {/* เงินของรอบ และที่มา */}
           <Card className="rounded-[20px] px-[18px] py-4">
@@ -183,8 +185,6 @@ export default function HomePage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 duo:gap-4">
-          <LevelCard />
-
           <Card className="rounded-[20px] px-[18px] py-4">
             <h2 className="mb-2.5 text-[17px] font-semibold">โอทีแต่ละสัปดาห์ในรอบ</h2>
             <WeeklyChart
