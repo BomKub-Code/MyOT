@@ -6,8 +6,11 @@ import { levelOf, type Level } from '../../domain/level'
 
 /** Level จากบันทึกทั้งหมด (undefined = ยังโหลดไม่เสร็จ) · ช่วงเดียวกับที่ไกด์ครั้งแรกใช้ จึงไม่โหลดซ้ำ */
 export function useLevel(): Level | undefined {
-  const entries = useEntriesQuery({ start: '2000-01-01', end: todayISO() }).data
-  return entries && levelOf(entries)
+  return useLevelQuery().level
+}
+export function useLevelQuery(): { level: Level | undefined; error: boolean } {
+  const { data, error } = useEntriesQuery({ start: '2000-01-01', end: todayISO() })
+  return { level: data && levelOf(data), error }
 }
 
 /** Level ที่ผู้ใช้เห็นแล้วบนเครื่องนี้: เปิดครั้งแรกจำไว้เงียบ ๆ ครั้งต่อไปที่สูงขึ้นค่อยแสดงความยินดี */
