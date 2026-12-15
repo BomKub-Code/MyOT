@@ -37,6 +37,7 @@ function fakeRemote() {
     getEntry: guard(server.getEntry),
     saveEntry: guard(server.saveEntry),
     deleteEntry: guard(server.deleteEntry),
+    deleteAccount: guard(server.deleteAccount),
   }
   return { remote, server, state }
 }
@@ -48,6 +49,26 @@ let repo: ReturnType<typeof createOfflineRepo>
 beforeEach(() => {
   f = fakeRemote()
   repo = createOfflineRepo(f.remote, 'u1', memoryStorage())
+})
+
+describe('offlineRepo: ลบบัญชี', () => {
+  it('เน็ตหลุด: ลบไม่ได้ (ไม่ค้างไว้ลบทีหลัง) และสำเนาในเครื่องยังอยู่', async () => {
+    await repo.saveEntry(entry('2026-12-18'))
+    f.state.online = false
+    await expect(repo.deleteAccount({ reasons: [], note: '' })).rejects.toBeInstanceOf(NetworkError)
+    expect(repo.pendingCount()).toBe(0)
+    expect(await repo.getEntry('2026-12-18')).toEqual(entry('2026-12-18'))
+  })
+
+  it('ออนไลน์: ลบบนระบบแล้วล้างสำเนาและรายการค้างในเครื่อง', async () => {
+    f.state.online = false
+    await repo.saveEntry(entry('2026-12-19')) // ค้างไว้ 1 รายการ
+    f.state.online = true
+    await repo.deleteAccount({ reasons: ['not_using'], note: '' })
+    expect(repo.pendingCount()).toBe(0)
+    f.state.online = false
+    expect(await repo.getEntry('2026-12-19')).toBeNull()
+  })
 })
 
 describe('offlineRepo', () => {

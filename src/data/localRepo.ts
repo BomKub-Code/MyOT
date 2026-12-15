@@ -52,5 +52,9 @@ export function createLocalRepo(userId: string): Repo {
         delete s.entries[date]
       })
     },
+    // โหมดทดลอง: ลบข้อมูลในเครื่อง (ไม่มีที่ส่งแบบสอบถาม)
+    async deleteAccount() {
+      localStorage.removeItem(key)
+    },
   }
 }
