@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageFromBirthYear, birthYearFromAge, cleanName, parseAge } from './person'
+import { ageOf, cleanName, parseBirth } from './person'
 
 describe('ชื่อ', () => {
   it('ตัดช่องว่างหัวท้ายและช่องว่างซ้ำ', () => expect(cleanName('  สม   ชาย ')).toBe('สม ชาย'))
@@ -10,16 +10,20 @@ describe('ชื่อ', () => {
   })
 })
 
-describe('อายุ (ไม่บังคับ)', () => {
-  it.each([['', null], ['28', 28], [' 15 ', 15], ['80', 80]])('"%s" → %s', (s, v) => expect(parseAge(s)).toBe(v))
-  it.each(['14', '81', '2.5', 'abc', '-3', '1000'])('"%s" → ใช้ไม่ได้', (s) => expect(parseAge(s)).toBeUndefined())
-})
-
-describe('ถามอายุ เก็บปีเกิด', () => {
-  it('อายุ 28 ในปี 2026 → เกิด 1998 · ปีหน้าอายุขึ้นเป็น 29 เอง', () => {
-    const y = birthYearFromAge(28, '2026-12-15')
-    expect(y).toBe(1998)
-    expect(ageFromBirthYear(y, '2026-12-15')).toBe(28)
-    expect(ageFromBirthYear(y, '2027-03-01')).toBe(29)
+describe('วันเกิด (ไม่บังคับ)', () => {
+  it('เว้นว่างได้ และผู้ใช้เก่าที่มีแค่ปีเก็บแค่ปีต่อได้', () => {
+    expect(parseBirth({ day: null, month: null, year: null })).toEqual({ birthDate: null, birthYear: null })
+    expect(parseBirth({ day: null, month: null, year: 1998 })).toEqual({ birthDate: null, birthYear: 1998 })
+  })
+  it('ครบ 3 ช่อง', () => expect(parseBirth({ day: 5, month: 2, year: 1998 })).toEqual({ birthDate: '1998-02-05', birthYear: 1998 }))
+  it('ไม่ครบ หรือวันที่ไม่มีจริง = มีข้อความบอก', () => {
+    expect(parseBirth({ day: 5, month: null, year: 1998 })).toHaveProperty('error')
+    expect(parseBirth({ day: 31, month: 2, year: 1998 })).toHaveProperty('error')
+  })
+  it('อายุขึ้นตามวันเกิดจริง', () => {
+    expect(ageOf({ birthDate: '1998-12-16' }, '2026-12-15')).toBe(27)
+    expect(ageOf({ birthDate: '1998-12-15' }, '2026-12-15')).toBe(28)
+    expect(ageOf({ birthYear: 1998 }, '2026-12-15')).toBe(28)
+    expect(ageOf({})).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 import { lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
-import { defaultStatusFor } from './pay'
+import { defaultStatusFor, formatDuration, splitHours, totalHours } from './pay'
 import type { OtEntry, WorkWeek } from './types'
 
 /** ตารางเดือน เริ่มวันอาทิตย์: null = ช่องว่างก่อนวันที่ 1 */
@@ -37,8 +37,9 @@ export type DayCell = {
   day: number
   kind: DayKind
   isToday: boolean
-  dots: { r15: boolean; r1: boolean; r2: boolean; r3: boolean }
-  tag: 'ลา' | 'ตัดรอบ' | 'เงินเข้า' | null
+  hours: number // ชั่วโมงทั้งหมดของวัน
+  heat: 0 | 1 | 2 | 3 // ความเข้มของช่อง: ไม่มี OT / ≤ 2 / ≤ 4 / มากกว่า 4 ชม.
+  tag: string | null // ข้อความเล็กในช่อง สิ่งที่ผู้ใช้ลงมาก่อนวันตัดรอบและวันเงินเข้า
   label: string // สำหรับโปรแกรมอ่านหน้าจอ
 }
 
@@ -51,17 +52,31 @@ export function dayCell(
   const isToday = date === ctx.today
   const rest = defaultStatusFor(date, ctx.workWeek) === 'off' || (!!ctx.startedOn && date < ctx.startedOn)
   const kind: DayKind = entry ? (entry.status === 'leave' ? 'leave' : 'recorded') : date > ctx.today ? 'future' : ctx.recordFrom && date < ctx.recordFrom ? 'before' : rest ? 'rest' : 'todo'
-  const dots = {
-    r15: kind === 'recorded' && !!entry && entry.hours15 > 0,
-    r1: kind === 'recorded' && !!entry && entry.hours1 > 0,
-    r2: kind === 'recorded' && !!entry && (entry.hours2 ?? 0) > 0,
-    r3: kind === 'recorded' && !!entry && entry.hours3 > 0,
-  }
-  const tag = kind === 'leave' ? 'ลา' : ctx.cutoffDates.has(date) ? 'ตัดรอบ' : ctx.paydays.has(date) ? 'เงินเข้า' : null
+  const hours = kind === 'recorded' && entry ? totalHours(entry) : 0
+  const tag =
+    kind === 'leave' ? 'ลา'
+    : hours > 0 ? shortHours(hours)
+    : kind === 'recorded' && entry?.status === 'off' ? 'หยุด'
+    : ctx.cutoffDates.has(date) ? 'ตัดรอบ'
+    : ctx.paydays.has(date) ? 'เงินเข้า'
+    : isToday && !entry ? 'วันนี้'
+    : null
 
-  const rates = [dots.r1 && '1 เท่า', dots.r15 && '1.5 เท่า', dots.r2 && '2 เท่า', dots.r3 && '3 เท่า'].filter(Boolean).join(' ')
   const state =
-    kind === 'leave' ? 'ลา' : kind === 'recorded' ? (rates ? `บันทึกแล้ว โอที ${rates}` : 'บันทึกแล้ว ไม่มีโอที') : kind === 'future' ? 'ยังไม่ถึง' : kind === 'before' ? 'ก่อนเริ่มใช้งาน' : kind === 'rest' ? 'ไม่ต้องลง' : 'ยังไม่ได้ลง'
-  const extra = [isToday && 'วันนี้', tag === 'ตัดรอบ' && 'วันตัดรอบ', ctx.paydays.has(date) && 'วันเงินเข้า'].filter(Boolean).join(' ')
-  return { date, day, kind, isToday, dots, tag, label: `${day} ${state}${extra ? ` ${extra}` : ''}` }
+    kind === 'leave' ? 'ลา'
+    : kind === 'recorded' ? (hours > 0 ? `${entry?.status === 'off' ? 'ทำงานวันหยุด' : 'OT'} ${formatDuration(hours)}` : entry?.status === 'off' ? 'หยุด' : 'ไปทำงาน ไม่มี OT')
+    : kind === 'future' ? 'ยังไม่ถึง'
+    : kind === 'before' ? 'ก่อนเริ่มใช้งาน'
+    : kind === 'rest' ? 'ไม่ต้องลง'
+    : 'ยังไม่ได้ลง'
+  const extra = [isToday && 'วันนี้', ctx.cutoffDates.has(date) && 'วันตัดรอบ', ctx.paydays.has(date) && 'วันเงินเข้า'].filter(Boolean).join(' ')
+  return { date, day, kind, isToday, hours, heat: heatOf(hours), tag, label: `${day} ${state}${extra ? ` ${extra}` : ''}` }
+}
+
+export const heatOf = (hours: number): 0 | 1 | 2 | 3 => (hours <= 0 ? 0 : hours <= 2 ? 1 : hours <= 4 ? 2 : 3)
+
+/** 2 → "2 ชม." · 1.5 → "1:30" (ช่องปฏิทินแคบ) */
+const shortHours = (h: number): string => {
+  const { h: hh, m } = splitHours(h)
+  return m === 0 ? `${hh} ชม.` : `${hh}:${String(m).padStart(2, '0')}`
 }

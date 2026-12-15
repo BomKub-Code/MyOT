@@ -1,6 +1,7 @@
 // ตรงกับตารางใน supabase/schema.sql
 
 import type { Avatar } from './avatar'
+import type { Gender } from './person'
 
 export type DayStatus = 'work' | 'off' | 'leave'
 
@@ -19,8 +20,10 @@ export type SalaryChange = { from: string; salary: number }
 export type Profile = {
   startedOn?: string // วันที่เริ่มใช้แอป YYYY-MM-DD (อ่านจาก created_at ไม่มี = ไม่จำกัดวันย้อนหลัง)
   displayName?: string | null // ชื่อที่อยากให้เรียก (ไม่มี = ยังไม่ได้ตั้ง → ถามครั้งเดียว)
-  avatar?: Avatar | null // แบบรูปโปรไฟล์ (ไม่มี = ตัวละครพื้นเขียว)
+  avatar?: Avatar | null // แบบรูปโปรไฟล์ (ไม่มี = ตัวละครพื้นเทาฟ้า)
+  birthDate?: string | null // วันเกิด YYYY-MM-DD (ไม่บังคับ)
   birthYear?: number | null // ปีเกิด ค.ศ. จากอายุที่ผู้ใช้ใส่ (ไม่บังคับ)
+  gender?: Gender | null // เพศ (ไม่บังคับ ไม่มี = ไม่ระบุ)
   payType?: PayType // ไม่มี = monthly (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
   workWeek?: WorkWeek // ไม่มี = mon-fri
   salary: number // เงินเดือนตั้งต้น หรือค่าแรงต่อวันตั้งต้น ตาม payType
@@ -41,6 +44,7 @@ export type IncomeItem = {
 export type OtEntry = {
   workDate: string // YYYY-MM-DD
   status: DayStatus
+  leavePaid?: boolean | null // วันลาได้เงินไหม (ไม่มี = ลงไว้ก่อนแยกประเภท: รายเดือนนับว่าได้ รายวันนับว่าไม่ได้)
   hours15: number
   hours1: number
   hours2?: number // เรท 2 เท่า (สองแรง) ไม่มี = 0 (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)

@@ -1,131 +1,22 @@
-import { useMemo, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { IconChevronLeft, IconChevronRight } from '../components/icons'
-import { Card } from '../components/ui'
-import { useEntriesQuery, useHistoryLimit, useProfileQuery } from '../data/queries'
-import { dayCell, formatYearMonth, monthGrid, parseYearMonth, shiftMonth } from '../domain/calendar'
-import { formatDayMonth, formatMonthYear, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT } from '../domain/dates'
-import { cycleFor, paydayFor } from '../domain/pay'
-import { RATE_INFO, visibleRates } from '../domain/rates'
+import { formatYearMonth, parseYearMonth } from '../domain/calendar'
+import { parts, todayISO } from '../domain/dates'
+import CalendarView from '../features/calendar/CalendarView'
 import { withDirection } from '../lib/navDirection'
-import CalendarDay from '../features/calendar/CalendarDay'
 
-/** ฟีเจอร์ 4: ปฏิทินรายเดือน (?m=2026-12) */
+/** ปฏิทินรายเดือน (?m=2026-12) */
 export default function CalendarPage() {
-  const today = todayISO()
-  const t = parts(today)
+  const t = parts(todayISO())
   const [params, setParams] = useSearchParams()
   const { year, month } = parseYearMonth(params.get('m')) ?? { year: t.year, month: t.month }
-  const maxMonth = shiftMonth(t.year, t.month, 1) // ดูล่วงหน้าได้ 1 เดือน (เผื่อดูวันเงินเข้า)
-  const canNext = year * 12 + month < maxMonth.year * 12 + maxMonth.month
-
-  const start = makeISO(year, month, 1)
-  const end = makeISO(year, month, lastDayOfMonth(year, month))
-
-  // ข้อมูลจากที่จำไว้: เดือนที่เคยเปิด/โหลดล่วงหน้าแล้ว แสดงทันที
-  const profile = useProfileQuery().data ?? null
-  const { recordFrom, viewFrom } = useHistoryLimit(profile)
-  const canPrev = !viewFrom || start > viewFrom
-  const range = useMemo(() => ({ start, end }), [start, end])
-  const entries = useEntriesQuery(range).data ?? null
-
-  // ตารางวันที่ไม่ต้องรอข้อมูล: แสดงทันทีขนาดเท่าเดิม แล้วค่อยเติมจุดสี/ป้ายเมื่อข้อมูลมา
-  const skeleton = useMemo(() => {
-    const ctx = { today, cutoffDates: new Set<string>(), paydays: new Set<string>(), workWeek: profile?.workWeek, startedOn: profile?.startedOn }
-    return monthGrid(year, month).map((d) => (d ? dayCell(d, undefined, ctx) : null))
-  }, [year, month, today, profile])
-
-  const view = useMemo(() => {
-    if (!profile || !entries) return null
-    const cycle = cycleFor(start, profile.cutoffDay, profile.cutoffOverrides) // รอบที่มีวันที่ 1 ของเดือนนี้
-    const payday = paydayFor(cycle, profile.payday)
-    // วันเงินเข้าของรอบก่อนอาจตกในเดือนนี้ (เช่น จ่ายวันที่ 5)
-    const prev = shiftMonth(year, month, -1)
-    const prevPayday = paydayFor(cycleFor(makeISO(prev.year, prev.month, 1), profile.cutoffDay, profile.cutoffOverrides), profile.payday)
-    const byDate = new Map(entries.map((e) => [e.workDate, e]))
-    const ctx = { today, cutoffDates: new Set([cycle.end]), paydays: new Set([payday, prevPayday]), recordFrom, workWeek: profile.workWeek, startedOn: profile.startedOn }
-    const cells = monthGrid(year, month).map((d) => (d ? dayCell(d, byDate.get(d), ctx) : null))
-    // คำอธิบายสี: เรทตามแบบการจ่าย + เรทอื่นที่มีในเดือนนี้
-    const used = { hours1: 0, hours15: 0, hours2: 0, hours3: 0 }
-    for (const c of cells) {
-      if (!c) continue
-      if (c.dots.r1) used.hours1 = 1
-      if (c.dots.r15) used.hours15 = 1
-      if (c.dots.r2) used.hours2 = 1
-      if (c.dots.r3) used.hours3 = 1
-    }
-    return { cycle, cells, rates: visibleRates(profile.payType, used) }
-  }, [profile, entries, start, year, month, today, recordFrom])
-
-  const go = (delta: number) => {
-    const m = shiftMonth(year, month, delta)
-    withDirection(delta > 0 ? 'forward' : 'back', () => setParams({ m: formatYearMonth(m.year, m.month) }))
-  }
-
-  const navBtn =
-    'flex size-12 items-center justify-center rounded-full btn-tap'
-
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex items-center justify-between gap-2 px-1">
-        <div className="flex min-w-0 flex-col">
-          <p className="text-[15px] leading-snug text-ink-muted" aria-busy={!view}>
-            {view ? (
-              `รอบ ${formatDayMonth(view.cycle.start)} – ${formatDayMonth(view.cycle.end)}`
-            ) : (
-              <span className="inline-block h-[1em] w-36 animate-pulse rounded bg-fill align-middle" />
-            )}
-          </p>
-          <h1 className="text-[26px] leading-snug font-bold">{formatMonthYear(year, month)}</h1>
-        </div>
-        <div className="flex gap-2">
-          <button type="button" aria-label="เดือนก่อน" onClick={() => go(-1)} disabled={!canPrev} className={navBtn}>
-            <IconChevronLeft />
-          </button>
-          <button type="button" aria-label="เดือนถัดไป" onClick={() => go(1)} disabled={!canNext} className={navBtn}>
-            <IconChevronRight />
-          </button>
-        </div>
-      </header>
-
-      <Card className="rounded-[20px] px-2.5 pt-3.5 pb-3">
-        <div className="mb-2 grid grid-cols-7 gap-1.5 text-center text-[13px] text-ink-muted" aria-hidden="true">
-          {WEEKDAYS_SHORT.map((w) => (
-            <span key={w}>{w}</span>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-1.5" aria-busy={!view}>
-          {(view?.cells ?? skeleton).map((c, i) =>
-            c ? (
-              <CalendarDay key={c.date} cell={c} href={c.date === today ? '/record' : `/record/${c.date}`} />
-            ) : (
-              <div key={`blank-${i}`} />
-            ),
-          )}
-        </div>
-      </Card>
-
-      <p className="-mt-1 px-1 text-[15px] text-ink-2">แตะวันที่มีกรอบเพื่อดูหรือแก้ไข</p>
-
-      <div className="flex flex-wrap gap-x-[18px] gap-y-2.5 px-1 text-sm text-ink-3">
-        {(view?.rates ?? visibleRates(profile?.payType)).map((k) => (
-          <Legend key={k} swatch={<span className={`size-2.5 rounded-full ${RATE_INFO[k].dot}`} />}>
-            {RATE_INFO[k].label}
-          </Legend>
-        ))}
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-icon bg-card" />}>ยังไม่ได้ลง</Legend>
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-icon bg-chip" />}>ลา</Legend>
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-line-strong bg-card" />}>ไม่ต้องลง</Legend>
-      </div>
+    <div className="mx-auto duo:max-w-xl">
+      <CalendarView
+        year={year}
+        month={month}
+        onMonth={(y, m, delta) => withDirection(delta > 0 ? 'forward' : 'back', () => setParams({ m: formatYearMonth(y, m) }, { preventScrollReset: true }))}
+        heading="h1"
+      />
     </div>
-  )
-}
-
-function Legend({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      {swatch}
-      {children}
-    </span>
   )
 }

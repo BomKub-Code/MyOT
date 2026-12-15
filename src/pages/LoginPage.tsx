@@ -29,49 +29,43 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] duo:grid duo:max-w-4xl duo:grid-cols-2 duo:content-center duo:items-center duo:gap-x-12 duo:py-6">
       {justDeleted && (
-        <p role="status" className="animate-drop-in duo:col-span-2 duo:mb-6 rounded-2xl bg-sage-25 px-4 py-3 text-center text-[15px] text-sage-700">
+        <p role="status" className="animate-drop-in duo:col-span-2 duo:mb-6 rounded-2xl bg-brand-25 px-4 py-3 text-center text-[15px] text-brand-700">
           ลบบัญชีและข้อมูลทั้งหมดแล้ว ขอบคุณที่ใช้ MyOT
         </p>
       )}
-      <div className="flex flex-1 flex-col justify-center gap-5">
-        <img
-          src={logo}
-          alt=""
-          width={120}
-          height={120}
-          className="animate-rise-far size-30 rounded-[28px] border border-line bg-white"
-        />
-        <div className="flex flex-col gap-2">
-          <h1 className="animate-rise-far delay-1 text-[34px] leading-tight font-bold">MyOT</h1>
-          <p className="animate-rise-far delay-2 text-[17px] leading-relaxed text-ink-soft">
-            จดชั่วโมงโอทีได้ในไม่กี่วินาที
-            <br />
-            แล้วดูว่าเดือนนี้ได้เงินเท่าไหร่ ไม่ต้องคิดเลขเอง
-          </p>
-        </div>
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <span className="animate-rise-far size-[232px] overflow-hidden rounded-full bg-[#C9D1E0]">
+          <img src={logo} alt="" width={232} height={232} className="size-full object-contain mix-blend-multiply" />
+        </span>
+        <h1 className="animate-rise-far delay-1 mt-5 text-[40px] leading-tight font-bold">MyOT</h1>
+        <p className="animate-rise-far delay-2 mt-1.5 text-lg leading-relaxed text-ink-muted">
+          เหนื่อยแล้วต้องได้เงินครบ
+          <br />
+          จด OT วันละไม่กี่วินาที
+        </p>
       </div>
 
-      <div className="animate-rise-far delay-3 flex flex-col gap-5 rounded-[20px] border border-line bg-card px-5 py-6">
+      <div className="animate-rise-far delay-3 flex flex-col gap-3.5">
         <button
           type="button"
           onClick={handleLogin}
           disabled={busy}
-          className="flex h-14 items-center justify-center gap-2.5 rounded-[14px] bg-sage-600 text-lg font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
+          className="flex h-15 items-center justify-center gap-2.5 rounded-[18px] bg-act text-[19px] font-bold text-on-act transition active:scale-[0.98] disabled:opacity-60"
         >
           {busy && <Spinner />}
           {busy ? 'กำลังไปที่ Google…' : 'เข้าสู่ระบบด้วย Google'}
         </button>
         {error && (
-          <p role="alert" className="text-center text-sm text-danger">
+          <p role="alert" className="text-center text-[15px] text-danger">
             {error}
           </p>
         )}
-        <p className="text-center text-sm leading-relaxed text-ink-muted">
-          ใช้บัญชี Google ที่มีอยู่แล้ว ไม่ต้องตั้งรหัสผ่าน
+        <p className="text-center text-sm leading-11 text-ink-muted">
+          ไม่ต้องตั้งรหัสผ่าน ·{' '}
+          <Link to="/privacy" className="inline-block text-ink underline underline-offset-2">
+            นโยบายความเป็นส่วนตัว
+          </Link>
         </p>
-        <Link to="/privacy" className="-my-3 flex min-h-11 items-center justify-center text-sm font-semibold text-sage-700 underline underline-offset-2">
-          นโยบายความเป็นส่วนตัว
-        </Link>
         {signInAsGuest && (
           <button
             type="button"

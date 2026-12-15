@@ -2,17 +2,12 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import body from '../../assets/logo.webp'
-import type { Level } from '../../domain/level'
-import { LevelBadge } from './LevelRing'
+import { titleFor, type Level } from '../../domain/level'
+import { usePlace } from '../../lib/usePlace'
 
-const BITS = [
-  [10, 18, 24, 0], [22, 11, -18, 2], [36, 16, 40, 1], [60, 11, 12, 3], [77, 15, -32, 0], [87, 23, 18, 2],
-  [12, 30, -40, 3], [5, 40, 10, 1], [91, 35, -24, 1], [84, 46, 36, 0], [14, 48, -12, 2],
-]
-const BIT_COLORS = ['bg-sage-600', 'bg-rate-15', 'bg-rate-2', 'bg-rate-3']
-
-/** เต็มจอ ฉลองตอนได้ชื่อใหม่ (ทุก 10 Level) */
+/** เต็มจอตอนได้ฉายาใหม่ (ทุก 10 Level) */
 export default function NewTitle({ level: l, onClose }: { level: Level; onClose: () => void }) {
+  const [place] = usePlace()
   const ref = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   useEffect(() => {
@@ -32,36 +27,29 @@ export default function NewTitle({ level: l, onClose }: { level: Level; onClose:
       aria-modal="true"
       aria-labelledby="new-title"
       tabIndex={-1}
-      className="animate-fade-in fixed inset-0 z-40 overflow-y-auto bg-paper outline-none"
+      className="animate-fade-in fixed inset-0 z-40 overflow-y-auto bg-[#1F2A40] text-white outline-none"
     >
-      <div className="relative mx-auto flex min-h-full max-w-md flex-col px-4 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        {BITS.map(([x, y, turn, c], i) => (
-          <span key={i} aria-hidden="true" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${i * 40}ms` }} className="animate-drop-in absolute">
-            <span style={{ transform: `rotate(${turn}deg)` }} className={`block h-4 w-2.5 rounded-[3px] ${BIT_COLORS[c]}`} />
+      <div className="mx-auto flex min-h-full max-w-md flex-col px-5 pt-6 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+        <div className="animate-rise-far flex flex-1 flex-col items-center justify-center py-6 text-center">
+          <span className="size-64 overflow-hidden rounded-full border-8 border-act bg-[#C9D1E0]">
+            <img src={body} alt="" className="size-full object-contain mix-blend-multiply" />
           </span>
-        ))}
-        <div className="animate-rise-far relative flex flex-1 flex-col items-center justify-center py-6 text-center">
-          <img src={body} alt="" style={{ borderColor: l.color }} className="size-52 rounded-full border-[10px] bg-white" />
-          <LevelBadge level={l.level} color={l.color} className="relative -mt-5 rounded-full border-[5px] border-paper px-5 text-2xl leading-9" />
-          <p className="mt-4 text-[17px] text-ink-2">คุณได้ชื่อใหม่</p>
+          <p className="mt-6 text-[#C9D1E0]">Lv.{l.level} คุณได้ฉายาใหม่</p>
           <h2 id="new-title" className="text-[42px] leading-tight font-bold">
-            {l.name}
+            {titleFor(l.name, place)}
           </h2>
-          <p className="mt-2 text-[17px] leading-relaxed text-ink-2">
-            ลงครบ {l.days.toLocaleString('en-US')} วันทำงานแล้ว เก่งมาก
-            {l.nextTitle && (
-              <>
-                <br />
-                ชื่อถัดไป “{l.nextTitle.name}” ที่ Lv.{l.nextTitle.from}
-              </>
-            )}
-          </p>
+          <p className="mt-2 text-xl text-[#C9D1E0]">“{l.caption}”</p>
+          {l.nextTitle && (
+            <p className="mt-5 text-[15px]">
+              ถัดไป “{titleFor(l.nextTitle.name, place)}” ที่ Lv.{l.nextTitle.from}
+            </p>
+          )}
         </div>
-        <div className="relative flex flex-col gap-2.5">
-          <Link to="/level" onClick={onClose} className="flex h-14 items-center justify-center rounded-2xl bg-sage-600 text-lg font-semibold text-white">
+        <div className="flex flex-col gap-2.5">
+          <Link to="/level" onClick={onClose} className="flex h-15 items-center justify-center rounded-[18px] bg-act text-lg font-bold text-on-act">
             ดูเส้นทางของฉัน
           </Link>
-          <button type="button" onClick={onClose} className="btn-option h-13 rounded-2xl font-semibold">
+          <button type="button" onClick={onClose} className="h-14 rounded-[18px] border-[1.5px] border-[#8590A8] font-semibold">
             ปิด
           </button>
         </div>

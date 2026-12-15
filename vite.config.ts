@@ -16,15 +16,15 @@ export default defineConfig({
       manifest: {
         name: 'MyOT',
         short_name: 'MyOT',
-        description: 'MyOT – จดชั่วโมงโอทีและดูรายได้ของตัวเอง',
+        description: 'MyOT – จดชั่วโมง OT และดูรายได้ของตัวเอง',
         lang: 'th',
         id: '/record', // คงตัวตนเดิมของแอปที่ติดตั้งไปแล้ว
         start_url: '/home',
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#F6F5F1',
-        theme_color: '#F6F5F1',
+        background_color: '#E8EBF1',
+        theme_color: '#E8EBF1',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

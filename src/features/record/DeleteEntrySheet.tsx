@@ -1,13 +1,15 @@
 import ConfirmSheet from '../../components/ConfirmSheet'
 import { IconTrash } from '../../components/icons'
-import { dailyModeOf, DAILY_MODE_OPTIONS } from '../../domain/dailyDay'
+import { kindOf, type RecordKind } from '../../domain/dayRecord'
 import { formatThaiDate } from '../../domain/dates'
 import { deleteEffect, type DeleteEffect } from '../../domain/deleteEntry'
 import { formatDuration } from '../../domain/pay'
 import { RATE_INFO, RATE_KEYS } from '../../domain/rates'
-import type { DayStatus, OtEntry, Profile } from '../../domain/types'
+import type { OtEntry, Profile } from '../../domain/types'
 
-const STATUS_LABEL: Record<DayStatus, string> = { work: 'วันทำงาน', off: 'วันหยุด', leave: 'ลา' }
+const KIND_LABEL: Record<RecordKind, string> = {
+  ot: 'ไปทำงาน มี OT', work: 'ไปทำงาน ไม่มี OT', holiday: 'ทำงานวันหยุด', off: 'หยุด', paidLeave: 'ลาได้เงิน', unpaidLeave: 'ลาไม่ได้เงิน',
+}
 
 const effectText = (dayWord: string): Record<Exclude<DeleteEffect, null>, string> => ({
   locked: `${dayWord}อยู่ก่อนรอบที่คุณเริ่มใช้แอป ลบแล้วจะลงใหม่ไม่ได้`,
@@ -19,9 +21,6 @@ type Props = { entry: OtEntry; profile: Profile; dayWord: string; onDelete: () =
 
 /** ยืนยันก่อนลบบันทึก: ให้เห็นว่ากำลังจะลบอะไร (ข้อมูลที่บันทึกไว้จริง ไม่ใช่ค่าที่กำลังแก้ในฟอร์ม) */
 export default function DeleteEntrySheet({ entry, profile, dayWord, onDelete, onClose }: Props) {
-  const mode = dailyModeOf(entry, entry.status)
-  const day =
-    profile.payType === 'daily' ? DAILY_MODE_OPTIONS.find((o) => o.value === mode)?.label : STATUS_LABEL[entry.status]
   const rates = RATE_KEYS.filter((k) => (entry[k] ?? 0) > 0)
   const effect = deleteEffect(profile, entry)
 
@@ -39,7 +38,7 @@ export default function DeleteEntrySheet({ entry, profile, dayWord, onDelete, on
       <div className="rounded-2xl border border-line bg-field px-4 py-3">
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-semibold">{formatThaiDate(entry.workDate)}</span>
-          <span className="shrink-0 text-[15px] text-ink-soft">{day}</span>
+          <span className="shrink-0 text-[15px] text-ink-soft">{KIND_LABEL[kindOf(entry, profile.payType)]}</span>
         </div>
         {rates.length > 0 && (
           <ul className="mt-2 flex flex-col gap-1 border-t border-divider pt-2">

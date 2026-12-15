@@ -10,6 +10,7 @@ export type AvatarKind = (typeof AVATAR_KINDS)[number]
 
 /** พื้นอ่อนทุกสี ตัวอักษรเข้มอ่านชัดทั้งโหมดสว่างและมืด */
 export const AVATAR_COLORS = [
+  { id: 'dusk', label: 'เทาฟ้า', hex: '#C9D1E0' },
   { id: 'green', label: 'เขียว', hex: '#CFE3D6' },
   { id: 'blue', label: 'ฟ้า', hex: '#CFE0EC' },
   { id: 'purple', label: 'ม่วง', hex: '#DDD3EC' },
@@ -20,7 +21,7 @@ export const AVATAR_COLORS = [
 export type AvatarColor = (typeof AVATAR_COLORS)[number]['id']
 
 export type Avatar = { kind: AvatarKind; color: AvatarColor }
-export const DEFAULT_AVATAR: Avatar = { kind: 'face', color: 'green' }
+export const DEFAULT_AVATAR: Avatar = { kind: 'face', color: 'dusk' }
 
 /** ค่าจากฐานข้อมูลหรือเครื่อง: ไม่รู้จัก = ใช้ค่าเริ่มต้นของช่องนั้น */
 export function parseAvatar(v: unknown): Avatar {

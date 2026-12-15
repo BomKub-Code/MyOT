@@ -18,6 +18,12 @@ describe('mappers', () => {
     expect(profileToRow('u1', { ...p, avatar: undefined }).avatar).toBeNull()
     expect(profileFromRow(profileToRow('u1', { ...p, avatar: undefined }))).not.toHaveProperty('avatar')
   })
+  it('profile: เพศไปแล้วกลับได้ค่าเดิม ไม่ระบุหรือค่าที่ไม่รู้จัก = ไม่มีช่อง', () => {
+    const p: Profile = { salary: 18000, cutoffDay: null, payday: null, gender: 'other' }
+    expect(profileFromRow(profileToRow('u1', p)).gender).toBe('other')
+    expect(profileToRow('u1', { ...p, gender: null }).gender).toBeNull()
+    expect(profileFromRow({ ...profileToRow('u1', p), gender: 'x' })).not.toHaveProperty('gender')
+  })
   it('profile: ค่าแรงรายวันไปแล้วกลับได้ค่าเดิม', () => {
     const p = { displayName: 'สมชาย', birthYear: 1998, payType: 'daily' as const, workWeek: 'mon-sat' as const, salary: 400, salaryChanges: [], cutoffDay: null, cutoffOverrides: { '2026-12': '2026-12-29' }, payday: null }
     const row = profileToRow('u', p)
@@ -36,6 +42,13 @@ describe('mappers', () => {
   it('income item: ไปแล้วกลับได้ค่าเดิม', () => {
     const item = { id: 'i1', name: 'ค่าอาหาร', amount: 20, perDay: true, sortOrder: 1 }
     expect(itemFromRow(itemToRow('u', item))).toEqual(item)
+  })
+
+  it('ot entry: ประเภทการลาไปแล้วกลับได้ค่าเดิม · วันลาเก่าไม่มีประเภท', () => {
+    const leave = { workDate: '2026-12-18', status: 'leave' as const, leavePaid: false, hours15: 0, hours1: 0, hours2: 0, hours3: 0, note: '' }
+    expect(entryFromRow(entryToRow('u', leave))).toEqual(leave)
+    expect(entryFromRow({ ...entryToRow('u', leave), leave_paid: null })).not.toHaveProperty('leavePaid')
+    expect(entryToRow('u', { ...leave, status: 'work' }).leave_paid).toBeNull()
   })
 
   it('ot entry: หมายเหตุว่างเก็บเป็น null และอ่านกลับเป็นสตริงว่าง', () => {

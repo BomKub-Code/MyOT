@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 /** โหมดสี: ตามเครื่อง / สว่าง / มืด (เก็บในเครื่อง ไม่ผูกกับบัญชี) */
 export type ThemePref = 'system' | 'light' | 'dark'
 
 // ต้องตรงกับสคริปต์ใน index.html ที่ตั้งสีก่อนหน้าเว็บแสดง (กันหน้าขาวกะพริบ)
 const KEY = 'myot:theme'
-const BG = { light: '#F6F5F1', dark: '#151917' } as const
+const BG = { light: '#E8EBF1', dark: '#141B2A' } as const
 const EVENT = 'myot:theme-changed'
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -58,33 +58,29 @@ export function useThemePref(): [ThemePref, (p: ThemePref) => void] {
   return [pref, setThemePref]
 }
 
-/** สีหลักของแอป (เก็บในเครื่อง) · sage = ค่าเริ่มต้น */
-export type Accent = 'sage' | 'blue' | 'purple' | 'rose' | 'graphite'
+/** ชุดสีของแอป (เก็บในเครื่อง) · dusk = ค่าเริ่มต้น · ค่าเก่าที่ไม่มีแล้ว (เช่น blue) กลับมาใช้ค่าเริ่มต้น */
+export type Accent = 'dusk' | 'coffee' | 'dawn'
 const ACCENT_KEY = 'myot:accent'
 const ACCENT_EVENT = 'myot:accent-changed'
-const ACCENTS: Accent[] = ['sage', 'blue', 'purple', 'rose', 'graphite']
 
-/** ชื่อและสีตัวอย่าง (สีปุ่มโหมดสว่าง) สำหรับหน้าตั้งค่า */
+/** ชื่อและสีตัวอย่าง สำหรับหน้าตั้งค่า */
 export const ACCENT_OPTIONS: { value: Accent; label: string; swatch: string }[] = [
-  { value: 'sage', label: 'เขียวเซจ', swatch: '#4E7A63' },
-  { value: 'blue', label: 'ฟ้าคราม', swatch: '#3F6E9A' },
-  { value: 'purple', label: 'ม่วง', swatch: '#6A5394' },
-  { value: 'rose', label: 'ชมพูกุหลาบ', swatch: '#A14D63' },
-  { value: 'graphite', label: 'เทาเข้ม', swatch: '#4C5459' },
+  { value: 'dusk', label: 'หลังเลิกกะ', swatch: '#3C4A66' },
+  { value: 'coffee', label: 'กาแฟเย็นชืด', swatch: '#5B4A42' },
+  { value: 'dawn', label: 'ก่อนฟ้าสาง', swatch: '#4B4670' },
 ]
 
 export function getAccent(): Accent {
-  const v = localStorage.getItem(ACCENT_KEY) as Accent | null
-  return v && ACCENTS.includes(v) ? v : 'sage'
+  return ACCENT_OPTIONS.find((o) => o.value === localStorage.getItem(ACCENT_KEY))?.value ?? 'dusk'
 }
 
 export function applyAccent(accent: Accent = getAccent()) {
-  if (accent === 'sage') delete document.documentElement.dataset.accent
+  if (accent === 'dusk') delete document.documentElement.dataset.accent
   else document.documentElement.dataset.accent = accent
 }
 
 export function setAccent(accent: Accent) {
-  if (accent === 'sage') localStorage.removeItem(ACCENT_KEY)
+  if (accent === 'dusk') localStorage.removeItem(ACCENT_KEY)
   else localStorage.setItem(ACCENT_KEY, accent)
   fadeColors(() => applyAccent(accent))
   window.dispatchEvent(new Event(ACCENT_EVENT))
@@ -98,4 +94,16 @@ export function useAccent(): [Accent, (a: Accent) => void] {
     return () => window.removeEventListener(ACCENT_EVENT, sync)
   }, [])
   return [accent, setAccent]
+}
+
+/** โหมดมืดที่ใช้อยู่จริง (รวมกรณี "ตามเครื่อง") · ใช้กับภาพวาดที่สลับสีด้วย CSS ไม่ได้ */
+export function useIsDark(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      const o = new MutationObserver(notify)
+      o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+      return () => o.disconnect()
+    },
+    () => document.documentElement.dataset.theme === 'dark',
+  )
 }
