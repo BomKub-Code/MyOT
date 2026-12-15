@@ -12,6 +12,7 @@ import RequireProfile from './layouts/RequireProfile'
  * React Router รอให้ไฟล์โหลดเสร็จก่อนค่อยเปลี่ยนหน้า จึงไม่มีหน้าว่างแวบขึ้นมา
  */
 export const pages = {
+  privacy: () => import('./pages/PrivacyPage'),
   home: () => import('./pages/HomePage'),
   setup: () => import('./pages/SetupPage'),
   record: () => import('./pages/RecordPage'),
@@ -47,6 +48,8 @@ function openInstalledAppAtHome() {
 openInstalledAppAtHome()
 
 export const router = createBrowserRouter([
+  // เปิดอ่านได้โดยไม่ต้องเข้าสู่ระบบ
+  { path: '/privacy', lazy: lazyPage(pages.privacy), HydrateFallback: AppSplash },
   {
     Component: RequireAuth,
     HydrateFallback: AppSplash,

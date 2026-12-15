@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import logo from '../assets/logo.webp'
 import { DELETED_KEY, useAuth } from '../auth/useAuth'
 import { Spinner } from '../components/ui'
@@ -68,6 +69,9 @@ export default function LoginPage() {
         <p className="text-center text-sm leading-relaxed text-ink-muted">
           ใช้บัญชี Google ที่มีอยู่แล้ว ไม่ต้องตั้งรหัสผ่าน
         </p>
+        <Link to="/privacy" className="-my-3 flex min-h-11 items-center justify-center text-sm font-semibold text-sage-700 underline underline-offset-2">
+          นโยบายความเป็นส่วนตัว
+        </Link>
         {signInAsGuest && (
           <button
             type="button"

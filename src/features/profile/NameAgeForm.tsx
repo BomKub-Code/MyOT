@@ -88,7 +88,7 @@ export default function NameAgeForm({ initial, submitLabel, onSubmit }: Props) {
           <span className="text-[17px] text-ink-soft">ปี</span>
         </div>
         <p id={`${ids}-age-hint`} className={`text-[13px] ${errors.age ? 'text-danger' : 'text-ink-muted'}`}>
-          {errors.age ?? 'ใช้ดูภาพรวมว่าผู้ใช้อายุเท่าไหร่ เก็บในบัญชีของคุณเท่านั้น คนอื่นไม่เห็น'}
+          {errors.age ?? 'ใช้ดูภาพรวมว่าผู้ใช้อายุเท่าไหร่ เก็บในบัญชีของคุณ ผู้ใช้คนอื่นไม่เห็น'}
         </p>
       </Card>
 

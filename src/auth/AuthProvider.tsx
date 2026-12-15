@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { clearDeviceData } from '../data/deviceData'
 import { queryCache } from '../data/queryCache'
 import { supabase } from '../lib/supabase'
 import { AuthContext, DELETED_KEY, type AppUser } from './useAuth'
@@ -16,7 +17,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return
     const toUser = (u: { id: string; email?: string } | null | undefined): AppUser | null =>
       u ? { id: u.id, email: u.email ?? null, isGuest: false } : null
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      // ไม่มีใครล็อกอินอยู่ → ไม่ทิ้งสำเนาเงินเดือนไว้ในเครื่อง (เน็ตหลุดจะมี error ไม่นับว่าออกจากระบบ)
+      if (!error && !data.session) clearDeviceData(null)
       setUser(toUser(data.session?.user))
       setLoading(false)
     })
@@ -44,11 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       : null
 
   const signOut = async () => {
-    queryCache.clear()
     if (supabase) {
+      const leaving = user?.id ?? null
       const { error } = await supabase.auth.signOut()
       if (error) throw error
+      clearDeviceData(leaving) // ออกสำเร็จแล้วค่อยลบ
     } else {
+      queryCache.clear()
       localStorage.removeItem(GUEST_KEY)
       setUser(null)
     }
