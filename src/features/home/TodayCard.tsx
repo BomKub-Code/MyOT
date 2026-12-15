@@ -1,44 +1,30 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { useDataActions, useEntryQuery } from '../../data/queries'
 import type { ISODate } from '../../domain/dates'
-import { daySummary } from '../../domain/home'
-import { defaultStatusFor, formatBaht } from '../../domain/pay'
+import { defaultStatusFor } from '../../domain/pay'
 import type { Profile } from '../../domain/types'
 import { useFirstUse } from '../guide/useFirstUse'
 
-/** สิ่งที่ต้องทำวันนี้: ลงโอที หรือแตะครั้งเดียวว่าไม่มี · ลงแล้วเปลี่ยนเป็นสรุปของวัน */
-export default function TodayCard({ profile, today, hidden }: { profile: Profile; today: ISODate; hidden: boolean }) {
+/** สิ่งที่ต้องทำวันนี้: ลงโอที หรือแตะครั้งเดียวว่าไม่มี · ลงแล้วการ์ดหายไป (แก้ได้ที่แท็บบันทึก) */
+export default function TodayCard({ profile, today }: { profile: Profile; today: ISODate }) {
   const { saveEntry } = useDataActions()
   const entry = useEntryQuery(today).data
   const { firstUse } = useFirstUse(today)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  if (entry === undefined) return <span aria-hidden="true" className="block h-[150px] animate-pulse rounded-[20px] border border-line bg-card" />
+  // กดพลาดได้ เพราะแตะครั้งเดียวจบ จึงมีปุ่มแก้ไขค้างไว้ครู่หนึ่ง
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), 6000)
+    return () => clearTimeout(t)
+  }, [notice])
 
-  if (entry) {
-    const s = daySummary(profile, entry)
-    return (
-      <section aria-label="วันนี้" className="animate-rise-in flex items-center gap-3 rounded-[20px] border border-line bg-card px-[18px] py-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sage-600 text-white">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
-        </span>
-        <div className="min-w-0 flex-1" role="status">
-          <h2 className="text-lg leading-snug font-bold">วันนี้ลงแล้ว</h2>
-          <p className="text-[15px] text-ink-2">
-            {s.text}
-            {s.amount > 0 && !hidden && ` · ได้ ${formatBaht(s.amount)} บาท`}
-          </p>
-        </div>
-        <Link to="/record" className="btn-tap flex h-11 shrink-0 items-center rounded-xl px-4">
-          แก้ไข
-        </Link>
-      </section>
-    )
-  }
+  if (entry === undefined) return null
+  if (entry) return notice && <SavedNotice text={notice} />
 
   const workday = defaultStatusFor(today, profile.workWeek) === 'work'
   const saveNoOt = async () => {
@@ -46,6 +32,7 @@ export default function TodayCard({ profile, today, hidden }: { profile: Profile
     setFailed(false)
     try {
       await saveEntry({ workDate: today, status: workday ? 'work' : 'off', hours1: 0, hours15: 0, hours2: 0, hours3: 0, note: '' })
+      setNotice(workday ? 'ลงแล้ว ไปทำงาน ไม่มีโอที' : 'ลงแล้ว วันหยุด')
     } catch {
       setFailed(true)
     } finally {
@@ -75,5 +62,20 @@ export default function TodayCard({ profile, today, hidden }: { profile: Profile
         </p>
       )}
     </section>
+  )
+}
+
+/** วางที่ body: หน้าที่มีแอนิเมชันเลื่อนจะทำให้ fixed ติดอยู่ในหน้า */
+function SavedNotice({ text }: { text: string }) {
+  return createPortal(
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 wide:bottom-6">
+      <div role="status" className="animate-rise-in pointer-events-auto flex items-center gap-3 rounded-2xl bg-ink py-2 pr-2 pl-4 text-[15px] text-on-ink shadow-lg">
+        {text}
+        <Link to="/record" className="flex h-11 items-center rounded-xl border border-on-ink-muted px-4 font-semibold">
+          แก้ไข
+        </Link>
+      </div>
+    </div>,
+    document.body,
   )
 }
