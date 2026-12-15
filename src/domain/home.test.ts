@@ -15,6 +15,10 @@ describe('หน้าหลัก', () => {
     expect(days.map((d) => d.kind)).toEqual(['done', 'todo', 'todo', 'todo', 'done', 'off', 'todo'])
     expect(days[0].date).toBe('2026-12-08')
   })
+  it('วันลาแยกจากวันที่ลงว่าทำงาน', () => {
+    const days = recentDays(profile(), [entry('2026-12-14', { status: 'leave' })], '2026-12-15')
+    expect(days.at(-1)?.kind).toBe('leave')
+  })
   it('วันก่อนเริ่มใช้แอปไม่นับว่าค้าง', () => {
     const days = recentDays(profile({ startedOn: '2026-12-14' }), [], '2026-12-15')
     expect(days.filter((d) => d.kind === 'todo').map((d) => d.date)).toEqual(['2026-12-14'])
