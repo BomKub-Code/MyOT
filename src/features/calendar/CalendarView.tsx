@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { IconChevronLeft, IconChevronRight } from '../../components/icons'
+import LoadError from '../../components/LoadError'
 import { Card } from '../../components/ui'
 import { useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../../data/queries'
 import { dayCell, monthGrid, shiftMonth, type DayCell } from '../../domain/calendar'
@@ -28,7 +29,8 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
   const items = useIncomeItemsQuery().data
   const { recordFrom, viewFrom } = useHistoryLimit(profile)
   const canPrev = !viewFrom || start > viewFrom
-  const entries = useEntriesQuery({ start, end }).data ?? null
+  const { data, error } = useEntriesQuery({ start, end })
+  const entries = data ?? null
 
   const [picked, setPicked] = useState<ISODate>(today)
   const selected = picked >= start && picked <= end ? picked : null
@@ -109,7 +111,8 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
         </p>
       </div>
 
-      {cell && (
+      {error && <LoadError />}
+      {cell && !error && (
         <Card className="flex items-center gap-3 rounded-[24px] px-[18px] py-4">
           <div className="min-w-0 flex-1" aria-live="polite">
             <p className="text-[17px] leading-snug font-bold">{formatThaiDate(cell.date)}</p>

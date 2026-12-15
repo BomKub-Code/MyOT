@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { IconChevronDown, IconEye, IconEyeOff, IconTrash } from '../components/icons'
 import { Card, ChoiceButtons, DrawnCheck, PrimaryButton, Segmented, Spinner } from '../components/ui'
+import LoadError from '../components/LoadError'
 import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
@@ -42,7 +43,8 @@ export default function RecordRoute() {
 function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean; today: ISODate }) {
   // ข้อมูลมาจากที่จำไว้ → เคยเปิดแล้ว/โหลดล่วงหน้าแล้ว แสดงทันที ไม่ต้องรอ
   const profile = useProfileQuery().data
-  const entry = useEntryQuery(date).data
+  const { data: entry, error } = useEntryQuery(date)
+  if (error) return <LoadError />
   if (!profile || entry === undefined) return <RecordSkeleton />
   // ลงข้อมูลใหม่ได้ตั้งแต่รอบที่เริ่มใช้แอป (บันทึกเก่าที่มีอยู่แล้วยังเปิดแก้ได้)
   const recordFrom = firstRecordDate(profile)

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import LoadError from '../components/LoadError'
 import { PageSkeleton } from '../components/Skeleton'
 import { Card } from '../components/ui'
 import { useDataActions, useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
@@ -10,7 +11,7 @@ import CalendarView from '../features/calendar/CalendarView'
 import HomeHeader from '../features/home/HomeHeader'
 import MoneyCard from '../features/home/MoneyCard'
 import TodayCard from '../features/home/TodayCard'
-import { useLevel } from '../features/level/useLevel'
+import { useLevelQuery } from '../features/level/useLevel'
 import CutoffSheet from '../features/summary/CutoffSheet'
 import WeeklyChart from '../features/summary/WeeklyChart'
 import { useIsDuo } from '../lib/useMediaQuery'
@@ -28,14 +29,15 @@ export default function HomePage() {
 
   // ข้อมูลจากที่จำไว้ (รอบปัจจุบันถูกโหลดไว้ล่วงหน้าตั้งแต่เปิดแอป)
   const profile = useProfileQuery().data
-  const level = useLevel()
+  const { level, error: levelError } = useLevelQuery()
   const { viewFrom } = useHistoryLimit(profile)
   const asked = isISODate(d ?? undefined) && d! <= today ? d! : today
   const anchor = viewFrom && asked < viewFrom ? viewFrom : asked // ไม่ย้อนไปก่อนรอบที่เริ่มใช้แอป
-  const items = useIncomeItemsQuery().data
+  const { data: items, error: itemsError } = useIncomeItemsQuery()
   const range = useMemo(() => (profile ? profileCycleFor(profile, anchor) : null), [profile, anchor])
-  const entries = useEntriesQuery(range ? { start: range.start, end: range.end } : null).data
+  const { data: entries, error: entriesError } = useEntriesQuery(range ? { start: range.start, end: range.end } : null)
 
+  if (levelError || itemsError || entriesError) return <LoadError />
   if (!profile || !items || !entries || !level) return <PageSkeleton cards={[170, 260, 180]} />
 
   const cycle = profileCycleFor(profile, anchor)
