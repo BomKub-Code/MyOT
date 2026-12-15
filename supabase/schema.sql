@@ -37,10 +37,10 @@ create table public.ot_entries (
   user_id     uuid not null references auth.users (id) on delete cascade,
   work_date   date not null,
   status      text not null default 'work' check (status in ('work', 'off', 'leave')),
-  hours_15    numeric(4, 1) not null default 0 check (hours_15 between 0 and 24), -- เรท 1.5 เท่า
-  hours_1     numeric(4, 1) not null default 0 check (hours_1 between 0 and 24),  -- เรท 1 เท่า
-  hours_2     numeric(4, 1) not null default 0 check (hours_2 between 0 and 24),  -- เรท 2 เท่า (สองแรง)
-  hours_3     numeric(4, 1) not null default 0 check (hours_3 between 0 and 24),  -- เรท 3 เท่า
+  hours_15    numeric(6, 4) not null default 0 check (hours_15 between 0 and 24), -- เรท 1.5 เท่า
+  hours_1     numeric(6, 4) not null default 0 check (hours_1 between 0 and 24),  -- เรท 1 เท่า
+  hours_2     numeric(6, 4) not null default 0 check (hours_2 between 0 and 24),  -- เรท 2 เท่า (สองแรง)
+  hours_3     numeric(6, 4) not null default 0 check (hours_3 between 0 and 24),  -- เรท 3 เท่า
   note        text check (char_length(note) <= 200),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),

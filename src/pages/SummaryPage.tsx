@@ -6,7 +6,7 @@ import { PageSkeleton } from '../components/Skeleton'
 import { useDataActions, useEntriesQuery, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { addDays, formatDayMonth, formatMonthYear, isISODate, parts, todayISO, type ISODate } from '../domain/dates'
 import {
-  currentWeekIndex, defaultCycleEnd, formatBaht, formatBahtWhole, formatHours, paydayFor, paydayText, profileCycleFor,
+  currentWeekIndex, defaultCycleEnd, formatBaht, formatBahtWhole, formatDuration, paydayFor, paydayText, profileCycleFor,
   setCutoffOverride, summarizeCycle, weeklyOt,
 } from '../domain/pay'
 import { RATE_INFO, visibleRates } from '../domain/rates'
@@ -163,7 +163,7 @@ export default function SummaryPage() {
       <Card className="flex flex-col gap-2.5 rounded-[20px] px-5 py-4">
         <div className="flex items-baseline justify-between">
           <h2 className="font-semibold">โอทีแยกตามเรท</h2>
-          <span className="text-sm text-ink-muted">รวม {formatHours(totalHours)} ชม.</span>
+          <span className="text-sm text-ink-muted">รวม {formatDuration(totalHours)}</span>
         </div>
         {s.ot.total > 0 && (
           <div
@@ -181,7 +181,7 @@ export default function SummaryPage() {
             <div key={r.key} className="flex h-8 items-center gap-2.5 text-[15px]">
               <span className={`size-2.5 rounded-full ${r.color}`} aria-hidden="true" />
               <span className="w-[72px]">{r.label}</span>
-              <span className="flex-1 text-ink-muted">{formatHours(r.hours)} ชม.</span>
+              <span className="flex-1 text-ink-muted">{formatDuration(r.hours)}</span>
               <span className="font-semibold">{money(r.amount)}</span>
             </div>
           ))}
