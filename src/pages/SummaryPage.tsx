@@ -112,6 +112,8 @@ export default function SummaryPage() {
         </div>
       </header>
 
+      <div className="flex flex-col gap-3 duo:grid duo:grid-cols-2 duo:items-start duo:gap-4">
+      <div className="flex flex-col gap-3 duo:gap-4">
       {/* ยอดรวม */}
       <Card className="flex flex-col gap-0.5 rounded-[20px] py-3.5 pr-2 pl-5">
         <div className="flex items-center justify-between">
@@ -162,6 +164,9 @@ export default function SummaryPage() {
         />
       </Card>
 
+      </div>
+
+      <div className="flex flex-col gap-3 duo:gap-4">
       {/* แยกตามเรท */}
       <Card className="flex flex-col gap-2.5 rounded-[20px] px-5 py-4">
         <div className="flex items-baseline justify-between">
@@ -231,6 +236,9 @@ export default function SummaryPage() {
           </p>
         )}
       </Card>
+
+      </div>
+      </div>
 
       {editingCutoff && (
         <CutoffSheet cycle={cycle} cutoffDay={profile.cutoffDay} onSave={saveCutoff} onClose={() => setEditingCutoff(false)} />

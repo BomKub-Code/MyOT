@@ -25,7 +25,7 @@ export default function SetupPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-5 px-4 pt-5">
+    <main className="mx-auto flex max-w-md pad:max-w-xl pad:pt-10 flex-col gap-5 px-4 pt-5">
       <div className="flex flex-col gap-2 px-1">
         <StepBar step={step} total={2} />
         {step === 2 && (

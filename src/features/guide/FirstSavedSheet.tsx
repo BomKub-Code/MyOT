@@ -16,7 +16,7 @@ export default function FirstSavedSheet({ message, canBackfill, onClose }: Props
   }, [onClose])
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-end justify-center">
+    <div className="fixed inset-0 z-40 flex items-end justify-center pad:items-center">
       <div aria-hidden="true" onClick={onClose} className="animate-fade-in absolute inset-0 bg-black/60" />
       <div
         ref={ref}
@@ -24,7 +24,7 @@ export default function FirstSavedSheet({ message, canBackfill, onClose }: Props
         aria-modal="true"
         aria-labelledby="first-saved-title"
         tabIndex={-1}
-        className="animate-sheet-up relative flex w-full max-w-md flex-col gap-2 rounded-t-[24px] bg-card px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none"
+        className="animate-sheet-up relative flex max-h-dvh w-full max-w-md flex-col gap-2 overflow-y-auto overscroll-contain rounded-t-[24px] pad:rounded-b-[24px] bg-card px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none"
       >
         <span className="flex size-13 items-center justify-center rounded-full bg-sage-50 text-sage-700">
           <DrawnCheck />

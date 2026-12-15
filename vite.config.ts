@@ -35,7 +35,7 @@ export default defineConfig({
         start_url: '/record',
         scope: '/',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',
         background_color: '#F6F5F1',
         theme_color: '#F6F5F1',
       },

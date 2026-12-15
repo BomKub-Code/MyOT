@@ -11,9 +11,11 @@ export function PageSkeleton({ cards = [140, 220] }: { cards?: number[] }) {
         <Bone className="h-4 w-36" />
         <Bone className="h-7 w-52" />
       </div>
+      <div className="flex flex-col gap-4 duo:grid duo:grid-cols-2 duo:items-start">
       {cards.map((h, i) => (
         <span key={i} aria-hidden="true" style={{ height: h }} className="block animate-pulse rounded-[20px] border border-line bg-card" />
       ))}
+      </div>
     </div>
   )
 }
