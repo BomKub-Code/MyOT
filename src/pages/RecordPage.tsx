@@ -5,9 +5,13 @@ import { Card, PrimaryButton, Segmented } from '../components/ui'
 import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
-import { defaultStatusFor, entryOtAmount, formatBaht } from '../domain/pay'
+import { defaultStatusFor, entryOtAmount, formatBaht, getsDailyWage } from '../domain/pay'
+import {
+  DAILY_MODE_OPTIONS, HOLIDAY_WORK_HOURS, dailyHiddenCount, dailyHours, dailyModeOf, dailyRateHint, dailyRates,
+  statusOfDailyMode, type DailyMode,
+} from '../domain/dailyDay'
 import { RATE_INFO, rateHint, visibleRates, type RateKey } from '../domain/rates'
-import { hourlyRateForDate } from '../domain/salary'
+import { hourlyRateForDate, salaryForDate } from '../domain/salary'
 import type { DayStatus, OtEntry, Profile } from '../domain/types'
 import HoursStepper from '../features/record/HoursStepper'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
@@ -66,6 +70,9 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const [h2, setH2] = useState(entry?.hours2 ?? 0)
   const [h3, setH3] = useState(entry?.hours3 ?? 0)
   const [note, setNote] = useState(entry?.note ?? '')
+  // รายวัน: เลือก "ทำงานปกติ / ทำงานวันหยุด / หยุด / ลา" แทนสถานะวัน
+  const isDaily = profile.payType === 'daily'
+  const [mode, setMode] = useState<DailyMode>(() => dailyModeOf(entry, defaultStatusFor(date, profile.workWeek)))
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -81,6 +88,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     setH2(entry?.hours2 ?? 0)
     setH3(entry?.hours3 ?? 0)
     setNote(entry?.note ?? '')
+    setMode(dailyModeOf(entry, defaultStatusFor(date, profile.workWeek)))
   }
 
   useEffect(() => {
@@ -89,17 +97,27 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     return () => clearTimeout(t)
   }, [toast])
 
-  const isLeave = status === 'leave'
+  const formHours = { hours1: h1, hours15: h15, hours2: h2, hours3: h3 }
+  const isLeave = isDaily ? mode === 'leave' : status === 'leave'
+  const noHours = isDaily ? mode === 'off' || mode === 'leave' : isLeave
+  const hours = isDaily
+    ? dailyHours(mode, formHours)
+    : isLeave
+      ? { hours1: 0, hours15: 0, hours2: 0, hours3: 0 }
+      : formHours
   const draft: OtEntry = {
     workDate: date,
-    status,
-    hours15: isLeave ? 0 : h15,
-    hours1: isLeave ? 0 : h1,
-    hours2: isLeave ? 0 : h2,
-    hours3: isLeave ? 0 : h3,
+    status: isDaily ? statusOfDailyMode(mode) : status,
+    ...hours,
     note: note.trim(),
   }
-  const amount = entryOtAmount(draft, hourlyRateForDate(profile, date))
+  const chooseMode = (m: DailyMode) => {
+    setMode(m)
+    if (m === 'holiday' && h2 === 0) setH2(HOLIDAY_WORK_HOURS)
+  }
+  // รายวัน: รวมค่าแรงของวันนั้นด้วย (ไม่รวมถ้าเป็นวันที่ได้ 2 เท่าแทน) / รายเดือน: เฉพาะโอที
+  const dayWage = profile.payType === 'daily' && getsDailyWage(draft) ? salaryForDate(profile, date) : 0
+  const amount = dayWage + entryOtAmount(draft, hourlyRateForDate(profile, date))
   const [showAllRates, setShowAllRates] = useShowAllRates()
   const fields: Record<RateKey, [number, (v: number) => void]> = {
     hours1: [h1, setH1],
@@ -107,8 +125,9 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     hours2: [h2, setH2],
     hours3: [h3, setH3],
   }
-  const shown = visibleRates(profile.payType, { hours1: h1, hours15: h15, hours2: h2, hours3: h3 }, showAllRates)
-  const hiddenCount = 4 - shown.length
+  const shown = isDaily ? dailyRates(mode, formHours, showAllRates) : visibleRates(profile.payType, formHours, showAllRates)
+  const hiddenCount = isDaily ? dailyHiddenCount(mode, shown) : 4 - shown.length
+  const hintFor = (k: RateKey) => (isDaily ? dailyRateHint(k, mode) : rateHint(k, profile.payType))
   const existed = entry !== null
 
   const save = async () => {
@@ -134,8 +153,10 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
       return
     }
     setStatus(defaultStatusFor(date, profile.workWeek))
+    setMode(dailyModeOf(null, defaultStatusFor(date, profile.workWeek)))
     setH15(0)
     setH1(0)
+    setH2(0)
     setH3(0)
     setNote('')
     setToast('ลบบันทึกแล้ว')
@@ -176,19 +197,25 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         </h1>
       </header>
 
-      <Segmented label="สถานะวัน" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+      {isDaily ? (
+        <Segmented label={`${dayWord}ไปทำงานแบบไหน`} options={DAILY_MODE_OPTIONS} value={mode} onChange={chooseMode} grid />
+      ) : (
+        <Segmented label="สถานะวัน" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+      )}
 
-      {isLeave ? (
+      {noHours ? (
         <div className="animate-rise-in flex min-h-[140px] flex-col justify-center gap-1.5 rounded-[20px] border border-chip-line bg-chip p-5">
-          <span className="text-[17px] font-semibold">วันลา</span>
+          <span className="text-[17px] font-semibold">{isLeave ? 'วันลา' : 'วันหยุด'}</span>
           <span className="text-[15px] leading-relaxed text-ink-2">
-            {dayWord}ไม่มีชั่วโมงโอที ปฏิทินจะแสดงเป็นสีเทาพร้อมป้าย “ลา”
+            {isLeave
+              ? `${dayWord}ไม่มีชั่วโมงโอที${isDaily ? ' ไม่ได้ค่าแรง' : ''} ปฏิทินจะแสดงเป็นสีเทาพร้อมป้าย “ลา”`
+              : `${dayWord}ไม่ได้ไปทำงาน ไม่ได้ค่าแรง ถ้าไปทำงานให้เลือก “ทำงานวันหยุด”`}
           </span>
         </div>
       ) : (
         <section className="animate-rise-in flex flex-col gap-2" aria-labelledby="hours-title">
           <h2 id="hours-title" className="text-[15px] font-semibold text-ink-soft">
-            ชั่วโมงโอทีแยกตามเรท <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
+            {isDaily && mode === 'holiday' ? 'ชั่วโมงทำงานแยกตามเรท' : 'ชั่วโมงโอทีแยกตามเรท'} <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
           </h2>
           <Card className="rounded-[20px] px-4 py-1">
             {/* เรทตามแบบการจ่าย (รายเดือน 1/1.5/3, รายวัน 1.5/2/3) เรียงจากต่ำไปสูง */}
@@ -196,7 +223,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
               <HoursStepper
                 key={k}
                 label={RATE_INFO[k].label}
-                hint={rateHint(k, profile.payType)}
+                hint={hintFor(k)}
                 color={RATE_INFO[k].dot}
                 value={fields[k][0]}
                 onChange={fields[k][1]}
