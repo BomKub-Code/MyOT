@@ -5,7 +5,7 @@ import { Card, DrawnCheck, PrimaryButton, Segmented, Spinner } from '../componen
 import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
-import { defaultStatusFor, entryOtAmount, formatBaht, getsDailyWage } from '../domain/pay'
+import { defaultStatusFor, entryOtAmount, firstRecordDate, formatBaht, getsDailyWage } from '../domain/pay'
 import {
   DAILY_MODE_OPTIONS, HOLIDAY_WORK_HOURS, dailyHiddenCount, dailyHours, dailyModeOf, dailyRateHint, dailyRates,
   statusOfDailyMode, type DailyMode,
@@ -38,6 +38,9 @@ function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean;
   const profile = useProfileQuery().data
   const entry = useEntryQuery(date).data
   if (!profile || entry === undefined) return <RecordSkeleton />
+  // ลงข้อมูลใหม่ได้ตั้งแต่รอบที่เริ่มใช้แอป (บันทึกเก่าที่มีอยู่แล้วยังเปิดแก้ได้)
+  const recordFrom = firstRecordDate(profile)
+  if (recordFrom && date < recordFrom && !entry) return <Navigate to="/record" replace />
   return <RecordForm date={date} isToday={isToday} today={today} profile={profile} entry={entry} />
 }
 
@@ -207,6 +210,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
               type="date"
               aria-label={`เปลี่ยนวันที่ ตอนนี้คือ ${formatThaiDate(date)}`}
               value={date}
+              min={firstRecordDate(profile) ?? undefined}
               max={today}
               onChange={(e) => goToDate(e.target.value)}
               className="absolute inset-0 cursor-pointer opacity-0"

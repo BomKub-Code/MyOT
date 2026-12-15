@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff } from '../components/icons'
 import { Card } from '../components/ui'
 import { PageSkeleton } from '../components/Skeleton'
-import { useDataActions, useEntriesQuery, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
+import { useDataActions, useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { addDays, formatDayMonth, formatMonthYear, isISODate, parts, todayISO, type ISODate } from '../domain/dates'
 import {
   currentWeekIndex, defaultCycleEnd, formatBaht, formatBahtWhole, formatDuration, paydayFor, paydayText, profileCycleFor,
@@ -20,13 +20,15 @@ export default function SummaryPage() {
   const today = todayISO()
   const [params, setParams] = useSearchParams()
   const d = params.get('d')
-  const anchor = isISODate(d ?? undefined) && d! <= today ? d! : today
   const { hidden, toggle } = useHideAmounts()
   const { saveProfile } = useDataActions()
   const [editingCutoff, setEditingCutoff] = useState(false)
 
   // ข้อมูลจากที่จำไว้ (รอบปัจจุบันถูกโหลดไว้ล่วงหน้าตั้งแต่เปิดแอป)
   const profile = useProfileQuery().data
+  const { viewFrom } = useHistoryLimit(profile)
+  const asked = isISODate(d ?? undefined) && d! <= today ? d! : today
+  const anchor = viewFrom && asked < viewFrom ? viewFrom : asked // ไม่ย้อนไปก่อนรอบที่เริ่มใช้แอป
   const items = useIncomeItemsQuery().data
   const range = useMemo(() => (profile ? profileCycleFor(profile, anchor) : null), [profile, anchor])
   const entries = useEntriesQuery(range ? { start: range.start, end: range.end } : null).data
@@ -35,6 +37,7 @@ export default function SummaryPage() {
 
   const cycle = profileCycleFor(profile, anchor)
   const isCurrent = cycle.end >= today
+  const isFirst = viewFrom !== null && cycle.start <= viewFrom
   const s = summarizeCycle(profile, items, entries, cycle, today)
   const payday = paydayFor(cycle, profile.payday)
   const pay = paydayText(payday, today)
@@ -100,7 +103,7 @@ export default function SummaryPage() {
           </button>
         </div>
         <div className="flex shrink-0 gap-2">
-          <button type="button" aria-label="รอบก่อน" onClick={goPrev} className={navBtn}>
+          <button type="button" aria-label="รอบก่อน" onClick={goPrev} disabled={isFirst} className={navBtn}>
             <IconChevronLeft />
           </button>
           <button type="button" aria-label="รอบถัดไป" onClick={goNext} disabled={isCurrent} className={navBtn}>
@@ -213,6 +216,11 @@ export default function SummaryPage() {
           <span>รวม</span>
           <span>{hidden ? MASK : formatBaht(s.total)} บาท</span>
         </div>
+        {s.payType === 'daily' && profile.startedOn && profile.startedOn > cycle.start && profile.startedOn <= cycle.end && (
+          <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
+            เริ่มนับค่าแรงให้ตั้งแต่ {formatDayMonth(profile.startedOn)} (วันที่เริ่มใช้แอป) ก่อนหน้านั้นนับเฉพาะวันที่คุณบันทึกเอง
+          </p>
+        )}
         {s.assumedDays > 0 && (
           <p className="mt-2 rounded-xl bg-sage-25 px-3 py-2 text-[13px] leading-relaxed text-ink-2">
             รวมวัน{profile.workWeek === 'mon-sat' ? 'จันทร์–เสาร์' : 'จันทร์–ศุกร์'}ที่ยังไม่ได้บันทึก {s.assumedDays} วัน นับเป็นวันทำงาน

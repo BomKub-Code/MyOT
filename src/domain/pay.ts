@@ -76,6 +76,17 @@ export function cycleFor(date: ISODate, cutoffDay: number | null, overrides?: Cu
   return c
 }
 
+/**
+ * วันแรกที่ลงข้อมูลได้ = วันเริ่มของรอบที่เริ่มใช้แอป (null = ไม่จำกัด)
+ * ดูทั้งวันตัดปกติและวันที่เลื่อน แล้วใช้วันที่เก่ากว่า เพื่อไม่ให้รอบแรกหายไปเมื่อเลื่อนวันตัดมาก่อนวันเริ่มใช้
+ */
+export function firstRecordDate(profile: Pick<Profile, 'startedOn' | 'cutoffDay' | 'cutoffOverrides'>): ISODate | null {
+  if (!profile.startedOn) return null
+  const normal = cycleFor(profile.startedOn, profile.cutoffDay).start
+  const moved = profileCycleFor(profile, profile.startedOn).start
+  return normal < moved ? normal : moved
+}
+
 /** รอบของ profile ที่ date อยู่ (รวมวันตัดรอบที่เลื่อน) */
 export function profileCycleFor(profile: Pick<Profile, 'cutoffDay' | 'cutoffOverrides'>, date: ISODate): PayCycle {
   return cycleFor(date, profile.cutoffDay, profile.cutoffOverrides)
@@ -165,12 +176,20 @@ export type CycleSummary = {
 /**
  * วันทำงานปกติ (จ.–ศ. หรือ จ.–ส.) ในรอบที่ผ่านมาแล้ว (ถึง today) แต่ยังไม่มีบันทึก
  * คนรายวันมักบันทึกเฉพาะวันที่มีโอที ถ้าไม่นับวันเหล่านี้ ค่าแรงในสรุปจะต่ำกว่าจริงมาก
+ * startedOn: เริ่มนับตั้งแต่วันที่เริ่มใช้แอป (วันก่อนหน้านั้นนับเฉพาะที่ผู้ใช้บันทึกเอง)
  */
-export function unrecordedWeekdays(cycle: PayCycle, entries: OtEntry[], today: ISODate, workWeek: WorkWeek = 'mon-fri'): number {
+export function unrecordedWeekdays(
+  cycle: PayCycle,
+  entries: OtEntry[],
+  today: ISODate,
+  workWeek: WorkWeek = 'mon-fri',
+  startedOn?: ISODate,
+): number {
   const recorded = new Set(entries.map((e) => e.workDate))
   const last = today < cycle.end ? today : cycle.end
   let n = 0
-  for (let d = cycle.start; d <= last; d = addDays(d, 1)) {
+  const first = startedOn && startedOn > cycle.start ? startedOn : cycle.start
+  for (let d = first; d <= last; d = addDays(d, 1)) {
     if (!recorded.has(d) && defaultStatusFor(d, workWeek) === 'work') n++
   }
   return n
@@ -193,7 +212,7 @@ export function summarizeCycle(
   const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end))
   // รายวัน: ได้ค่าแรงวันที่บันทึกเป็น "วันทำงาน" + วันธรรมดาที่ยังไม่บันทึก
   // (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที)
-  const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today, profile.workWeek) : 0
+  const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today, profile.workWeek, profile.startedOn) : 0
   const paidDays = payType === 'daily' ? inCycle.filter(getsDailyWage).length + assumedDays : 0
   const salary = payType === 'daily' ? wage * paidDays : wage
   const hours = { hours15: 0, hours1: 0, hours2: 0, hours3: 0 }
