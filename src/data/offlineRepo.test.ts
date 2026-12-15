@@ -40,6 +40,10 @@ function fakeRemote() {
     getAvatarImage: guard(server.getAvatarImage),
     saveAvatarImage: guard(server.saveAvatarImage),
     recordVisits: guard(server.recordVisits),
+    getMembership: guard(server.getMembership),
+    joinLeaderboard: guard(server.joinLeaderboard),
+    leaveLeaderboard: guard(server.leaveLeaderboard),
+    getRanking: guard(server.getRanking),
     deleteAccount: guard(server.deleteAccount),
   }
   return { remote, server, state }

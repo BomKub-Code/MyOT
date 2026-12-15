@@ -193,6 +193,12 @@ export function createOfflineRepo(remote: Repo, userId: string, storage: Storage
       }
     },
 
+    // อันดับเป็นข้อมูลรวมของหลายคน ไม่เก็บสำเนาที่นี่ (หน้าจอแสดงรายการล่าสุดที่เคยโหลดเอง)
+    getMembership: () => remote.getMembership(),
+    joinLeaderboard: (name) => remote.joinLeaderboard(name),
+    leaveLeaderboard: () => remote.leaveLeaderboard(),
+    getRanking: (period) => remote.getRanking(period),
+
     // ต้องต่อเน็ต (ลบไม่ได้แบบค้างไว้ส่งทีหลัง) · ลบสำเร็จแล้วล้างสำเนาและรายการค้างในเครื่องด้วย
     async deleteAccount(feedback) {
       await remote.deleteAccount(feedback)
