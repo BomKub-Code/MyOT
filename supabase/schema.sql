@@ -4,6 +4,8 @@
 -- ข้อมูลรายได้หลักของผู้ใช้ (1 แถวต่อ 1 คน)
 create table public.profiles (
   user_id     uuid primary key references auth.users (id) on delete cascade,
+  display_name text check (char_length(display_name) between 1 and 30), -- ชื่อที่อยากให้เรียก
+  birth_year  smallint check (birth_year between 1900 and 2100),         -- ปีเกิด ค.ศ. จากอายุ (ไม่บังคับ)
   -- monthly = เงินเดือน, daily = ค่าแรงรายวัน (salary คือค่าแรงต่อวัน)
   pay_type    text not null default 'monthly' check (pay_type in ('monthly', 'daily')),
   -- วันทำงานปกติ: ใช้ตั้งสถานะวันในหน้าบันทึก และนับวันที่ยังไม่บันทึกของคนรายวัน
