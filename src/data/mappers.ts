@@ -8,6 +8,7 @@ export type ProfileRow = {
   work_week?: WorkWeek | null
   salary: number | string
   salary_changes?: { from: string; salary: number | string }[] | null
+  cutoff_overrides?: Record<string, string> | null
   cutoff_day: number | null
   payday: number | null
 }
@@ -39,6 +40,7 @@ export const profileFromRow = (r: ProfileRow): Profile => ({
   salary: num(r.salary),
   salaryChanges: (r.salary_changes ?? []).map((c) => ({ from: c.from, salary: num(c.salary) })),
   cutoffDay: r.cutoff_day,
+  cutoffOverrides: r.cutoff_overrides ?? {},
   payday: r.payday,
 })
 export const profileToRow = (userId: string, p: Profile) => ({
@@ -48,6 +50,7 @@ export const profileToRow = (userId: string, p: Profile) => ({
   salary: p.salary,
   salary_changes: p.salaryChanges ?? [],
   cutoff_day: p.cutoffDay,
+  cutoff_overrides: p.cutoffOverrides ?? {},
   payday: p.payday,
   updated_at: new Date().toISOString(),
 })

@@ -35,11 +35,11 @@ export default function CalendarPage() {
 
   const view = useMemo(() => {
     if (!profile || !entries) return null
-    const cycle = cycleFor(start, profile.cutoffDay) // รอบที่สิ้นสุดในเดือนนี้
+    const cycle = cycleFor(start, profile.cutoffDay, profile.cutoffOverrides) // รอบที่มีวันที่ 1 ของเดือนนี้
     const payday = paydayFor(cycle, profile.payday)
     // วันเงินเข้าของรอบก่อนอาจตกในเดือนนี้ (เช่น จ่ายวันที่ 5)
     const prev = shiftMonth(year, month, -1)
-    const prevPayday = paydayFor(cycleFor(makeISO(prev.year, prev.month, 1), profile.cutoffDay), profile.payday)
+    const prevPayday = paydayFor(cycleFor(makeISO(prev.year, prev.month, 1), profile.cutoffDay, profile.cutoffOverrides), profile.payday)
     const byDate = new Map(entries.map((e) => [e.workDate, e]))
     const ctx = { today, cutoffDates: new Set([cycle.end]), paydays: new Set([payday, prevPayday]) }
     const cells = monthGrid(year, month).map((d) => (d ? dayCell(d, byDate.get(d), ctx) : null))

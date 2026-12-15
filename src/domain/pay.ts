@@ -1,6 +1,6 @@
 import { addDays, daysBetween, lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
 import { salaryForCycle } from './salary'
-import type { IncomeItem, OtEntry, PayType, Profile, WorkWeek } from './types'
+import type { CutoffOverrides, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from './types'
 
 /** เรท OT ตามกฎหมายแรงงาน */
 export const OT_RATES = { hours15: 1.5, hours1: 1, hours2: 2, hours3: 3 } as const
@@ -36,22 +36,72 @@ export type PayCycle = {
   month: number
 }
 
-/** รอบเงินเดือนที่ date อยู่ */
-export function cycleFor(date: ISODate, cutoffDay: number | null): PayCycle {
-  const { year, month, day } = parts(date)
-  if (cutoffDay === null) {
-    return { start: makeISO(year, month, 1), end: makeISO(year, month, lastDayOfMonth(year, month)), year, month }
+/** เลื่อนวันตัดรอบจากวันปกติได้ไม่เกินกี่วัน (ทั้งก่อนและหลัง) */
+export const MAX_CUTOFF_SHIFT = 7
+
+export const cycleKey = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`
+const prevMonth = (y: number, m: number): [number, number] => (m === 1 ? [y - 1, 12] : [y, m - 1])
+const nextMonth = (y: number, m: number): [number, number] => (m === 12 ? [y + 1, 1] : [y, m + 1])
+
+/** วันตัดรอบปกติของรอบเดือน year/month (เกินจำนวนวันของเดือน = วันสุดท้ายของเดือน) */
+export function defaultCycleEnd(year: number, month: number, cutoffDay: number | null): ISODate {
+  const last = lastDayOfMonth(year, month)
+  return makeISO(year, month, cutoffDay === null ? last : Math.min(cutoffDay, last))
+}
+
+/** วันตัดรอบของรอบเดือน year/month: ใช้วันที่เลื่อนไว้ถ้ามี (และไม่ห่างจากวันปกติเกินกำหนด) */
+export function cycleEnd(year: number, month: number, cutoffDay: number | null, overrides?: CutoffOverrides): ISODate {
+  const normal = defaultCycleEnd(year, month, cutoffDay)
+  const moved = overrides?.[cycleKey(year, month)]
+  return moved && Math.abs(daysBetween(normal, moved)) <= MAX_CUTOFF_SHIFT ? moved : normal
+}
+
+/** รอบของเดือน year/month: เริ่มวันถัดจากวันตัดรอบเดือนก่อน ถึงวันตัดรอบเดือนนี้ */
+export function cycleOf(year: number, month: number, cutoffDay: number | null, overrides?: CutoffOverrides): PayCycle {
+  const [py, pm] = prevMonth(year, month)
+  return {
+    start: addDays(cycleEnd(py, pm, cutoffDay, overrides), 1),
+    end: cycleEnd(year, month, cutoffDay, overrides),
+    year,
+    month,
   }
-  // วันตัดรอบที่เกินจำนวนวันของเดือน ให้ใช้วันสุดท้ายของเดือนแทน
-  const cutIn = (y: number, m: number) => makeISO(y, m, Math.min(cutoffDay, lastDayOfMonth(y, m)))
-  const cutThisMonth = cutIn(year, month)
-  if (day <= parts(cutThisMonth).day) {
-    const prevEnd = cutIn(month === 1 ? year - 1 : year, month === 1 ? 12 : month - 1)
-    return { start: addDays(prevEnd, 1), end: cutThisMonth, year, month }
-  }
-  const ny = month === 12 ? year + 1 : year
-  const nm = month === 12 ? 1 : month + 1
-  return { start: addDays(cutThisMonth, 1), end: cutIn(ny, nm), year: ny, month: nm }
+}
+
+/** รอบเงินเดือนที่ date อยู่ (overrides = วันตัดรอบที่เลื่อนเฉพาะบางเดือน) */
+export function cycleFor(date: ISODate, cutoffDay: number | null, overrides?: CutoffOverrides): PayCycle {
+  const { year, month } = parts(date)
+  const c = cycleOf(year, month, cutoffDay, overrides)
+  if (date > c.end) return cycleOf(...nextMonth(year, month), cutoffDay, overrides)
+  if (date < c.start) return cycleOf(...prevMonth(year, month), cutoffDay, overrides)
+  return c
+}
+
+/** รอบของ profile ที่ date อยู่ (รวมวันตัดรอบที่เลื่อน) */
+export function profileCycleFor(profile: Pick<Profile, 'cutoffDay' | 'cutoffOverrides'>, date: ISODate): PayCycle {
+  return cycleFor(date, profile.cutoffDay, profile.cutoffOverrides)
+}
+
+/**
+ * เลื่อนวันตัดรอบของรอบ year/month (end = null หรือวันปกติ = กลับไปใช้วันปกติ)
+ * รอบถัดไปเริ่มวันถัดจากวันใหม่เอง เดือนอื่นไม่เปลี่ยน
+ */
+export function setCutoffOverride<P extends Pick<Profile, 'cutoffDay' | 'cutoffOverrides'>>(
+  profile: P,
+  year: number,
+  month: number,
+  end: ISODate | null,
+): P {
+  const next = { ...(profile.cutoffOverrides ?? {}) }
+  const key = cycleKey(year, month)
+  if (end === null || end === defaultCycleEnd(year, month, profile.cutoffDay)) delete next[key]
+  else next[key] = end
+  return { ...profile, cutoffOverrides: next }
+}
+
+/** วันที่เลือกเป็นวันตัดรอบของรอบ year/month ได้ (วันปกติ ± MAX_CUTOFF_SHIFT) */
+export function cutoffChoices(year: number, month: number, cutoffDay: number | null): ISODate[] {
+  const normal = defaultCycleEnd(year, month, cutoffDay)
+  return Array.from({ length: MAX_CUTOFF_SHIFT * 2 + 1 }, (_, i) => addDays(normal, i - MAX_CUTOFF_SHIFT))
 }
 
 /** วันเงินเข้าของรอบ: ถ้าวันจ่ายมาก่อนหรือตรงกับวันตัดรอบ ให้เลื่อนไปเดือนถัดไป */
