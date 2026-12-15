@@ -33,6 +33,8 @@ export default function SettingsPage() {
     <div className="flex flex-col gap-4">
       <h1 className="px-1 text-[26px] leading-snug font-bold">ตั้งค่า</h1>
 
+      <div className="flex flex-col gap-4 duo:grid duo:grid-cols-2 duo:items-start duo:gap-5">
+      <div className="flex flex-col gap-4">
       <Section title="ข้อมูลของคุณ">
         {data && (
           <>
@@ -89,6 +91,9 @@ export default function SettingsPage() {
         </div>
       </Section>
 
+      </div>
+
+      <div className="flex flex-col gap-4">
       <Section title="การแสดงผล">
         <div className="flex flex-col gap-2 py-3.5">
           <span>โหมดสี</span>
@@ -109,7 +114,7 @@ export default function SettingsPage() {
           <span id="accent-title">
             สีหลัก <span className="text-[13px] text-ink-muted">· {ACCENT_OPTIONS.find((o) => o.value === accent)?.label}</span>
           </span>
-          <div role="radiogroup" aria-labelledby="accent-title" className="flex gap-3">
+          <div role="radiogroup" aria-labelledby="accent-title" className="flex flex-wrap gap-x-3 gap-y-1">
             {ACCENT_OPTIONS.map((o) => {
               const selected = o.value === accent
               return (
@@ -170,6 +175,8 @@ export default function SettingsPage() {
       <Link to="/settings/delete-account" className="flex min-h-11 items-center justify-center text-sm text-ink-muted underline underline-offset-2">
         ลบบัญชีและข้อมูลทั้งหมด
       </Link>
+      </div>
+      </div>
     </div>
   )
 }

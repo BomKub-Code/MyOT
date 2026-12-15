@@ -38,7 +38,7 @@ export default function CalendarDay({ cell, href }: { cell: DayCell; href: strin
       )}
     </>
   )
-  const cls = `flex h-[54px] flex-col items-center gap-1 rounded-xl pt-1.5 text-[15px] ${cellStyle(cell)}`
+  const cls = `flex h-[54px] pad:h-[76px] pad:pt-3 pad:text-[17px] flex-col items-center gap-1 rounded-xl pt-1.5 text-[15px] ${cellStyle(cell)}`
 
   if (cell.kind === 'future' || cell.kind === 'before') {
     return (

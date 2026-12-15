@@ -56,17 +56,17 @@ export default function HoursStepper({ label, hint, color, value, onChange, step
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit()
   }
 
-  const btn = 'flex size-12 shrink-0 items-center justify-center rounded-full btn-tap'
+  const btn = 'flex size-11 @[17rem]:size-12 shrink-0 items-center justify-center rounded-full btn-tap'
   const field =
-    'h-12 w-16 rounded-xl border-[1.5px] border-sage-600 bg-card text-center text-[22px] font-bold tabular-nums outline-none focus:ring-2 focus:ring-sage-600/30'
+    'h-12 w-14 @[17rem]:w-16 rounded-xl border-[1.5px] border-sage-600 bg-card text-center text-[22px] font-bold tabular-nums outline-none focus:ring-2 focus:ring-sage-600/30'
 
   return (
-    <div className="border-b border-divider last:border-b-0">
-      <div className="flex min-h-[72px] items-center gap-3">
+    <div className="@container border-b border-divider last:border-b-0">
+      <div className="flex min-h-[72px] items-center gap-2 @[17rem]:gap-3">
         <span className={`size-3 shrink-0 rounded-full ${color}`} aria-hidden="true" />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[17px] font-semibold">{label}</span>
-          <span className="text-[13px] text-ink-muted">{hint}</span>
+          <span className="text-[17px] font-semibold whitespace-nowrap">{label}</span>
+          <span className="text-[13px] leading-snug text-ink-muted">{hint}</span>
         </div>
         <button type="button" className={btn} aria-label={`ลด ${label} 30 นาที`} onClick={() => step(-stepMinutes)} disabled={minutes <= 0}>
           <IconMinus />
@@ -79,7 +79,7 @@ export default function HoursStepper({ label, hint, color, value, onChange, step
           aria-expanded={draft !== null}
           aria-controls={`${id}-edit`}
           aria-label={`${label} ${formatDuration(value)} แตะเพื่อพิมพ์ชั่วโมงและนาที`}
-          className={`animate-pop flex h-13 w-16 flex-col items-center justify-center rounded-xl border-[1.5px] leading-tight ${
+          className={`animate-pop flex h-13 w-14 shrink-0 @[17rem]:w-16 flex-col items-center justify-center rounded-xl border-[1.5px] leading-tight ${
             invalid ? 'border-danger bg-danger-tint' : 'border-icon bg-card'
           }`}
         >

@@ -18,7 +18,7 @@ export default function EditIncomePage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
+    <main className="mx-auto flex max-w-md pad:max-w-xl pad:pt-10 flex-col gap-4 px-4 pt-4">
       <header className="flex flex-col gap-1 px-1">
         <Link to="/settings" className="btn-tap mb-2 flex min-h-11 items-center gap-1 self-start rounded-full pr-4 pl-2.5">
           <IconChevronLeft />

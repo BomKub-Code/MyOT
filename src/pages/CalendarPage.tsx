@@ -97,6 +97,8 @@ export default function CalendarPage() {
         </div>
       </header>
 
+      <div className="flex flex-col gap-4 duo:grid duo:grid-cols-[minmax(0,1fr)_15rem] duo:items-start lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="flex flex-col gap-4">
       <Card className="rounded-[20px] px-2.5 pt-3.5 pb-3">
         <div className="mb-2 grid grid-cols-7 gap-1.5 text-center text-[13px] text-ink-muted" aria-hidden="true">
           {WEEKDAYS_SHORT.map((w) => (
@@ -115,8 +117,10 @@ export default function CalendarPage() {
       </Card>
 
       <p className="-mt-1.5 px-1 text-[13px] text-ink-muted">วันที่มีกรอบแตะได้ เพื่อดู แก้ไข หรือตั้งเป็นวันลา</p>
+      </div>
 
-      <Card className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-[20px] px-[18px] py-4 text-sm text-ink-3">
+      <div className="flex flex-col gap-4">
+      <Card className="grid grid-cols-2 duo:grid-cols-1 gap-x-3 gap-y-3 rounded-[20px] px-[18px] py-4 text-sm text-ink-3">
         {(view?.rates ?? visibleRates(profile?.payType)).map((k) => (
           <Legend key={k} swatch={<span className={`size-2.5 rounded-full ${RATE_INFO[k].dot}`} />}>
             เรท {RATE_INFO[k].label}
@@ -136,6 +140,8 @@ export default function CalendarPage() {
         <IconPlus />
         บันทึกวันนี้ ({formatDayMonth(today)})
       </Link>
+      </div>
+      </div>
     </div>
   )
 }
