@@ -11,7 +11,6 @@ type Cache = {
   items: IncomeItem[]
   entries: Record<ISODate, OtEntry>
   pending: PendingOp[]
-  visits?: ISODate[] // สำเนาวันที่เข้าแอป
   pendingVisits?: ISODate[] // วันที่เข้าแอปตอนไม่มีเน็ต ส่งพร้อมครั้งถัดไป
 }
 
@@ -169,21 +168,6 @@ export function createOfflineRepo(remote: Repo, userId: string, storage: Storage
         })
       } catch (e) {
         if (!isNetwork(e)) throw e
-      }
-    },
-
-    async listVisits(start, end) {
-      const within = (list: ISODate[]) => list.filter((d) => d >= start && d <= end)
-      const merge = (list: ISODate[]) => [...new Set([...list, ...within(read().pendingVisits ?? [])])].sort()
-      try {
-        const fresh = await remote.listVisits(start, end)
-        update((c) => {
-          c.visits = fresh
-        })
-        return merge(fresh)
-      } catch (e) {
-        if (!isNetwork(e)) throw e
-        return merge(within(read().visits ?? []))
       }
     },
 

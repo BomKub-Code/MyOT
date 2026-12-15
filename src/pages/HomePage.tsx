@@ -11,6 +11,7 @@ import {
 } from '../domain/pay'
 import { RATE_INFO, visibleRates } from '../domain/rates'
 import { greeting } from '../domain/home'
+import LevelCard from '../features/home/LevelCard'
 import RecentCard from '../features/home/RecentCard'
 import TodayCard from '../features/home/TodayCard'
 import CutoffSheet from '../features/summary/CutoffSheet'
@@ -184,6 +185,7 @@ export default function HomePage() {
 
         <div className="flex min-w-0 flex-col gap-3 duo:gap-4">
           <RecentCard profile={profile} today={today} />
+          <LevelCard today={today} />
 
           <Card className="rounded-[20px] px-[18px] py-4">
             <h2 className="mb-2.5 text-[17px] font-semibold">โอทีแต่ละสัปดาห์ในรอบ</h2>
