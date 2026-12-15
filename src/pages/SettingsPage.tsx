@@ -141,6 +141,12 @@ export default function SettingsPage() {
         </div>
       </Section>
 
+      <Section title="ช่วยเหลือ">
+        <EditLink to="/settings/help" icon={<><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7" /><path d="M12 16.8v.1" /></>}>
+          วิธีใช้และคำถามที่เจอบ่อย
+        </EditLink>
+      </Section>
+
       <Section title="บัญชี">
         <Row
           label={user?.isGuest ? 'โหมดทดลอง' : 'บัญชี Google'}
@@ -188,12 +194,12 @@ function Row({ label, value }: { label: string; value: string }) {
   )
 }
 
-function EditLink({ to, children }: { to: string; children: ReactNode }) {
+function EditLink({ to, icon, children }: { to: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <div className="py-3">
     <Link to={to} className="btn-tap flex min-h-12 items-center gap-2 rounded-xl px-3.5">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M16 4.5a2 2 0 0 1 3 3L8 18.5l-4 1 1-4z" />
+        {icon ?? <path d="M16 4.5a2 2 0 0 1 3 3L8 18.5l-4 1 1-4z" />}
       </svg>
       <span className="flex-1">{children}</span>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

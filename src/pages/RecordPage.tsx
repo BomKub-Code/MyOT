@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { IconChevronDown, IconEye, IconEyeOff, IconTrash } from '../components/icons'
 import { Card, DrawnCheck, PrimaryButton, Segmented, Spinner } from '../components/ui'
 import { Bone } from '../components/Skeleton'
@@ -10,9 +10,13 @@ import {
   DAILY_MODE_OPTIONS, HOLIDAY_WORK_HOURS, dailyHiddenCount, dailyHours, dailyModeOf, dailyRateHint, dailyRates,
   statusOfDailyMode, type DailyMode,
 } from '../domain/dailyDay'
+import { guideSteps, hoursCta, hoursGuide, nextStep, prevStep, type GuideStep } from '../domain/guide'
 import { RATE_INFO, rateHint, visibleRates, type RateKey } from '../domain/rates'
 import { hourlyRateForDate, salaryForDate } from '../domain/salary'
 import type { DayStatus, OtEntry, Profile } from '../domain/types'
+import FirstSavedSheet from '../features/guide/FirstSavedSheet'
+import Spotlight from '../features/guide/Spotlight'
+import { useFirstUse } from '../features/guide/useFirstUse'
 import HoursStepper from '../features/record/HoursStepper'
 import { MASK, useHideAmounts } from '../lib/useHideAmounts'
 import { useShowAllRates } from '../lib/useShowAllRates'
@@ -150,15 +154,39 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const hintFor = (k: RateKey) => (isDaily ? dailyRateHint(k, mode) : rateHint(k, profile.payType))
   const existed = entry !== null
 
+  // ไกด์ครั้งแรก: ขึ้นเองเมื่อยังไม่เคยบันทึกเลย หรือเปิดซ้ำจาก ตั้งค่า › วิธีใช้ (?guide=1)
+  const [params, setParams] = useSearchParams()
+  const replay = params.get('guide') === '1'
+  const { firstUse, markSeen } = useFirstUse(today)
+  const [guide, setGuide] = useState<'auto' | 'closed' | 'saved' | GuideStep>('auto')
+  const step: GuideStep | null =
+    typeof guide === 'number' ? guide : guide === 'auto' && isToday && (replay || firstUse) ? 1 : null
+  const dayRef = useRef<HTMLDivElement>(null)
+  const hoursRef = useRef<HTMLDivElement>(null)
+  const saveRef = useRef<HTMLDivElement>(null)
+  const closeGuide = () => {
+    markSeen()
+    setGuide('closed')
+    if (replay) setParams({}, { replace: true })
+  }
+
   const save = async () => {
+    const isFirstSave = firstUse // จำไว้ก่อน เพราะบันทึกแล้วจะไม่ใช่ครั้งแรกอีก
     setSaving(true)
     try {
       await saveEntry(draft)
       setJustSaved(true) // ปุ่มขึ้น ✓ ชั่วครู่
+      if (step) closeGuide()
+      if (isFirstSave) {
+        markSeen()
+        setGuide('saved')
+        return
+      }
       showToast(
         navigator.onLine ? (existed ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกแล้ว') : 'บันทึกในเครื่องแล้ว จะส่งเมื่อมีเน็ต',
       )
     } catch {
+      if (step) setGuide('closed') // ให้เห็นข้อความเตือน (ยังไม่นับว่าดูไกด์จบ)
       showToast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')
     } finally {
       setSaving(false)
@@ -190,6 +218,15 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
 
   const subtitle = existed ? 'แก้ไขบันทึก' : isToday ? 'บันทึกวันนี้' : 'บันทึกย้อนหลัง'
   const dayWord = isToday ? 'วันนี้' : 'วันนั้น'
+  const guideDay = isDaily ? mode : status
+  const recordFrom = firstRecordDate(profile)
+  const savedMessage = [
+    navigator.onLine ? '' : 'บันทึกในเครื่องแล้ว จะส่งเมื่อมีเน็ต',
+    amount > 0 && !hidden ? `${isDaily ? '' : 'โอที'}${dayWord}${isDaily ? 'ได้' : ''}ประมาณ ${formatBaht(amount)} บาท` : '',
+    'พรุ่งนี้เปิดแอปมาทำแบบเดิมได้เลย',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <div className="animate-rise-in flex flex-col gap-4">
@@ -219,11 +256,13 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         </h1>
       </header>
 
-      {isDaily ? (
-        <Segmented label={`${dayWord}ไปทำงานแบบไหน`} options={DAILY_MODE_OPTIONS} value={mode} onChange={chooseMode} grid />
-      ) : (
-        <Segmented label="สถานะวัน" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
-      )}
+      <div ref={dayRef}>
+        {isDaily ? (
+          <Segmented label={`${dayWord}ไปทำงานแบบไหน`} options={DAILY_MODE_OPTIONS} value={mode} onChange={chooseMode} grid />
+        ) : (
+          <Segmented label="สถานะวัน" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+        )}
+      </div>
 
       {noHours ? (
         <div className="animate-rise-in flex min-h-[140px] flex-col justify-center gap-1.5 rounded-[20px] border border-chip-line bg-chip p-5">
@@ -236,22 +275,24 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         </div>
       ) : (
         <section className="animate-rise-in flex flex-col gap-2" aria-labelledby="hours-title">
-          <h2 id="hours-title" className="text-[15px] font-semibold text-ink-soft">
-            {isDaily && mode === 'holiday' ? 'ชั่วโมงทำงานแยกตามเรท' : 'ชั่วโมงโอทีแยกตามเรท'} <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
-          </h2>
-          <Card className="rounded-[20px] px-4 py-1">
-            {/* เรทตามแบบการจ่าย (รายเดือน 1/1.5/3, รายวัน 1.5/2/3) เรียงจากต่ำไปสูง */}
-            {shown.map((k) => (
-              <HoursStepper
-                key={k}
-                label={RATE_INFO[k].label}
-                hint={hintFor(k)}
-                color={RATE_INFO[k].dot}
-                value={fields[k][0]}
-                onChange={fields[k][1]}
-              />
-            ))}
-          </Card>
+          <div ref={hoursRef} className="flex flex-col gap-2">
+            <h2 id="hours-title" className="text-[15px] font-semibold text-ink-soft">
+              {isDaily && mode === 'holiday' ? 'ชั่วโมงทำงานแยกตามเรท' : 'ชั่วโมงโอทีแยกตามเรท'} <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
+            </h2>
+            <Card className="rounded-[20px] px-4 py-1">
+              {/* เรทตามแบบการจ่าย (รายเดือน 1/1.5/3, รายวัน 1.5/2/3) เรียงจากต่ำไปสูง */}
+              {shown.map((k) => (
+                <HoursStepper
+                  key={k}
+                  label={RATE_INFO[k].label}
+                  hint={hintFor(k)}
+                  color={RATE_INFO[k].dot}
+                  value={fields[k][0]}
+                  onChange={fields[k][1]}
+                />
+              ))}
+            </Card>
+          </div>
           {(hiddenCount > 0 || showAllRates) && (
             <button
               type="button"
@@ -280,31 +321,33 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="flex h-15 items-center gap-1.5 rounded-2xl bg-sage-25 pr-1.5 pl-[18px]">
-          <span className="flex-1 text-ink-3">
-            {dayWord}ได้ <span className="text-[13px] text-ink-soft">(ประมาณ)</span>
-          </span>
-          <span className="text-[26px] font-bold tabular-nums">
-            <span key={amount} className="inline-block animate-pop">
-              {hidden ? MASK : formatBaht(amount)}
-            </span>{' '}
-            <span className="text-base font-medium">บาท</span>
-          </span>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={hidden ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}
-            aria-pressed={hidden}
-            className="btn-tap flex size-11 items-center justify-center rounded-full"
-          >
-            {hidden ? <IconEyeOff /> : <IconEye />}
-          </button>
+        <div ref={saveRef} className="flex flex-col gap-3">
+          <div className="flex h-15 items-center gap-1.5 rounded-2xl bg-sage-25 pr-1.5 pl-[18px]">
+            <span className="flex-1 text-ink-3">
+              {dayWord}ได้ <span className="text-[13px] text-ink-soft">(ประมาณ)</span>
+            </span>
+            <span className="text-[26px] font-bold tabular-nums">
+              <span key={amount} className="inline-block animate-pop">
+                {hidden ? MASK : formatBaht(amount)}
+              </span>{' '}
+              <span className="text-base font-medium">บาท</span>
+            </span>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={hidden ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}
+              aria-pressed={hidden}
+              className="btn-tap flex size-11 items-center justify-center rounded-full"
+            >
+              {hidden ? <IconEyeOff /> : <IconEye />}
+            </button>
+          </div>
+          <PrimaryButton onClick={save} disabled={saving} aria-busy={saving}>
+            {saving && <Spinner />}
+            {justSaved && !saving && <DrawnCheck />}
+            {saving ? 'กำลังบันทึก…' : justSaved ? 'บันทึกแล้ว' : existed ? 'บันทึกการแก้ไข' : 'บันทึก'}
+          </PrimaryButton>
         </div>
-        <PrimaryButton onClick={save} disabled={saving} aria-busy={saving}>
-          {saving && <Spinner />}
-          {justSaved && !saving && <DrawnCheck />}
-          {saving ? 'กำลังบันทึก…' : justSaved ? 'บันทึกแล้ว' : existed ? 'บันทึกการแก้ไข' : 'บันทึก'}
-        </PrimaryButton>
         {existed && (
           <button
             type="button"
@@ -316,6 +359,46 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
           </button>
         )}
       </div>
+
+      {step && (
+        <Spotlight
+          key={step}
+          target={step === 1 ? dayRef : step === 2 ? hoursRef : saveRef}
+          side={step === 3 ? 'above' : 'below'}
+          arrow={step === 1 ? 'left' : step === 2 ? 'right' : 'center'}
+          step={guideSteps(noHours).indexOf(step) + 1}
+          total={guideSteps(noHours).length}
+          {...(step === 1
+            ? { title: 'วันนี้ไปทำงานไหม', body: 'แตะปุ่มให้ตรงกับวันนี้ ปุ่มสีทึบคืออันที่เลือกอยู่' }
+            : step === 2
+              ? hoursGuide(profile.payType, guideDay)
+              : { title: 'กดบันทึกได้เลย', body: 'แอปคิดเงินของวันนี้ให้แล้ว ถ้าใส่ผิด กลับมาแก้ทีหลังได้เสมอ' })}
+          onEscape={closeGuide}
+        >
+          {step === 1 ? (
+            <button type="button" onClick={closeGuide} className="btn-option h-12 flex-1 rounded-xl font-semibold">
+              ข้ามไกด์
+            </button>
+          ) : (
+            <button type="button" onClick={() => setGuide(prevStep(step, noHours))} className="btn-option h-12 flex-1 rounded-xl font-semibold">
+              ย้อนกลับ
+            </button>
+          )}
+          {step !== 3 && (
+            <button type="button" onClick={() => setGuide(nextStep(step, noHours))} className="h-12 flex-[1.6] rounded-xl bg-sage-600 font-semibold text-white">
+              {step === 1 ? 'ถูกแล้ว ไปต่อ' : hoursCta(guideDay, hours.hours1 + hours.hours15 + hours.hours2 + hours.hours3 > 0)}
+            </button>
+          )}
+          {step === 3 && replay && (
+            <button type="button" onClick={closeGuide} className="btn-tap h-12 flex-1 rounded-xl">
+              จบไกด์
+            </button>
+          )}
+        </Spotlight>
+      )}
+      {guide === 'saved' && (
+        <FirstSavedSheet message={savedMessage} canBackfill={(recordFrom ?? '') < today} onClose={() => setGuide('closed')} />
+      )}
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]">
         {toast && <p key={toast} className={`${toastLeaving ? 'animate-lift-out' : 'animate-drop-in'} rounded-full bg-ink px-4 py-2.5 text-sm text-on-ink shadow-lg`}>{toast}</p>}
