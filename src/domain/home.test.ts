@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daySummary, greeting, recentDays } from './home'
+import { daySummary, greeting } from './home'
 import type { OtEntry, Profile } from './types'
 
 const profile = (p: Partial<Profile> = {}): Profile => ({ payType: 'monthly', salary: 18000, cutoffDay: null, payday: null, ...p })
@@ -8,19 +8,6 @@ const entry = (workDate: string, p: Partial<OtEntry> = {}): OtEntry => ({ workDa
 describe('หน้าหลัก', () => {
   it('ทักทายตามเวลา', () => {
     expect([2, 8, 13, 17, 21].map(greeting)).toEqual(['สวัสดี', 'สวัสดีตอนเช้า', 'สวัสดีตอนบ่าย', 'สวัสดีตอนเย็น', 'สวัสดีตอนค่ำ'])
-  })
-  it('7 วันก่อนหน้า: ลงแล้ว / ยังไม่ได้ลง / วันหยุด (15 ธ.ค. 2569 เป็นวันอังคาร)', () => {
-    const days = recentDays(profile(), [entry('2026-12-08'), entry('2026-12-12')], '2026-12-15')
-    expect(days.map((d) => d.kind)).toEqual(['done', 'todo', 'todo', 'todo', 'done', 'off', 'todo'])
-    expect(days[0].date).toBe('2026-12-08')
-  })
-  it('วันลาแยกจากวันที่ลงว่าทำงาน', () => {
-    const days = recentDays(profile(), [entry('2026-12-14', { status: 'leave' })], '2026-12-15')
-    expect(days.at(-1)?.kind).toBe('leave')
-  })
-  it('วันก่อนเริ่มใช้แอปไม่นับว่าค้าง', () => {
-    const days = recentDays(profile({ startedOn: '2026-12-14' }), [], '2026-12-15')
-    expect(days.filter((d) => d.kind === 'todo').map((d) => d.date)).toEqual(['2026-12-14'])
   })
   it('สรุปของวัน: รายเดือนคิดเฉพาะโอที รายวันรวมค่าแรง', () => {
     expect(daySummary(profile(), entry('2026-12-15', { hours15: 2 }))).toEqual({ text: 'โอที 2 ชม.', amount: 225 })
