@@ -82,6 +82,13 @@ export function useDataActions() {
       },
       [repo, uid],
     ),
+    saveProfile: useCallback(
+      async (profile: Profile) => {
+        await repo.saveProfile(profile)
+        queryCache.set(keys.profile(uid), profile)
+      },
+      [repo, uid],
+    ),
     saveIncome: useCallback(
       async (profile: Profile, items: IncomeItem[]) => {
         await repo.saveProfile(profile)
@@ -107,7 +114,7 @@ export async function prefetchData(repo: Repo, uid: string, today = todayISO()) 
     quiet(queryCache.fetch(keys.entries(uid, monthStart, monthEnd), () => repo.listEntries(monthStart, monthEnd))),
   ])
   if (profile) {
-    const c = cycleFor(today, profile.cutoffDay)
+    const c = cycleFor(today, profile.cutoffDay, profile.cutoffOverrides)
     await quiet(queryCache.fetch(keys.entries(uid, c.start, c.end), () => repo.listEntries(c.start, c.end)))
   }
 }

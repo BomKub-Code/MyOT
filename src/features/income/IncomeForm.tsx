@@ -70,8 +70,9 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   const payTypeChanged = history !== null && payType !== savedPayType
   const salaryChanged =
     !payTypeChanged && currentSalary !== null && salaryValue !== null && salaryValue > 0 && salaryValue !== currentSalary
-  const thisCycle = cycleFor(today, cutoffDay)
-  const [nextCycle, , ...pastCycles] = selectableCycles(today, cutoffDay)
+  const overrides = history?.cutoffOverrides
+  const thisCycle = cycleFor(today, cutoffDay, overrides)
+  const [nextCycle, , ...pastCycles] = selectableCycles(today, cutoffDay, 12, 1, overrides)
   const pickedFrom = pickFrom && pastCycles.some((c) => c.start === pickFrom) ? pickFrom : pastCycles[0].start
   const fromDate: ISODate | null = { this: thisCycle.start, next: nextCycle.start, pick: pickedFrom, all: null }[fromMode]
   const usedNames = new Set(items.map((i) => i.name.trim()))
