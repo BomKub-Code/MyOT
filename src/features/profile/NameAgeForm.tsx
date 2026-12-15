@@ -99,7 +99,7 @@ export default function NameAgeForm({ initial, submitLabel, onSubmit }: Props) {
       )}
 
       <div className="sticky bottom-0 -mx-4 bg-paper/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
-        <PrimaryButton type="submit" disabled={saving}>
+        <PrimaryButton type="submit" disabled={saving} aria-busy={saving}>
           {saving ? 'กำลังบันทึก…' : submitLabel}
         </PrimaryButton>
       </div>

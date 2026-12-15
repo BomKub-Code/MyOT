@@ -46,7 +46,7 @@ export default function BottomNav() {
               onClick={(e) => go(e, i)}
               className={({ isActive }) =>
                 `flex min-h-14 flex-col items-center justify-start gap-0.5 pt-[5px] text-xs transition-colors duration-200 ${
-                  isActive ? 'font-semibold text-sage-700' : 'text-ink-muted'
+                  isActive ? 'font-semibold text-sage-700' : 'text-ink-2'
                 }`
               }
             >

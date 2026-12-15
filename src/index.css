@@ -91,6 +91,38 @@
   --color-bar-muted: #4B6656;
 }
 
+/* ปุ่มทั้งแอปใช้กฎเดียว: กดได้ = กรอบสีหลัก · เลือกอยู่ = พื้นสีหลักทึบ · กดไม่ได้ = เทาเรียบ ไม่มีกรอบ */
+@utility btn-tap {
+  border: 1.5px solid var(--color-sage-600);
+  background: var(--color-sage-25);
+  color: var(--color-sage-700);
+  font-weight: 600;
+  transition: transform 150ms ease-out, background-color 150ms ease-out;
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+    background: var(--color-sage-50);
+  }
+  &:disabled {
+    border-color: transparent;
+    background: var(--color-fill);
+    color: var(--color-icon);
+    cursor: not-allowed;
+  }
+}
+/* ตัวเลือกในกลุ่ม (เลือกได้ทีละอัน) */
+@utility btn-option {
+  border: 1.5px solid var(--color-icon);
+  background: var(--color-card);
+  color: var(--color-ink);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  &[aria-checked='true'] {
+    border-color: var(--color-sage-600);
+    background: var(--color-sage-600);
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);

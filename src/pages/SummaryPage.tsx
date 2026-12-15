@@ -79,7 +79,7 @@ export default function SummaryPage() {
     hours: s.hours[k],
     amount: s.ot[k],
   }))
-  const navBtn = 'flex size-12 items-center justify-center rounded-full border border-line bg-card disabled:opacity-35'
+  const navBtn = 'flex size-12 items-center justify-center rounded-full btn-tap'
 
   return (
     <div className="animate-rise-in flex flex-col gap-3 tabular-nums">
@@ -91,11 +91,11 @@ export default function SummaryPage() {
             type="button"
             onClick={() => setEditingCutoff(true)}
             aria-label={`${formatDayMonth(cycle.start)} ถึง ${formatDayMonth(cycle.end)} ${cutoffText} แตะเพื่อเปลี่ยนวันตัดรอบของรอบนี้`}
-            className="-mx-1 flex min-h-11 items-center gap-1 self-start rounded-lg px-1 text-left text-sm text-ink-muted"
+            className="btn-tap mt-1 flex min-h-11 items-center gap-2 self-start rounded-xl px-3 py-1.5 text-left text-sm"
           >
             <span>
               {formatDayMonth(cycle.start)} – {formatDayMonth(cycle.end)} ·{' '}
-              <span className={cutoffMoved ? 'font-semibold text-sage-700' : ''}>{cutoffText}</span> · {payText}
+              {cutoffText} · {payText}
             </span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-sage-600">
               <path d="M16 4.5a2 2 0 0 1 3 3L8 18.5l-4 1 1-4z" />
@@ -122,7 +122,7 @@ export default function SummaryPage() {
             type="button"
             onClick={toggle}
             aria-pressed={hidden}
-            className="flex h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-sage-600"
+            className="btn-tap flex h-11 items-center gap-1.5 rounded-full px-3 text-sm"
           >
             {hidden ? <IconEyeOff /> : <IconEye />}
             {hidden ? 'แสดง' : 'ซ่อน'}
@@ -134,7 +134,7 @@ export default function SummaryPage() {
         <p className="mt-1 text-sm text-ink-muted">
           {s.payType === 'daily' ? 'ค่าแรง' : 'เงินเดือน'}และเงินพิเศษ {money(s.base)} · โอที {money(s.ot.total)}
         </p>
-        <p className="mt-2.5 flex h-8 items-center gap-1.5 self-start rounded-full bg-sage-25 px-3 text-sm font-semibold text-sage-700">
+        <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-ink-2">
           <IconCalendar size={16} />
           เงินเข้า {formatDayMonth(payday)} · {pay.label}
         </p>
@@ -144,7 +144,7 @@ export default function SummaryPage() {
         <Card className="flex flex-col gap-2 rounded-[20px] px-5 py-4">
           <p className="font-semibold">ยังไม่มีบันทึกในรอบนี้</p>
           <p className="text-sm text-ink-muted">ยอดด้านบนยังไม่รวมโอที บันทึกชั่วโมงแล้วยอดจะอัปเดตเอง</p>
-          <Link to="/record" className="flex h-11 items-center font-semibold text-sage-700">
+          <Link to="/record" className="btn-tap flex h-12 items-center justify-center rounded-xl">
             ไปบันทึกวันนี้ →
           </Link>
         </Card>

@@ -10,7 +10,7 @@ export function PrimaryButton({ className = '', ...props }: ButtonHTMLAttributes
     <button
       type="button"
       {...props}
-      className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-sage-600 text-lg font-semibold text-white transition active:scale-[0.98] disabled:opacity-60 ${className}`}
+      className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-sage-600 text-lg font-semibold text-white transition active:scale-[0.98] disabled:active:scale-100 disabled:not-aria-busy:bg-fill disabled:not-aria-busy:text-icon aria-busy:opacity-75 ${className}`}
     />
   )
 }
@@ -46,11 +46,7 @@ export function ChoiceButtons<T extends string>({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(o.value)}
-            className={`h-11 flex-1 rounded-xl text-[15px] ${
-              selected
-                ? 'border-[1.5px] border-sage-600 bg-sage-50 font-bold text-sage-700'
-                : 'border border-field-line bg-card text-ink'
-            }`}
+            className="btn-option h-11 flex-1 rounded-xl text-[15px]"
           >
             {o.label}
           </button>
@@ -67,7 +63,7 @@ export function IconButton({ label, className = '', ...props }: ButtonHTMLAttrib
       aria-label={label}
       title={label}
       {...props}
-      className={`flex size-11 shrink-0 items-center justify-center rounded-xl text-ink-muted ${className}`}
+      className={`flex size-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-danger bg-card text-danger ${className}`}
     />
   )
 }
@@ -77,7 +73,7 @@ export function Segmented<T extends string>({
   label, options, value, onChange, grid = false,
 }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; grid?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className={`${grid ? 'grid grid-cols-2' : 'flex'} gap-1 rounded-2xl bg-fill p-1`}>
+    <div role="radiogroup" aria-label={label} className={`${grid ? 'grid grid-cols-2' : 'flex'} gap-2`}>
       {options.map((o) => {
         const selected = o.value === value
         return (
@@ -87,9 +83,7 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(o.value)}
-            className={`h-11 flex-1 rounded-xl text-[15px] transition ${
-              selected ? 'bg-card font-bold text-sage-700 shadow-[0_1px_2px_rgba(47,52,55,0.1)]' : 'text-ink-2'
-            }`}
+            className="btn-option h-12 flex-1 rounded-xl text-[15px]"
           >
             {o.label}
           </button>

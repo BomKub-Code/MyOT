@@ -283,7 +283,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
                 type="button"
                 onClick={() => updateItem(it.key, { perDay: !it.perDay })}
                 aria-label={it.perDay ? 'จ่ายต่อวัน แตะเพื่อเปลี่ยนเป็นต่อเดือน' : 'จ่ายต่อเดือน แตะเพื่อเปลี่ยนเป็นต่อวัน'}
-                className="h-11 w-16 shrink-0 rounded-xl border border-field-line bg-card text-sm font-semibold text-sage-700"
+                className="btn-tap h-11 w-16 shrink-0 rounded-xl text-sm"
               >
                 {it.perDay ? '/วัน' : '/เดือน'}
               </button>
@@ -299,7 +299,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             <button
               type="button"
               onClick={() => addItem()}
-              className="flex h-13 w-full items-center gap-2 px-1 text-[15px] font-semibold text-sage-700"
+              className="btn-tap my-2.5 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px]"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                 <path d="M5 12h14" />
@@ -316,7 +316,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
                 key={s.name}
                 type="button"
                 onClick={() => addItem(s.name, s.perDay)}
-                className="h-9 rounded-full border border-field-line bg-card px-3 text-sm text-ink-soft"
+                className="btn-tap h-10 rounded-full px-3.5 text-sm"
               >
                 + {s.name}
               </button>
@@ -337,7 +337,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
       )}
 
       <div className="sticky bottom-0 -mx-4 bg-paper/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
-        <PrimaryButton type="submit" disabled={saving}>
+        <PrimaryButton type="submit" disabled={saving} aria-busy={saving}>
           {saving ? 'กำลังบันทึก…' : submitLabel}
         </PrimaryButton>
       </div>
@@ -380,7 +380,7 @@ function DayChoiceCard({ id, title, hint, selectLabel, mode, day, onMode, onDay 
           disabled={mode === 'end'}
           value={day}
           onChange={(e) => onDay(Number(e.target.value))}
-          className="h-11 w-20 rounded-xl border border-field-line bg-field px-2.5 text-base font-semibold disabled:opacity-40"
+          className="h-11 w-20 rounded-xl border border-field-line bg-field px-2.5 text-base font-semibold disabled:border-transparent disabled:bg-fill disabled:text-icon"
         >
           {DAY_OPTIONS.map((d) => (
             <option key={d} value={d}>
@@ -431,7 +431,7 @@ function SalaryFromChoice({ id, word, mode, onMode, thisCycle, nextCycle, pastCy
               aria-checked={selected}
               onClick={() => onMode(o.value)}
               className={`flex min-h-13 items-center gap-3 rounded-xl px-3 py-2 text-left ${
-                selected ? 'border-[1.5px] border-sage-600 bg-sage-50' : 'border border-field-line bg-card'
+                selected ? 'border-[1.5px] border-sage-600 bg-sage-50' : 'border-[1.5px] border-icon bg-card'
               }`}
             >
               <span
