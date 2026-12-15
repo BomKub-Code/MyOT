@@ -4,7 +4,7 @@ import { entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profi
 describe('mappers', () => {
   it('profile: แถว ↔ แอป (numeric ที่มาเป็นสตริงถูกแปลงเป็นตัวเลข)', () => {
     expect(profileFromRow({ user_id: 'u', salary: '18000.00', cutoff_day: 20, payday: null })).toEqual({
-      payType: 'monthly', workWeek: 'mon-fri', salary: 18000, salaryChanges: [], cutoffDay: 20, cutoffOverrides: {}, payday: null,
+      displayName: null, birthYear: null, payType: 'monthly', workWeek: 'mon-fri', salary: 18000, salaryChanges: [], cutoffDay: 20, cutoffOverrides: {}, payday: null,
     })
     expect(profileToRow('u', { salary: 18000, cutoffDay: null, payday: 25 })).toMatchObject({
       user_id: 'u', pay_type: 'monthly', salary: 18000, cutoff_day: null, payday: 25,
@@ -12,7 +12,7 @@ describe('mappers', () => {
   })
 
   it('profile: ค่าแรงรายวันไปแล้วกลับได้ค่าเดิม', () => {
-    const p = { payType: 'daily' as const, workWeek: 'mon-sat' as const, salary: 400, salaryChanges: [], cutoffDay: null, cutoffOverrides: { '2026-12': '2026-12-29' }, payday: null }
+    const p = { displayName: 'สมชาย', birthYear: 1998, payType: 'daily' as const, workWeek: 'mon-sat' as const, salary: 400, salaryChanges: [], cutoffDay: null, cutoffOverrides: { '2026-12': '2026-12-29' }, payday: null }
     const row = profileToRow('u', p)
     expect(row.pay_type).toBe('daily')
     expect(row.work_week).toBe('mon-sat')
@@ -20,7 +20,7 @@ describe('mappers', () => {
   })
 
   it('profile: ประวัติเงินเดือน (jsonb) ไปแล้วกลับได้ค่าเดิม', () => {
-    const p = { payType: 'monthly' as const, workWeek: 'mon-fri' as const, salary: 18000, salaryChanges: [{ from: '2026-12-21', salary: 19000 }], cutoffDay: 20, cutoffOverrides: {}, payday: 5 }
+    const p = { displayName: null, birthYear: null, payType: 'monthly' as const, workWeek: 'mon-fri' as const, salary: 18000, salaryChanges: [{ from: '2026-12-21', salary: 19000 }], cutoffDay: 20, cutoffOverrides: {}, payday: 5 }
     const row = profileToRow('u', p)
     expect(row.salary_changes).toEqual(p.salaryChanges)
     expect(profileFromRow({ ...row, salary_changes: [{ from: '2026-12-21', salary: '19000' }] })).toEqual(p)

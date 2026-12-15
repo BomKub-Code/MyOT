@@ -6,6 +6,7 @@ import { Bone } from '../components/Skeleton'
 import { useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { todayISO } from '../domain/dates'
 import { formatAmountInput } from '../domain/number'
+import { ageFromBirthYear } from '../domain/person'
 import { RATE_INFO, visibleRates } from '../domain/rates'
 import { salaryForDate } from '../domain/salary'
 import { ACCENT_OPTIONS, useAccent, useThemePref, type ThemePref } from '../lib/theme'
@@ -31,6 +32,16 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="px-1 text-[26px] leading-snug font-bold">ตั้งค่า</h1>
+
+      <Section title="ข้อมูลของคุณ">
+        {data && (
+          <>
+            <Row label="ชื่อ" value={data.profile.displayName ?? '-'} />
+            <Row label="อายุ" value={data.profile.birthYear ? `${ageFromBirthYear(data.profile.birthYear)} ปี` : 'ไม่ระบุ'} />
+          </>
+        )}
+        <EditLink to="/settings/profile">แก้ไขชื่อและอายุ</EditLink>
+      </Section>
 
       <Section title="รายได้">
         {data ? (
@@ -165,7 +176,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-h-[50px] items-center justify-between gap-3">
       <span className="min-w-0 truncate">{label}</span>
-      <span className="shrink-0 font-semibold">{value}</span>
+      <span className="max-w-[65%] shrink-0 truncate font-semibold">{value}</span>
     </div>
   )
 }
