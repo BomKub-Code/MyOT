@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { Card, ChoiceButtons } from '../components/ui'
 import { Bone } from '../components/Skeleton'
 import { useIncomeItemsQuery, useProfileQuery } from '../data/queries'
+import { isOfflineRepo, useRepo } from '../data/useRepo'
+import SignOutSheet from '../features/profile/SignOutSheet'
 import { todayISO } from '../domain/dates'
 import { formatAmountInput } from '../domain/number'
 import { ageFromBirthYear } from '../domain/person'
@@ -22,11 +24,13 @@ export default function SettingsPage() {
   const [theme, setTheme] = useThemePref()
   const [accent, setAccent] = useAccent()
 
-  const handleSignOut = async () => {
-    const msg = user?.isGuest
-      ? 'ออกจากโหมดทดลองใช่ไหม ข้อมูลทดลองยังเก็บอยู่ในเครื่องนี้'
-      : 'ออกจากระบบใช่ไหม'
-    if (window.confirm(msg)) await signOut()
+  const repo = useRepo()
+  const [signingOut, setSigningOut] = useState<{ unsent: number } | null>(null)
+
+  const askSignOut = async () => {
+    if (!isOfflineRepo(repo)) return setSigningOut({ unsent: 0 })
+    if (repo.pendingCount() > 0 && navigator.onLine) await repo.flush().catch(() => {}) // ลองส่งที่ค้างให้ก่อน
+    setSigningOut({ unsent: repo.pendingCount() })
   }
 
   return (
@@ -150,6 +154,9 @@ export default function SettingsPage() {
         <EditLink to="/settings/help" icon={<><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7" /><path d="M12 16.8v.1" /></>}>
           วิธีใช้และคำถามที่เจอบ่อย
         </EditLink>
+        <EditLink to="/privacy" icon={<><path d="M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6z" /><path d="M9 12l2.2 2.2L15.2 10" /></>}>
+          นโยบายความเป็นส่วนตัว
+        </EditLink>
       </Section>
 
       <Section title="บัญชี">
@@ -161,7 +168,7 @@ export default function SettingsPage() {
 
       <button
         type="button"
-        onClick={handleSignOut}
+        onClick={askSignOut}
         className="flex h-13 items-center justify-center gap-2 rounded-2xl border-[1.5px] border-danger bg-card font-semibold text-danger"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -177,6 +184,10 @@ export default function SettingsPage() {
       </Link>
       </div>
       </div>
+
+      {signingOut && (
+        <SignOutSheet isGuest={user?.isGuest ?? false} unsent={signingOut.unsent} onSignOut={signOut} onClose={() => setSigningOut(null)} />
+      )}
     </div>
   )
 }
