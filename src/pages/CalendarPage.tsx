@@ -63,7 +63,7 @@ export default function CalendarPage() {
   }
 
   const navBtn =
-    'flex size-12 items-center justify-center rounded-full border border-line bg-card text-ink disabled:opacity-35'
+    'flex size-12 items-center justify-center rounded-full btn-tap'
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,7 +114,7 @@ export default function CalendarPage() {
         </div>
       </Card>
 
-      <p className="-mt-1.5 px-1 text-[13px] text-ink-muted">แตะวันที่เพื่อดู แก้ไข หรือตั้งเป็นวันลา</p>
+      <p className="-mt-1.5 px-1 text-[13px] text-ink-muted">วันที่มีกรอบแตะได้ เพื่อดู แก้ไข หรือตั้งเป็นวันลา</p>
 
       <Card className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-[20px] px-[18px] py-4 text-sm text-ink-3">
         {(view?.rates ?? visibleRates(profile?.payType)).map((k) => (
@@ -122,8 +122,8 @@ export default function CalendarPage() {
             เรท {RATE_INFO[k].label}
           </Legend>
         ))}
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-leave bg-chip" />}>ลา / หยุดยาว</Legend>
-        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-line-dash" />}>ยังไม่บันทึก</Legend>
+        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-icon bg-chip" />}>ลา / หยุดยาว</Legend>
+        <Legend swatch={<span className="h-3.5 w-[18px] rounded border border-dashed border-icon bg-card" />}>ยังไม่บันทึก</Legend>
         <Legend swatch={<span className="h-3.5 w-[18px] rounded border-2 border-sage-600 bg-sage-25" />}>วันนี้</Legend>
         <Legend swatch={<span className="rounded-md bg-sage-50 px-1 text-[10px] font-semibold text-sage-700">ตัดรอบ</span>}>วันตัดรอบ</Legend>
         <Legend swatch={<span className="rounded-md bg-rate-3-tint px-1 text-[10px] font-semibold text-rate-3-ink">เงินเข้า</span>}>วันเงินเข้า</Legend>

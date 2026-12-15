@@ -13,7 +13,7 @@ export default function EditProfilePage() {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
       <header className="flex flex-col gap-1 px-1">
-        <Link to="/settings" className="-ml-1.5 flex min-h-11 items-center gap-1 self-start font-semibold text-sage-600">
+        <Link to="/settings" className="btn-tap mb-2 flex min-h-11 items-center gap-1 self-start rounded-full pr-4 pl-2.5">
           <IconChevronLeft />
           ตั้งค่า
         </Link>

@@ -51,7 +51,7 @@ export default function DeleteAccountPage() {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <header className="flex flex-col gap-1 px-1">
-        <Link to="/settings" className="-ml-1.5 flex min-h-11 items-center gap-1 self-start font-semibold text-sage-600">
+        <Link to="/settings" className="btn-tap mb-2 flex min-h-11 items-center gap-1 self-start rounded-full pr-4 pl-2.5">
           <IconChevronLeft />
           ตั้งค่า
         </Link>
@@ -130,12 +130,13 @@ export default function DeleteAccountPage() {
           <button
             type="submit"
             disabled={!understood || deleting}
-            className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-danger text-lg font-semibold text-white disabled:opacity-45"
+            aria-busy={deleting}
+            className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-danger text-lg font-semibold text-white disabled:not-aria-busy:bg-fill disabled:not-aria-busy:text-icon"
           >
             {deleting && <Spinner />}
             {deleting ? 'กำลังลบ…' : 'ลบบัญชีถาวร'}
           </button>
-          <Link to="/settings" className="flex h-12 items-center justify-center font-semibold text-sage-700">
+          <Link to="/settings" className="btn-tap flex h-13 items-center justify-center rounded-2xl">
             ยกเลิก
           </Link>
         </div>

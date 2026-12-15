@@ -32,7 +32,7 @@ export default function SetupPage() {
           <button
             type="button"
             onClick={() => setStep(1)}
-            className="-ml-1.5 flex min-h-11 items-center gap-1 self-start font-semibold text-sage-600"
+            className="btn-tap mb-2 flex min-h-11 items-center gap-1 self-start rounded-full pr-4 pl-2.5"
           >
             <IconChevronLeft />
             ย้อนกลับ

@@ -197,15 +197,15 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         <div className="flex items-center justify-between gap-2">
           <p className="text-[15px] text-ink-muted">{subtitle} · แตะวันที่เพื่อเปลี่ยนวัน</p>
           {!isToday && (
-            <Link to="/record" className="flex min-h-11 items-center text-sm font-semibold text-sage-700">
+            <Link to="/record" className="btn-tap flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm">
               กลับไปวันนี้
             </Link>
           )}
         </div>
         <h1 className="text-2xl leading-snug font-bold">
-          <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-2">
+          <label className="btn-tap relative mt-1 inline-flex min-h-13 cursor-pointer items-center gap-2 rounded-2xl px-3.5 text-xl has-focus-visible:outline-2">
             {formatThaiDate(date)}
-            <IconChevronDown className="text-sage-600" />
+            <IconChevronDown />
             <input
               type="date"
               aria-label={`เปลี่ยนวันที่ ตอนนี้คือ ${formatThaiDate(date)}`}
@@ -257,7 +257,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
               type="button"
               onClick={() => setShowAllRates(!showAllRates)}
               aria-expanded={showAllRates}
-              className="flex min-h-11 items-center self-start px-1 text-sm font-semibold text-sage-700"
+              className="btn-tap flex min-h-11 items-center self-start rounded-full px-4 text-sm"
             >
               {showAllRates ? 'แสดงเฉพาะเรทที่ใช้' : 'บริษัทจ่ายเรทอื่นด้วย? แสดงทุกเรท'}
             </button>
@@ -295,12 +295,12 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
             onClick={toggle}
             aria-label={hidden ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}
             aria-pressed={hidden}
-            className="flex size-11 items-center justify-center rounded-full text-ink-3"
+            className="btn-tap flex size-11 items-center justify-center rounded-full"
           >
             {hidden ? <IconEyeOff /> : <IconEye />}
           </button>
         </div>
-        <PrimaryButton onClick={save} disabled={saving}>
+        <PrimaryButton onClick={save} disabled={saving} aria-busy={saving}>
           {saving && <Spinner />}
           {justSaved && !saving && <DrawnCheck />}
           {saving ? 'กำลังบันทึก…' : justSaved ? 'บันทึกแล้ว' : existed ? 'บันทึกการแก้ไข' : 'บันทึก'}
@@ -309,7 +309,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
           <button
             type="button"
             onClick={remove}
-            className="flex h-13 items-center justify-center gap-2 rounded-2xl border border-danger-line bg-card font-semibold text-danger"
+            className="flex h-13 items-center justify-center gap-2 rounded-2xl border-[1.5px] border-danger bg-card font-semibold text-danger"
           >
             <IconTrash />
             ลบบันทึกของ{dayWord}
