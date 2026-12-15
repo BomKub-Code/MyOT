@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { IconChevronLeft, IconChevronRight, IconClose, IconMinus, IconPlus } from '../../components/icons'
+import LoadError from '../../components/LoadError'
 import Sheet from '../../components/Sheet'
 import { Bone } from '../../components/Skeleton'
 import { PrimaryButton, Spinner } from '../../components/ui'
@@ -27,14 +28,22 @@ type Props = {
 
 /** แผ่นลงบันทึก 2 ขั้น: วันนั้นเป็นยังไง → กี่ชั่วโมง */
 export default function RecordSheet(props: Props) {
-  const profile = useProfileQuery().data
-  const items = useIncomeItemsQuery().data
-  const entry = useEntryQuery(props.date).data
+  const profileQ = useProfileQuery()
+  const itemsQ = useIncomeItemsQuery()
+  const entryQ = useEntryQuery(props.date)
+  const [profile, items, entry] = [profileQ.data, itemsQ.data, entryQ.data]
   return (
     <Sheet label={`ลงบันทึก ${formatThaiDate(props.date)}`} onClose={props.onClose}>
       {(close) =>
         profile && items && entry !== undefined ? (
           <Body {...props} profile={profile} items={items} entry={entry} close={close} />
+        ) : profileQ.error || itemsQ.error || entryQ.error ? (
+          <>
+            <LoadError />
+            <button type="button" onClick={() => close()} className="btn-option h-[50px] shrink-0 rounded-[14px] font-semibold">
+              ปิด
+            </button>
+          </>
         ) : (
           <div aria-busy="true" aria-label="กำลังโหลด" className="flex flex-col gap-3">
             <Bone className="h-12 w-48" />
