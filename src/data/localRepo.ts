@@ -1,7 +1,7 @@
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
 import type { Repo } from './repo'
 
-type Store = { profile: Profile | null; items: IncomeItem[]; entries: Record<string, OtEntry> }
+type Store = { profile: Profile | null; items: IncomeItem[]; entries: Record<string, OtEntry>; visits?: string[] }
 
 /** เก็บข้อมูลใน localStorage ของเบราว์เซอร์ ใช้ในโหมดทดลอง */
 export function createLocalRepo(userId: string): Repo {
@@ -51,6 +51,14 @@ export function createLocalRepo(userId: string): Repo {
       update((s) => {
         delete s.entries[date]
       })
+    },
+    async recordVisits(dates) {
+      update((s) => {
+        s.visits = [...new Set([...(s.visits ?? []), ...dates])].sort()
+      })
+    },
+    async listVisits(start, end) {
+      return (read().visits ?? []).filter((d) => d >= start && d <= end)
     },
     // โหมดทดลอง: ลบข้อมูลในเครื่อง (ไม่มีที่ส่งแบบสอบถาม)
     async deleteAccount() {

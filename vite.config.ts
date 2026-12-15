@@ -32,7 +32,8 @@ export default defineConfig({
         short_name: 'MyOT',
         description: 'MyOT – จดชั่วโมงโอทีและดูรายได้ของตัวเอง',
         lang: 'th',
-        start_url: '/record',
+        id: '/record', // คงตัวตนเดิมของแอปที่ติดตั้งไปแล้ว
+        start_url: '/home',
         scope: '/',
         display: 'standalone',
         orientation: 'any',
