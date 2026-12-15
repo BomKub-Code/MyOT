@@ -22,21 +22,33 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
   const [picked, setPicked] = useState<ISODate>(cycle.end)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [closing, setClosing] = useState(false)
   const selectedRef = useRef<HTMLButtonElement>(null)
+
+  // ปิดแบบเลื่อนลง (0.18 วิ เร็วกว่าตอนเปิด) แล้วค่อยเอาออกจากหน้า
+  const requestClose = () => {
+    if (closing) return
+    setClosing(true)
+    setTimeout(onClose, 180)
+  }
+  const closeRef = useRef(requestClose)
+  useEffect(() => {
+    closeRef.current = requestClose
+  })
 
   useEffect(() => {
     selectedRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
 
   const save = async (end: ISODate | null) => {
     setSaving(true)
     setError(null)
     try {
       await onSave(end)
-      onClose()
+      requestClose()
     } catch (err) {
       setError(err instanceof NetworkError ? 'ต้องต่อเน็ตก่อนจึงจะเปลี่ยนวันตัดรอบได้' : 'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')
       setSaving(false)
@@ -49,13 +61,17 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
 
   // วางที่ body: หน้าที่มีแอนิเมชันเลื่อน (transform) จะทำให้ fixed ติดอยู่ในหน้าและอยู่ใต้เมนูล่าง
   return createPortal(
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-30 flex items-end justify-center">
+      <div
+        aria-hidden="true"
+        onClick={requestClose}
+        className={`absolute inset-0 bg-black/40 ${closing ? 'animate-fade-out' : 'animate-fade-in'}`}
+      />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="cutoff-title"
-        onClick={(e) => e.stopPropagation()}
-        className="animate-rise-in flex w-full max-w-md flex-col gap-4 rounded-t-[24px] bg-card px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className={`${closing ? 'animate-sheet-down' : 'animate-sheet-up'} relative flex w-full max-w-md flex-col gap-4 rounded-t-[24px] bg-card px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]`}
       >
         <div>
           <h2 id="cutoff-title" className="text-lg font-bold">
@@ -81,7 +97,7 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
                 onClick={() => setPicked(d)}
                 className={`flex h-13 flex-col items-center justify-center rounded-xl leading-tight ${
                   selected
-                    ? 'border-[1.5px] border-sage-600 bg-sage-50 font-bold text-sage-700'
+                    ? 'animate-pop border-[1.5px] border-sage-600 bg-sage-50 font-bold text-sage-700'
                     : d === normal
                       ? 'border border-dashed border-sage-600 bg-card'
                       : 'border border-field-line bg-card'
@@ -119,7 +135,7 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
               ใช้วันตัดปกติ ({formatDayMonth(normal)})
             </button>
           )}
-          <button type="button" onClick={onClose} className="flex h-11 items-center justify-center text-ink-muted">
+          <button type="button" onClick={requestClose} className="flex h-11 items-center justify-center text-ink-muted">
             ยกเลิก
           </button>
         </div>

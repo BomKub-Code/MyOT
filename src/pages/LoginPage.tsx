@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../auth/useAuth'
+import { Spinner } from '../components/ui'
 
 export default function LoginPage() {
   const { signInWithGoogle, signInAsGuest } = useAuth()
@@ -20,7 +21,7 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <div className="flex flex-1 flex-col justify-center gap-5">
-        <div className="flex size-16 items-center justify-center rounded-[20px] bg-sage-50">
+        <div className="animate-rise-far flex size-16 items-center justify-center rounded-[20px] bg-sage-50">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-sage-600" aria-hidden="true">
             <circle cx="12" cy="13" r="8" />
             <path d="M12 9v4l2.5 2" />
@@ -28,8 +29,8 @@ export default function LoginPage() {
           </svg>
         </div>
         <div className="flex flex-col gap-2">
-          <h1 className="text-[34px] leading-tight font-bold">MyOT</h1>
-          <p className="text-[17px] leading-relaxed text-ink-soft">
+          <h1 className="animate-rise-far delay-1 text-[34px] leading-tight font-bold">MyOT</h1>
+          <p className="animate-rise-far delay-2 text-[17px] leading-relaxed text-ink-soft">
             จดชั่วโมงโอทีได้ในไม่กี่วินาที
             <br />
             แล้วดูว่าเดือนนี้ได้เงินเท่าไหร่ ไม่ต้องคิดเลขเอง
@@ -37,13 +38,14 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-5 rounded-[20px] border border-line bg-card px-5 py-6">
+      <div className="animate-rise-far delay-3 flex flex-col gap-5 rounded-[20px] border border-line bg-card px-5 py-6">
         <button
           type="button"
           onClick={handleLogin}
           disabled={busy}
           className="flex h-14 items-center justify-center gap-2.5 rounded-[14px] bg-sage-600 text-lg font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
         >
+          {busy && <Spinner />}
           {busy ? 'กำลังไปที่ Google…' : 'เข้าสู่ระบบด้วย Google'}
         </button>
         {error && (

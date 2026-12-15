@@ -113,7 +113,10 @@ export default function SettingsPage() {
                     selected ? 'border-ink' : 'border-transparent'
                   }`}
                 >
-                  <span className="flex size-9 items-center justify-center rounded-full text-white" style={{ background: o.swatch }}>
+                  <span
+                    className={`flex size-9 items-center justify-center rounded-full text-white ${selected ? 'animate-pop' : ''}`}
+                    style={{ background: o.swatch }}
+                  >
                     {selected && (
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M5 12.5l4.5 4.5L19 7.5" />

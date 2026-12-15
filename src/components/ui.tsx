@@ -10,8 +10,22 @@ export function PrimaryButton({ className = '', ...props }: ButtonHTMLAttributes
     <button
       type="button"
       {...props}
-      className={`h-14 w-full rounded-2xl bg-sage-600 text-lg font-semibold text-white transition active:scale-[0.98] disabled:opacity-60 ${className}`}
+      className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-sage-600 text-lg font-semibold text-white transition active:scale-[0.98] disabled:opacity-60 ${className}`}
     />
+  )
+}
+
+/** วงหมุนระหว่างรอ (ใช้บนปุ่มสีหลัก) */
+export function Spinner() {
+  return <span aria-hidden="true" className="size-[18px] shrink-0 animate-spin rounded-full border-[2.5px] border-white/40 border-t-white" />
+}
+
+/** เครื่องหมายถูกที่วาดเส้นตอนขึ้น (หลังบันทึกสำเร็จ) */
+export function DrawnCheck() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" className="animate-draw" />
+    </svg>
   )
 }
 
