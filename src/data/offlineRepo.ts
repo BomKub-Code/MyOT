@@ -11,6 +11,7 @@ type Cache = {
   items: IncomeItem[]
   entries: Record<ISODate, OtEntry>
   pending: PendingOp[]
+  avatarImage?: string | null // สำเนารูปที่อัปโหลด
   pendingVisits?: ISODate[] // วันที่เข้าแอปตอนไม่มีเน็ต ส่งพร้อมครั้งถัดไป
 }
 
@@ -153,6 +154,27 @@ export function createOfflineRepo(remote: Repo, userId: string, storage: Storage
         if (!isNetwork(e)) throw e
         queue({ kind: 'delete', date })
       }
+    },
+
+    async getAvatarImage() {
+      try {
+        const image = await remote.getAvatarImage()
+        update((c) => {
+          c.avatarImage = image
+        })
+        return image
+      } catch (e) {
+        if (isNetwork(e)) return read().avatarImage ?? null
+        throw e
+      }
+    },
+
+    // เปลี่ยนรูปต้องต่อเน็ต เหมือนการแก้โปรไฟล์
+    async saveAvatarImage(image) {
+      await remote.saveAvatarImage(image)
+      update((c) => {
+        c.avatarImage = image
+      })
     },
 
     // เก็บลงเครื่องก่อน ส่งสำเร็จค่อยเอาออก · ไม่นับเป็นรายการค้างที่โชว์ผู้ใช้ เพราะไม่ใช่ข้อมูลที่ผู้ใช้กรอก

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profileToRow } from './mappers'
+import type { Profile } from '../domain/types'
 
 describe('mappers', () => {
   it('profile: แถว ↔ แอป (numeric ที่มาเป็นสตริงถูกแปลงเป็นตัวเลข)', () => {
@@ -11,6 +12,12 @@ describe('mappers', () => {
     })
   })
 
+  it('profile: รูปโปรไฟล์ไปแล้วกลับได้ค่าเดิม ไม่เคยเลือก = ไม่มีช่อง', () => {
+    const p: Profile = { salary: 18000, cutoffDay: null, payday: null, avatar: { kind: 'letter', color: 'pink' } }
+    expect(profileFromRow(profileToRow('u1', p)).avatar).toEqual(p.avatar)
+    expect(profileToRow('u1', { ...p, avatar: undefined }).avatar).toBeNull()
+    expect(profileFromRow(profileToRow('u1', { ...p, avatar: undefined }))).not.toHaveProperty('avatar')
+  })
   it('profile: ค่าแรงรายวันไปแล้วกลับได้ค่าเดิม', () => {
     const p = { displayName: 'สมชาย', birthYear: 1998, payType: 'daily' as const, workWeek: 'mon-sat' as const, salary: 400, salaryChanges: [], cutoffDay: null, cutoffOverrides: { '2026-12': '2026-12-29' }, payday: null }
     const row = profileToRow('u', p)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useAuth } from '../auth/useAuth'
+import type { Avatar } from '../domain/avatar'
 import { addDays, todayISO, lastDayOfMonth, makeISO, parts, type ISODate } from '../domain/dates'
 import { cycleFor, firstRecordDate } from '../domain/pay'
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
@@ -31,6 +32,7 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>): { data: T
 
 const keys = {
   profile: (uid: string) => `${uid}|profile`,
+  avatar: (uid: string) => `${uid}|avatar`,
   items: (uid: string) => `${uid}|items`,
   entry: (uid: string, date: ISODate) => `${uid}|entry|${date}`,
   entries: (uid: string, start: ISODate, end: ISODate) => `${uid}|entries|${start}|${end}`,
@@ -43,6 +45,12 @@ function useUid() {
 export function useProfileQuery() {
   const repo = useRepo()
   return useQuery<Profile | null>(keys.profile(useUid()), () => repo.getProfile())
+}
+/** รูปที่อัปโหลด โหลดเฉพาะตอนที่ผู้ใช้เลือกใช้รูปแบบนี้ */
+export function useAvatarImageQuery(enabled: boolean) {
+  const repo = useRepo()
+  const uid = useUid()
+  return useQuery<string | null>(enabled ? keys.avatar(uid) : null, () => repo.getAvatarImage())
 }
 export function useIncomeItemsQuery() {
   const repo = useRepo()
@@ -119,6 +127,19 @@ export function useDataActions() {
       async (profile: Profile) => {
         await repo.saveProfile(profile)
         queryCache.set(keys.profile(uid), profile)
+      },
+      [repo, uid],
+    ),
+    /** image = รูปที่ใช้คู่กับแบบ "photo" · แบบอื่นส่ง null เพื่อลบรูปเก่าออกจากระบบ ไม่เก็บไว้โดยไม่ได้ใช้ */
+    saveAvatar: useCallback(
+      async (profile: Profile, avatar: Avatar, image: string | null) => {
+        const had = profile.avatar?.kind === 'photo'
+        if (image) await repo.saveAvatarImage(image)
+        const next = { ...profile, avatar }
+        await repo.saveProfile(next)
+        if (!image && had) await repo.saveAvatarImage(null)
+        queryCache.set(keys.avatar(uid), image)
+        queryCache.set(keys.profile(uid), next)
       },
       [repo, uid],
     ),

@@ -1,5 +1,7 @@
 // ตรงกับตารางใน supabase/schema.sql
 
+import type { Avatar } from './avatar'
+
 export type DayStatus = 'work' | 'off' | 'leave'
 
 /** วันตัดรอบที่เลื่อนเฉพาะบางเดือน: "YYYY-MM" (เดือนของรอบ) → วันตัดรอบ YYYY-MM-DD */
@@ -17,6 +19,7 @@ export type SalaryChange = { from: string; salary: number }
 export type Profile = {
   startedOn?: string // วันที่เริ่มใช้แอป YYYY-MM-DD (อ่านจาก created_at ไม่มี = ไม่จำกัดวันย้อนหลัง)
   displayName?: string | null // ชื่อที่อยากให้เรียก (ไม่มี = ยังไม่ได้ตั้ง → ถามครั้งเดียว)
+  avatar?: Avatar | null // แบบรูปโปรไฟล์ (ไม่มี = ตัวละครพื้นเขียว)
   birthYear?: number | null // ปีเกิด ค.ศ. จากอายุที่ผู้ใช้ใส่ (ไม่บังคับ)
   payType?: PayType // ไม่มี = monthly (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
   workWeek?: WorkWeek // ไม่มี = mon-fri

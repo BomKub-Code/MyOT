@@ -5,6 +5,7 @@ import { Card, ChoiceButtons } from '../components/ui'
 import { Bone } from '../components/Skeleton'
 import { useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { isOfflineRepo, useRepo } from '../data/useRepo'
+import { MyAvatar } from '../features/avatar/AvatarView'
 import SignOutSheet from '../features/profile/SignOutSheet'
 import { todayISO } from '../domain/dates'
 import { formatAmountInput } from '../domain/number'
@@ -42,10 +43,15 @@ export default function SettingsPage() {
       <Section title="ข้อมูลของคุณ">
         {data && (
           <>
+            <div className="flex min-h-[60px] items-center justify-between gap-3">
+              <span>รูปโปรไฟล์</span>
+              <MyAvatar size={44} />
+            </div>
             <Row label="ชื่อ" value={data.profile.displayName ?? '-'} />
             <Row label="อายุ" value={data.profile.birthYear ? `${ageFromBirthYear(data.profile.birthYear)} ปี` : 'ไม่ระบุ'} />
           </>
         )}
+        <EditLink to="/settings/avatar?from=settings">เปลี่ยนรูปโปรไฟล์</EditLink>
         <EditLink to="/settings/profile">แก้ไขชื่อและอายุ</EditLink>
       </Section>
 

@@ -1,7 +1,7 @@
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
 import type { Repo } from './repo'
 
-type Store = { profile: Profile | null; items: IncomeItem[]; entries: Record<string, OtEntry>; visits?: string[] }
+type Store = { profile: Profile | null; items: IncomeItem[]; entries: Record<string, OtEntry>; visits?: string[]; avatarImage?: string | null }
 
 /** เก็บข้อมูลใน localStorage ของเบราว์เซอร์ ใช้ในโหมดทดลอง */
 export function createLocalRepo(userId: string): Repo {
@@ -50,6 +50,14 @@ export function createLocalRepo(userId: string): Repo {
     async deleteEntry(date) {
       update((s) => {
         delete s.entries[date]
+      })
+    },
+    async getAvatarImage() {
+      return read().avatarImage ?? null
+    },
+    async saveAvatarImage(image) {
+      update((s) => {
+        s.avatarImage = image
       })
     },
     async recordVisits(dates) {
