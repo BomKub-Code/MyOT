@@ -1,5 +1,5 @@
 import type { ISODate } from './dates'
-import { defaultStatusFor, firstRecordDate, getsDailyWage } from './pay'
+import { defaultStatusFor, firstRecordDate, getsDailyWage, isPaidLeave } from './pay'
 import type { OtEntry, Profile } from './types'
 
 /**
@@ -16,7 +16,7 @@ export function deleteEffect(profile: Profile, entry: OtEntry): DeleteEffect {
   if (from && date < from) return 'locked'
   if (profile.payType !== 'daily') return null
   const assumed = defaultStatusFor(date, profile.workWeek) === 'work' && (!profile.startedOn || date >= profile.startedOn)
-  const paid = getsDailyWage(entry)
+  const paid = getsDailyWage(entry) || isPaidLeave(entry, 'daily')
   if (assumed && !paid) return 'countsAsWork'
   if (!assumed && paid) return 'losesWage'
   return null

@@ -1,4 +1,5 @@
 import { parseAvatar } from '../domain/avatar'
+import { parseGender } from '../domain/person'
 import { todayISO } from '../domain/dates'
 import type { DayStatus, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from '../domain/types'
 
@@ -9,6 +10,8 @@ export type ProfileRow = {
   created_at?: string // อ่านอย่างเดียว ไม่ส่งกลับตอนบันทึก
   display_name?: string | null
   birth_year?: number | null
+  birth_date?: string | null
+  gender?: string | null
   avatar?: unknown
   pay_type?: PayType | null
   work_week?: WorkWeek | null
@@ -30,6 +33,7 @@ export type OtEntryRow = {
   user_id: string
   work_date: string
   status: DayStatus
+  leave_paid?: boolean | null
   hours_15: number | string
   hours_1: number | string
   hours_2?: number | string | null
@@ -44,6 +48,8 @@ export const profileFromRow = (r: ProfileRow): Profile => ({
   ...(r.created_at ? { startedOn: todayISO(new Date(r.created_at)) } : {}), // วันที่ตามเวลาเครื่องผู้ใช้
   displayName: r.display_name ?? null,
   birthYear: r.birth_year ?? null,
+  ...(r.birth_date ? { birthDate: r.birth_date } : {}),
+  ...(parseGender(r.gender) ? { gender: parseGender(r.gender) } : {}),
   ...(r.avatar ? { avatar: parseAvatar(r.avatar) } : {}),
   payType: r.pay_type ?? 'monthly',
   workWeek: r.work_week ?? 'mon-fri',
@@ -57,6 +63,8 @@ export const profileToRow = (userId: string, p: Profile) => ({
   user_id: userId,
   display_name: p.displayName ?? null,
   birth_year: p.birthYear ?? null,
+  birth_date: p.birthDate ?? null,
+  gender: p.gender ?? null,
   avatar: p.avatar ?? null,
   pay_type: p.payType ?? 'monthly',
   work_week: p.workWeek ?? 'mon-fri',
@@ -87,6 +95,7 @@ export const itemToRow = (userId: string, it: IncomeItem): IncomeItemRow => ({
 export const entryFromRow = (r: OtEntryRow): OtEntry => ({
   workDate: r.work_date,
   status: r.status,
+  ...(r.status === 'leave' && typeof r.leave_paid === 'boolean' ? { leavePaid: r.leave_paid } : {}),
   hours15: num(r.hours_15),
   hours1: num(r.hours_1),
   hours2: num(r.hours_2 ?? 0),
@@ -97,6 +106,7 @@ export const entryToRow = (userId: string, e: OtEntry) => ({
   user_id: userId,
   work_date: e.workDate,
   status: e.status,
+  leave_paid: e.status === 'leave' ? (e.leavePaid ?? null) : null,
   hours_15: e.hours15,
   hours_1: e.hours1,
   hours_2: e.hours2 ?? 0,

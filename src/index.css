@@ -12,109 +12,181 @@
 @custom-variant duo (@media (min-width: 740px));
 @custom-variant pad (@media (min-width: 740px) and (min-height: 600px));
 
-/* โทนสีจากแบบร่าง MyOT */
+/* โทนสี "หลังเลิกกะ": น้ำเงินเทาของฟ้าหลังเลิกงาน มีสีส้มไฟถนนสีเดียวไว้ที่ปุ่มหลัก (act)
+   brand = สีหลัก · heat-1..3 = ความเข้มตามชั่วโมง OT ในปฏิทินและกราฟ */
 @theme {
-  --font-sans: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
-  --color-paper: #F6F5F1;
-  --color-card: #FFFEFB;
-  --color-line: #E7E4DC;
-  --color-ink: #2F3437;
-  --color-ink-soft: #5C6366;
-  --color-ink-muted: #646B6E;
-  --color-sage-50: #E3EDE6;
-  --color-sage-600: #4E7A63;
-  --color-sage-700: #3F6A54;
-  --color-rate-15: #6F94B0;
-  --color-rate-1: #A9C9B2;
+  --font-sans: 'Anuphan', ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #E8EBF1;
+  --color-card: #FBFCFE;
+  --color-line: #D3D9E4;
+  --color-ink: #1F2A40;
+  --color-ink-soft: #566079;
+  --color-ink-muted: #566079;
+  --color-ink-2: #3A4560;
+  --color-ink-3: #3A4560;
+  --color-brand-25: #DDE2EC;
+  --color-brand-50: #DDE2EC;
+  --color-brand-600: #3C4A66;
+  --color-brand-700: #3C4A66;
+  --color-field: #F3F5F9;
+  --color-field-line: #8590A8;
+  --color-divider: #D3D9E4;
+  --color-fill: #DDE2EC;
+  --color-chip: #DDE2EC;
+  --color-chip-line: #D3D9E4;
+  --color-leave: #DDE2EC;
+  --color-grid: #D3D9E4;
+  --color-line-strong: #B6BFD0;
+  --color-line-dash: #8590A8;
+  --color-placeholder: #566079;
+  --color-icon: #8590A8;
+  --color-bar-muted: #8C9AB6;
+  --color-heat-1: #C9D1E0;
+  --color-heat-2: #8C9AB6;
+  --color-heat-3: #3C4A66;
+  --color-act: #F2A35E;
+  --color-on-act: #1F2A40;
+  --color-on-heat-2: #131A29;
+  --color-on-heat-3: #FFFFFF;
+  --color-danger: #96402F;
+  --color-danger-tint: #F7EBE7;
+  --color-danger-line: #DDBDB4;
+  --color-on-ink: #FBFCFE;
+  --color-on-ink-muted: #B6BFD0;
+  --color-rate-15: #5F86A8;
+  --color-rate-1: #7FA08C;
   --color-rate-2: #C9A24A;
   --color-rate-3: #B9774E;
-  --color-danger: #A4543A;
-
-  /* สีรองที่เคยฝังในแต่ละหน้า รวมไว้ที่นี่เพื่อให้สลับโหมดมืดได้ */
-  --color-field: #F9F8F5;
-  --color-field-line: #D9D5CB;
-  --color-divider: #EFEDE7;
-  --color-fill: #ECEAE4;
-  --color-chip: #ECEBE7;
-  --color-chip-line: #E2E0DA;
-  --color-leave: #DCDAD4;
-  --color-grid: #DCD8CF;
-  --color-line-strong: #C9C4B9;
-  --color-line-dash: #B5AFA3;
-  --color-ink-2: #4A5053;
-  --color-ink-3: #3F4548;
-  --color-placeholder: #7A8083;
-  --color-icon: #8A8F91;
-  --color-on-ink: #FFFFFF;
-  --color-on-ink-muted: #C9CED0;
-  --color-sage-25: #EAF1EC;
-  --color-rate-1-tint: #E3EDE6; /* คงสีเขียวของเรท 1 เท่าไว้ ไม่เปลี่ยนตามสีหลัก */
-  --color-rate-15-tint: #DCE7EF;
+  --color-rate-1-tint: #DCE8E0;
+  --color-rate-15-tint: #D6E2EE;
   --color-rate-2-tint: #F2E8CC;
   --color-rate-3-tint: #F4E2D4;
   --color-rate-3-ink: #7A4325;
-  --color-danger-tint: #FBF3EF;
-  --color-danger-line: #E2CFC4;
-  --color-bar-muted: #B7CBBE;
-  --color-legend: #2F3437; /* Level 100 */
 }
 
-/* โหมดมืด: เทาเขียวเข้มอุ่น ไม่ดำสนิท ตัวอักษรขาวนวล (ตั้งค่าได้ที่หน้า ตั้งค่า › การแสดงผล) */
-:root[data-theme='dark'] {
+/* สีอื่นให้เลือก (ฉัน › หน้าตาแอป) มีผลเฉพาะโหมดสว่าง โหมดมืดใช้ชุดเดียวกัน */
+:root[data-accent='coffee'] {
+  --color-paper: #ECE8E4;
+  --color-card: #FDFBF9;
+  --color-line: #DAD2CB;
+  --color-ink: #2F2622;
+  --color-ink-soft: #695C55;
+  --color-ink-muted: #695C55;
+  --color-ink-2: #4A3E38;
+  --color-ink-3: #4A3E38;
+  --color-brand-25: #E4DBD4;
+  --color-brand-50: #E4DBD4;
+  --color-brand-600: #5B4A42;
+  --color-brand-700: #5B4A42;
+  --color-field: #F6F2EF;
+  --color-field-line: #988A81;
+  --color-divider: #DAD2CB;
+  --color-fill: #E4DBD4;
+  --color-chip: #E4DBD4;
+  --color-chip-line: #DAD2CB;
+  --color-leave: #E4DBD4;
+  --color-grid: #DAD2CB;
+  --color-line-strong: #C3B7AE;
+  --color-line-dash: #988A81;
+  --color-placeholder: #695C55;
+  --color-icon: #988A81;
+  --color-bar-muted: #A8948A;
+  --color-heat-1: #D8CAC0;
+  --color-heat-2: #A8948A;
+  --color-heat-3: #5B4A42;
+  --color-act: #E8A96A;
+}
+:root[data-accent='dawn'] {
+  --color-paper: #E9E8F0;
+  --color-card: #FCFBFE;
+  --color-line: #D6D3E2;
+  --color-ink: #272440;
+  --color-ink-soft: #5F5B78;
+  --color-ink-muted: #5F5B78;
+  --color-ink-2: #413D5C;
+  --color-ink-3: #413D5C;
+  --color-brand-25: #E0DDEB;
+  --color-brand-50: #E0DDEB;
+  --color-brand-600: #4B4670;
+  --color-brand-700: #4B4670;
+  --color-field: #F4F3F8;
+  --color-field-line: #8C87A6;
+  --color-divider: #D6D3E2;
+  --color-fill: #E0DDEB;
+  --color-chip: #E0DDEB;
+  --color-chip-line: #D6D3E2;
+  --color-leave: #E0DDEB;
+  --color-grid: #D6D3E2;
+  --color-line-strong: #BCB8CF;
+  --color-line-dash: #8C87A6;
+  --color-placeholder: #5F5B78;
+  --color-icon: #8C87A6;
+  --color-bar-muted: #9A93BC;
+  --color-heat-1: #D0CBE2;
+  --color-heat-2: #9A93BC;
+  --color-heat-3: #4B4670;
+  --color-act: #F0A77A;
+}
+
+:root[data-theme='dark'],
+:root[data-theme='dark'][data-accent] {
   color-scheme: dark;
-  --color-paper: #151917;
-  --color-card: #1E2320;
-  --color-line: #2E3531;
-  --color-ink: #E7E5DF;
-  --color-ink-soft: #B9BDB8;
-  --color-ink-muted: #9CA29E;
-  --color-sage-50: #243A2E;
-  --color-sage-600: #4F8468;
-  --color-sage-700: #8FC4A6;
+  --color-paper: #141B2A;
+  --color-card: #1E2739;
+  --color-line: #33405A;
+  --color-ink: #E6EAF2;
+  --color-ink-soft: #A5AFC4;
+  --color-ink-muted: #A5AFC4;
+  --color-ink-2: #CBD3E2;
+  --color-ink-3: #CBD3E2;
+  --color-brand-25: #2A3650;
+  --color-brand-50: #2A3650;
+  --color-brand-600: #34435F;
+  --color-brand-700: #A9BAD8;
+  --color-field: #182133;
+  --color-field-line: #6C7A97;
+  --color-divider: #33405A;
+  --color-fill: #2A3650;
+  --color-chip: #2A3650;
+  --color-chip-line: #33405A;
+  --color-leave: #2A3650;
+  --color-grid: #33405A;
+  --color-line-strong: #4A5874;
+  --color-line-dash: #6C7A97;
+  --color-placeholder: #A5AFC4;
+  --color-icon: #6C7A97;
+  --color-bar-muted: #5D6F93;
+  --color-heat-1: #33425F;
+  --color-heat-2: #5D6F93;
+  --color-heat-3: #A9BAD8;
+  --color-on-heat-2: #FFFFFF;
+  --color-on-heat-3: #141B2A;
+  --color-danger: #F0A08E;
+  --color-danger-tint: #38262A;
+  --color-danger-line: #6B4440;
+  --color-on-ink: #141B2A;
+  --color-on-ink-muted: #4A5874;
   --color-rate-15: #7EA5C2;
   --color-rate-1: #8DB89A;
   --color-rate-2: #D6B565;
   --color-rate-3: #CF8B60;
-  --color-danger: #E39073;
-
-  --color-field: #181C1A;
-  --color-field-line: #3B433E;
-  --color-divider: #2A302C;
-  --color-fill: #2A302C;
-  --color-chip: #2B312D;
-  --color-chip-line: #3B433E;
-  --color-leave: #343B37;
-  --color-grid: #3B433E;
-  --color-line-strong: #4C5550;
-  --color-line-dash: #5A645E;
-  --color-ink-2: #CDD1CC;
-  --color-ink-3: #D4D8D3;
-  --color-placeholder: #7F8782;
-  --color-icon: #858C88;
-  --color-on-ink: #151917;
-  --color-on-ink-muted: #4A524D;
-  --color-sage-25: #1F2D25;
-  --color-rate-1-tint: #243A2E;
-  --color-rate-15-tint: #22323E;
-  --color-rate-2-tint: #3A3320;
-  --color-rate-3-tint: #3E2C21;
+  --color-rate-1-tint: #243A34;
+  --color-rate-15-tint: #22384E;
+  --color-rate-2-tint: #3A3526;
+  --color-rate-3-tint: #3E2F2C;
   --color-rate-3-ink: #F0BC98;
-  --color-danger-tint: #35231D;
-  --color-danger-line: #5C3B30;
-  --color-bar-muted: #4B6656;
-  --color-legend: #6B757A;
 }
 
-/* ปุ่มทั้งแอปใช้กฎเดียว: กดได้ = กรอบสีหลัก · เลือกอยู่ = พื้นสีหลักทึบ · กดไม่ได้ = เทาเรียบ ไม่มีกรอบ */
+/* ปุ่มทั้งแอปใช้กฎเดียว: ส้มทึบ = งานหลักของหน้า · กรอบเทา = กดได้ · เลือกอยู่ = พื้นสีหลักทึบ · กดไม่ได้ = เทาเรียบ ไม่มีกรอบ */
 @utility btn-tap {
-  border: 1.5px solid var(--color-sage-600);
-  background: var(--color-sage-25);
-  color: var(--color-sage-700);
+  border: 1.5px solid var(--color-icon);
+  background: var(--color-card);
+  color: var(--color-ink);
   font-weight: 600;
   transition: transform 150ms ease-out, background-color 150ms ease-out;
   &:active:not(:disabled) {
     transform: scale(0.97);
-    background: var(--color-sage-50);
+    background: var(--color-brand-50);
   }
   &:disabled {
     border-color: transparent;
@@ -130,8 +202,8 @@
   color: var(--color-ink);
   transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
   &[aria-checked='true'] {
-    border-color: var(--color-sage-600);
-    background: var(--color-sage-600);
+    border-color: var(--color-brand-600);
+    background: var(--color-brand-600);
     color: #fff;
     font-weight: 700;
   }
@@ -141,6 +213,7 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 17px;
 }
 /* มือถือแนวนอน: ไม่ให้เนื้อหาไปอยู่ใต้รอยบาก */
 #root {
@@ -149,65 +222,6 @@ body {
 }
 :where(button, summary, select, [role='radio']):not(:disabled) {
   cursor: pointer;
-}
-
-/* สีหลักของแอป (ตั้งค่า › การแสดงผล › สีหลัก) เปลี่ยนเฉพาะโทน sage ที่ใช้กับปุ่ม ไฮไลต์ และเมนู
-   สีเรท OT สีเตือน และพื้นหลังไม่เปลี่ยน · ทุกชุดตรวจ contrast แล้ว: ตัวอักษรขาวบนปุ่ม ≥ 4.3, ตัวอักษรสีหลักบนการ์ด ≥ 4.5 (สว่าง) */
-:root[data-accent='blue'] {
-  --color-sage-25: #EAF0F6;
-  --color-sage-50: #DCE6F1;
-  --color-sage-600: #3F6E9A;
-  --color-sage-700: #335C82;
-  --color-bar-muted: #B9CBDD;
-}
-:root[data-accent='purple'] {
-  --color-sage-25: #F1EDF6;
-  --color-sage-50: #E6DEF0;
-  --color-sage-600: #6A5394;
-  --color-sage-700: #57437C;
-  --color-bar-muted: #CBC0DC;
-}
-:root[data-accent='rose'] {
-  --color-sage-25: #F8EDEF;
-  --color-sage-50: #F1DDE2;
-  --color-sage-600: #A14D63;
-  --color-sage-700: #873E52;
-  --color-bar-muted: #DDBFC7;
-}
-:root[data-accent='graphite'] {
-  --color-sage-25: #EEEFF0;
-  --color-sage-50: #E2E4E6;
-  --color-sage-600: #4C5459;
-  --color-sage-700: #3B4246;
-  --color-bar-muted: #C3C8CB;
-}
-:root[data-theme='dark'][data-accent='blue'] {
-  --color-sage-25: #1C2733;
-  --color-sage-50: #22344A;
-  --color-sage-600: #4A7DAB;
-  --color-sage-700: #9CC0E3;
-  --color-bar-muted: #46607A;
-}
-:root[data-theme='dark'][data-accent='purple'] {
-  --color-sage-25: #25202E;
-  --color-sage-50: #322845;
-  --color-sage-600: #7F68AD;
-  --color-sage-700: #C4B2E3;
-  --color-bar-muted: #594C70;
-}
-:root[data-theme='dark'][data-accent='rose'] {
-  --color-sage-25: #2E1F23;
-  --color-sage-50: #43262F;
-  --color-sage-600: #B35D74;
-  --color-sage-700: #E8A9B9;
-  --color-bar-muted: #6E4652;
-}
-:root[data-theme='dark'][data-accent='graphite'] {
-  --color-sage-25: #212527;
-  --color-sage-50: #2C3134;
-  --color-sage-600: #6B767E;
-  --color-sage-700: #C9CFD2;
-  --color-bar-muted: #50585D;
 }
 
 /* ───────────── Animations (เบา: ใช้แค่ opacity/transform ซึ่งการ์ดจอทำให้ ไม่กระทบความเร็ว) ───────────── */

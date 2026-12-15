@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentWeekIndex, cycleFor, paydayText, weeklyOt } from './pay'
+import { cycleFor, paydayText, weeklyOt } from './pay'
 import type { OtEntry } from './types'
 
 const e = (workDate: string, h: Partial<OtEntry>): OtEntry => ({ workDate, status: 'work', hours15: 0, hours1: 0, hours3: 0, note: '', ...h })
@@ -10,15 +10,9 @@ const entries = [
 ]
 const cycle = cycleFor('2026-12-18', 20)
 
-describe('weeklyOt (ตรงกับแบบร่าง)', () => {
-  it('21–27 พ.ย. = 0, 28 พ.ย.–4 ธ.ค. = 900, 5–11 = 3,450, 12–18 = 2,550, 19–20 ยังไม่ถึง', () => {
-    expect(weeklyOt(cycle, entries, 75, '2026-12-18').map((w) => w.amount)).toEqual([0, 900, 3450, 2550, null])
-  })
-  it('สัปดาห์ปัจจุบันคือ 12–18 ธ.ค.', () => {
-    expect(currentWeekIndex(weeklyOt(cycle, entries, 75, '2026-12-18'), '2026-12-18')).toBe(3)
-  })
-  it('รอบเก่าเลือกสัปดาห์สุดท้าย', () => {
-    expect(currentWeekIndex(weeklyOt(cycle, entries, 75, '2027-02-01'), '2027-02-01')).toBe(4)
+describe('weeklyOt', () => {
+  it('รวมชั่วโมงทุกเรท สัปดาห์ที่ยังไม่ถึงเป็น null', () => {
+    expect(weeklyOt(cycle, entries, '2026-12-18').map((w) => w.hours)).toEqual([0, 8, 30, 22, null])
   })
 })
 

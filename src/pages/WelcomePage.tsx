@@ -1,8 +1,8 @@
 import { Navigate, useNavigate } from 'react-router'
 import { useDataActions, useProfileQuery } from '../data/queries'
-import NameAgeForm from '../features/profile/NameAgeForm'
+import PersonForm from '../features/profile/PersonForm'
 
-/** ผู้ใช้ที่สมัครก่อนมีหน้านี้: ถามชื่อ (และอายุ ถ้าอยากใส่) ครั้งเดียว แล้วกลับไปใช้งานต่อ */
+/** ผู้ใช้ที่สมัครก่อนมีหน้านี้: ถามชื่อ ครั้งเดียว แล้วกลับไปใช้งานต่อ */
 export default function WelcomePage() {
   const navigate = useNavigate()
   const { saveProfile } = useDataActions()
@@ -13,12 +13,12 @@ export default function WelcomePage() {
   if (profile.displayName) return <Navigate to="/home" replace />
 
   return (
-    <main className="animate-rise-in mx-auto flex max-w-md pad:max-w-xl pad:pt-10 flex-col gap-5 px-4 pt-7">
+    <main className="animate-rise-in mx-auto flex max-w-md pad:max-w-xl pad:pt-10 min-h-dvh flex-col gap-5 px-[18px] pt-7">
       <header className="flex flex-col gap-1.5 px-1">
-        <h1 className="text-[26px] leading-snug font-bold">อยากให้เราเรียกคุณว่าอะไร</h1>
+        <h1 className="text-[26px] leading-snug font-bold">ให้เรียกคุณว่าอะไร</h1>
         <p className="text-[15px] leading-relaxed text-ink-soft">ถามครั้งเดียว ข้อมูลรายได้และบันทึกเดิมของคุณยังอยู่ครบ</p>
       </header>
-      <NameAgeForm
+      <PersonForm
         submitLabel="บันทึก"
         onSubmit={async (v) => {
           await saveProfile({ ...profile, ...v })

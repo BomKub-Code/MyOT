@@ -12,7 +12,6 @@
     "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans-thai": "^5.3.1",
     "@supabase/auth-js": "^2.120.0",
     "@supabase/postgrest-js": "^2.120.0",
     "react": "^19.3.1",
@@ -20,6 +19,7 @@
     "react-router": "^8.5.4"
   },
   "devDependencies": {
+    "@fontsource/anuphan": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",

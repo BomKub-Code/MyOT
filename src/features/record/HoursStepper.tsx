@@ -58,7 +58,7 @@ export default function HoursStepper({ label, hint, color, value, onChange, step
 
   const btn = 'flex size-11 @[17rem]:size-12 shrink-0 items-center justify-center rounded-full btn-tap'
   const field =
-    'h-12 w-14 @[17rem]:w-16 rounded-xl border-[1.5px] border-sage-600 bg-card text-center text-[22px] font-bold tabular-nums outline-none focus:ring-2 focus:ring-sage-600/30'
+    'h-12 w-14 @[17rem]:w-16 rounded-xl border-[1.5px] border-brand-600 bg-card text-center text-[22px] font-bold tabular-nums outline-none focus:ring-2 focus:ring-brand-600/30'
 
   return (
     <div className="@container border-b border-divider last:border-b-0">
@@ -123,7 +123,7 @@ export default function HoursStepper({ label, hint, color, value, onChange, step
             className={field}
           />
           <span className="text-[15px] text-ink-soft">นาที</span>
-          <button type="button" onClick={commit} className="ml-1 h-12 rounded-xl bg-sage-600 px-4 font-semibold text-white">
+          <button type="button" onClick={commit} className="ml-1 h-12 rounded-xl bg-brand-600 px-4 font-semibold text-white">
             ตกลง
           </button>
         </div>

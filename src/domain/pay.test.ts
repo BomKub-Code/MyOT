@@ -7,7 +7,7 @@ const entry = (workDate: string, h: Partial<OtEntry> = {}): OtEntry => ({
   workDate, status: 'work', hours15: 0, hours1: 0, hours3: 0, note: '', ...h,
 })
 
-describe('ค่าแรงและโอที', () => {
+describe('ค่าแรงและ OT', () => {
   it('เงินเดือน 18,000 → ชั่วโมงละ 75 บาท', () => {
     expect(hourlyRate(18000)).toBe(75)
   })
@@ -17,7 +17,7 @@ describe('ค่าแรงและโอที', () => {
   it('วันหยุด 8 + 3 ชม. = 1,275 บาท', () => {
     expect(entryOtAmount(entry('2026-12-19', { status: 'off', hours1: 8, hours3: 3 }), 75)).toBe(1275)
   })
-  it('วันลาไม่มีโอที', () => {
+  it('วันลาไม่มี OT', () => {
     expect(entryOtAmount(entry('2026-12-30', { status: 'leave', hours15: 2 }), 75)).toBe(0)
   })
 })
@@ -89,7 +89,7 @@ describe('เรท 2 เท่า (สองแรง)', () => {
     )
     expect(s.hours.hours2).toBe(8)
     expect(s.ot).toEqual({ hours15: 0, hours1: 0, hours2: 800, hours3: 300, total: 1100 })
-    expect(s.paidDays).toBe(0) // วันหยุดไม่ได้ค่าแรงรายวัน ได้เป็นโอทีแทน
+    expect(s.paidDays).toBe(0) // วันหยุดไม่ได้ค่าแรงรายวัน ได้เป็น OT แทน
   })
 
   it('ข้อมูลเก่าที่ไม่มีช่อง hours2 นับเป็น 0', () => {
@@ -104,7 +104,7 @@ describe('ค่าแรงรายวัน', () => {
     expect(hourlyRate(18000, 'monthly')).toBe(75)
   })
 
-  it('ได้ค่าแรงเฉพาะวันทำงาน ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที', () => {
+  it('ได้ค่าแรงเฉพาะวันทำงาน ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็น OT', () => {
     const work = ['01', '02', '03'].map((d) => entry(`2026-12-${d}`, { hours15: 2 }))
     const leave = entry('2026-12-04', { status: 'leave' })
     const off = entry('2026-12-05', { status: 'off', hours1: 8 })
@@ -129,28 +129,29 @@ describe('รายวัน: วันธรรมดาที่ยังไ�
   const daily = { payType: 'daily' as const, salary: 800, cutoffDay: null, payday: 10 }
   const dec = cycleFor('2026-12-14', null) // 1–31 ธ.ค. 2569 (1 ธ.ค. = อังคาร)
 
-  it('ยังไม่บันทึกเลย: นับ จ.–ศ. ตั้งแต่ต้นรอบถึงวันนี้', () => {
+  it('ยังไม่บันทึกเลย: นับ จ.–ศ. ตั้งแต่ต้นรอบถึงเมื่อวาน', () => {
     // 1–14 ธ.ค.: อ.1 พ.2 พฤ.3 ศ.4 | จ.7–ศ.11 | จ.14 = 10 วัน
-    expect(unrecordedWeekdays(dec, [], '2026-12-14')).toBe(10)
-    const s = summarizeCycle(daily, [], [], dec, '2026-12-14')
+    expect(unrecordedWeekdays(dec, [], '2026-12-15')).toBe(10) // วันนี้ (15) ยังไม่นับจนกว่าจะลง
+    expect(unrecordedWeekdays(dec, [], '2026-12-14')).toBe(9)
+    const s = summarizeCycle(daily, [], [], dec, '2026-12-15')
     expect(s).toMatchObject({ assumedDays: 10, paidDays: 10, salary: 8000 })
   })
 
   it('วันที่บันทึกแล้วใช้ตามที่บันทึก: ลาและวันหยุดไม่ได้ วันทำงานไม่นับซ้ำ', () => {
     const entries = [
-      entry('2026-12-01', { hours15: 2 }), // ทำงาน มีโอที
+      entry('2026-12-01', { hours15: 2 }), // ทำงาน มี OT
       entry('2026-12-02', { status: 'leave' }), // ลา
       entry('2026-12-03', { status: 'off' }), // หยุด (เช่น วันหยุดบริษัท)
       entry('2026-12-05', { status: 'off', hours2: 8 }), // เสาร์ มาทำ 2 เท่า
     ]
-    const s = summarizeCycle(daily, [], entries, dec, '2026-12-14')
+    const s = summarizeCycle(daily, [], entries, dec, '2026-12-15')
     expect(s.assumedDays).toBe(7) // 10 - 3 วันธรรมดาที่บันทึกแล้ว
     expect(s.paidDays).toBe(8) // 7 + วันที่ 1
     expect(s.salary).toBe(6400)
   })
 
   it('รายได้ต่อวัน (เช่น ค่าอาหาร) นับวันที่สมมติด้วย', () => {
-    const s = summarizeCycle(daily, [{ id: 'f', name: 'ค่าอาหาร', amount: 20, perDay: true, sortOrder: 0 }], [], dec, '2026-12-14')
+    const s = summarizeCycle(daily, [{ id: 'f', name: 'ค่าอาหาร', amount: 20, perDay: true, sortOrder: 0 }], [], dec, '2026-12-15')
     expect(s.items[0]).toMatchObject({ amount: 200, days: 10 })
   })
 
@@ -161,14 +162,40 @@ describe('รายวัน: วันธรรมดาที่ยังไ�
 
   it('ทำงานจันทร์–เสาร์: นับวันเสาร์ที่ยังไม่บันทึกด้วย', () => {
     // 1–14 ธ.ค. จ.–ศ. 10 วัน + เสาร์ 5, 12 = 12 วัน
-    expect(unrecordedWeekdays(dec, [], '2026-12-14', 'mon-sat')).toBe(12)
-    const s = summarizeCycle({ ...daily, workWeek: 'mon-sat' }, [], [entry('2026-12-05', { hours15: 2 })], dec, '2026-12-14')
+    expect(unrecordedWeekdays(dec, [], '2026-12-15', 'mon-sat')).toBe(12)
+    const s = summarizeCycle({ ...daily, workWeek: 'mon-sat' }, [], [entry('2026-12-05', { hours15: 2 })], dec, '2026-12-15')
     expect(s).toMatchObject({ assumedDays: 11, paidDays: 12, salary: 9600 })
   })
 
   it('รายเดือนไม่เปลี่ยน', () => {
-    const s = summarizeCycle({ salary: 18000, cutoffDay: null, payday: null }, [], [], dec, '2026-12-14')
+    const s = summarizeCycle({ salary: 18000, cutoffDay: null, payday: null }, [], [], dec, '2026-12-15')
     expect(s).toMatchObject({ assumedDays: 0, paidDays: 0, salary: 18000, workedDays: 0 })
+  })
+})
+
+describe('วันลา', () => {
+  const dec = cycleFor('2026-12-14', null)
+  const leave = (d: string, leavePaid?: boolean) => entry(d, { status: 'leave', ...(leavePaid === undefined ? {} : { leavePaid }) })
+  const daily = { payType: 'daily' as const, salary: 400, cutoffDay: null, payday: null }
+  const monthly = { salary: 18000, cutoffDay: null, payday: null }
+
+  it('รายวัน: ลาได้เงิน = ค่าแรง 1 วัน ลาไม่ได้เงิน = 0', () => {
+    const s = summarizeCycle(daily, [], [leave('2026-12-01', true), leave('2026-12-02', false)], dec)
+    expect(s.leave).toEqual({ paidDays: 1, unpaidDays: 1, amount: 400 })
+    expect(s.total).toBe(400)
+    expect(s.workedDays).toBe(0) // ไม่ได้รายได้ต่อวัน เช่น ค่ากะ
+  })
+  it('รายเดือน: ลาได้เงินยอดเท่าเดิม ลาไม่ได้เงินหักเงินเดือน ÷ 30', () => {
+    expect(summarizeCycle(monthly, [], [leave('2026-12-01', true)], dec).total).toBe(18000)
+    expect(summarizeCycle(monthly, [], [leave('2026-12-01', false)], dec).total).toBe(17400)
+  })
+  it('หักได้ไม่เกินเงินเดือน', () => {
+    const all = Array.from({ length: 31 }, (_, i) => leave(`2026-12-${String(i + 1).padStart(2, '0')}`, false))
+    expect(summarizeCycle(monthly, [], all, dec).total).toBe(0)
+  })
+  it('วันลาเก่าที่ไม่ได้แยกประเภท ยอดไม่เปลี่ยน', () => {
+    expect(summarizeCycle(monthly, [], [leave('2026-12-01')], dec).total).toBe(18000)
+    expect(summarizeCycle(daily, [], [leave('2026-12-01')], dec).total).toBe(0)
   })
 })
 
@@ -187,12 +214,12 @@ describe('รายวัน: ทำงานวันหยุดได้ 2 �
     expect(s.salary + s.ot.total).toBe(1600)
   })
 
-  it('สองแรงแล้วต่อโอที 3 เท่า 2 ชม. = 1,600 + 600', () => {
+  it('สองแรงแล้วต่อ OT 3 เท่า 2 ชม. = 1,600 + 600', () => {
     const s = summarizeCycle(daily, [], [entry('2026-12-10', { hours2: 8, hours3: 2 })], dec)
     expect(s.salary + s.ot.total).toBe(2200)
   })
 
-  it('วันทำงานปกติยังได้ค่าแรง + โอที 1.5', () => {
+  it('วันทำงานปกติยังได้ค่าแรง + OT 1.5', () => {
     const s = summarizeCycle(daily, [], [entry('2026-12-09', { hours15: 2 })], dec)
     expect(s.salary + s.ot.total).toBe(800 + 300)
   })

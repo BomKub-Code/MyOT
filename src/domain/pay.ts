@@ -28,6 +28,14 @@ export function entryOtAmount(entry: Pick<OtEntry, 'status' | 'hours15' | 'hours
   )
 }
 
+/** วันลานี้ได้เงินไหม · บันทึกเก่าที่ไม่ได้แยก ให้ยอดเงินเท่าเดิม: รายเดือน = ได้ รายวัน = ไม่ได้ */
+export function isPaidLeave(e: Pick<OtEntry, 'status' | 'leavePaid'>, payType: PayType = 'monthly'): boolean {
+  return e.status === 'leave' && (e.leavePaid ?? payType === 'monthly')
+}
+
+/** ที่มาของเงินวันลา: wage = เงินเดือนหรือค่าแรงต่อวัน */
+export type LeavePay = { payType?: PayType; wage: number }
+
 export type PayCycle = {
   start: ISODate
   end: ISODate
@@ -164,18 +172,20 @@ export type CycleSummary = {
   paidDays: number // รายวัน: จำนวนวันทำงานที่ได้ค่าแรง รวม assumedDays (รายเดือน = 0)
   assumedDays: number // รายวัน: วันจันทร์–ศุกร์ที่ผ่านมาแล้วแต่ยังไม่บันทึก นับเป็นวันทำงาน (รายเดือน = 0)
   salary: number // เงินเดือนของรอบนี้ หรือค่าแรงรายวัน × paidDays
+  leave: { paidDays: number; unpaidDays: number; amount: number } // รายวัน: + ค่าแรงวันลา · รายเดือน: − เงินเดือน ÷ 30 ต่อวัน
   rate: number
   hours: { hours15: number; hours1: number; hours2: number; hours3: number }
   ot: { hours15: number; hours1: number; hours2: number; hours3: number; total: number }
   workedDays: number
   items: { id: string; name: string; amount: number; perDay: boolean; days?: number }[]
-  base: number // เงินเดือน + รายได้อื่น
+  base: number // เงินเดือน + รายได้อื่น ± วันลา
   total: number // base + ot (ยังไม่หักภาษี)
 }
 
 /**
- * วันทำงานปกติ (จ.–ศ. หรือ จ.–ส.) ในรอบที่ผ่านมาแล้ว (ถึง today) แต่ยังไม่มีบันทึก
- * คนรายวันมักบันทึกเฉพาะวันที่มีโอที ถ้าไม่นับวันเหล่านี้ ค่าแรงในสรุปจะต่ำกว่าจริงมาก
+ * วันทำงานปกติ (จ.–ศ. หรือ จ.–ส.) ในรอบที่ผ่านมาแล้ว (ก่อน today) แต่ยังไม่มีบันทึก
+ * วันนี้ไม่นับให้เอง พอลงแล้วยอดจึงขยับให้เห็นค่าแรงของวัน
+ * คนรายวันมักบันทึกเฉพาะวันที่มี OT ถ้าไม่นับวันเหล่านี้ ค่าแรงในสรุปจะต่ำกว่าจริงมาก
  * startedOn: เริ่มนับตั้งแต่วันที่เริ่มใช้แอป (วันก่อนหน้านั้นนับเฉพาะที่ผู้ใช้บันทึกเอง)
  */
 export function unrecordedWeekdays(
@@ -186,7 +196,7 @@ export function unrecordedWeekdays(
   startedOn?: ISODate,
 ): number {
   const recorded = new Set(entries.map((e) => e.workDate))
-  const last = today < cycle.end ? today : cycle.end
+  const last = today <= cycle.end ? addDays(today, -1) : cycle.end
   let n = 0
   const first = startedOn && startedOn > cycle.start ? startedOn : cycle.start
   for (let d = first; d <= last; d = addDays(d, 1)) {
@@ -211,7 +221,7 @@ export function summarizeCycle(
   const rate = hourlyRate(wage, payType)
   const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end))
   // รายวัน: ได้ค่าแรงวันที่บันทึกเป็น "วันทำงาน" + วันธรรมดาที่ยังไม่บันทึก
-  // (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็นโอที)
+  // (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็น OT)
   const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today, profile.workWeek, profile.startedOn) : 0
   const paidDays = payType === 'daily' ? inCycle.filter(getsDailyWage).length + assumedDays : 0
   const salary = payType === 'daily' ? wage * paidDays : wage
@@ -239,8 +249,16 @@ export function summarizeCycle(
         ? { id: it.id, name: it.name, amount: it.amount * workedDays, perDay: true, days: workedDays }
         : { id: it.id, name: it.name, amount: it.amount, perDay: false },
     )
-  const base = salary + itemRows.reduce((sum, r) => sum + r.amount, 0)
-  return { payType, wage, paidDays, assumedDays, salary, rate, hours, ot, workedDays, items: itemRows, base, total: base + ot.total }
+  const leaves = inCycle.filter((e) => e.status === 'leave')
+  const paidLeave = leaves.filter((e) => isPaidLeave(e, payType)).length
+  const unpaidLeave = leaves.length - paidLeave
+  const leave = {
+    paidDays: paidLeave,
+    unpaidDays: unpaidLeave,
+    amount: payType === 'daily' ? wage * paidLeave : -Math.min(wage, (wage / 30) * unpaidLeave) || 0,
+  }
+  const base = salary + leave.amount + itemRows.reduce((sum, r) => sum + r.amount, 0)
+  return { payType, wage, paidDays, assumedDays, salary, leave, rate, hours, ot, workedDays, items: itemRows, base, total: base + ot.total }
 }
 
 const baht = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -254,6 +272,11 @@ export function formatBaht(n: number): string {
 /** 1234.5 → "1,235" */
 export function formatBahtWhole(n: number): string {
   return bahtWhole.format(n)
+}
+
+/** 1150 → "1,150", 337.5 → "337.50" (มีสตางค์ค่อยแสดง) */
+export function formatAmount(n: number): string {
+  return Number.isInteger(Math.round(n * 100) / 100) ? formatBahtWhole(n) : formatBaht(n)
 }
 
 /** สถานะเริ่มต้นของวันที่ยังไม่ได้บันทึก: เสาร์–อาทิตย์เป็นวันหยุด */
@@ -270,7 +293,7 @@ export function formatHours(h: number): string {
 }
 
 /**
- * ชั่วโมงโอทีเก็บเป็นชั่วโมงทศนิยม แต่คิดละเอียดถึงนาที (บางบริษัทจ่ายตามนาทีจริง เช่น 4–5 นาที)
+ * ชั่วโมง OT เก็บเป็นชั่วโมงทศนิยม แต่คิดละเอียดถึงนาที (บางบริษัทจ่ายตามนาทีจริง เช่น 4–5 นาที)
  * เก็บทศนิยม 4 ตำแหน่ง (ตรงกับคอลัมน์ numeric(6,4)) พอให้แปลงกลับเป็นนาทีได้ตรง
  */
 export const toMinutes = (h: number): number => Math.round(h * 60)
@@ -290,23 +313,21 @@ export function formatDuration(h: number): string {
   return `${hh} ชม. ${m} นาที`
 }
 
-export type WeekOt = { start: ISODate; end: ISODate; amount: number | null } // null = ยังไม่ถึง
+export type WeekOt = { start: ISODate; end: ISODate; hours: number | null } // null = ยังไม่ถึง
 
-/** ยอดโอทีแต่ละสัปดาห์ในรอบ (สัปดาห์ที่ยังไม่เริ่มเป็น null) */
-export function weeklyOt(cycle: PayCycle, entries: OtEntry[], rate: number, today: ISODate): WeekOt[] {
+/** ชั่วโมงรวมของวันหนึ่ง (OT และทำงานวันหยุด) */
+export const totalHours = (e: OtEntry): number =>
+  e.status === 'leave' ? 0 : e.hours1 + e.hours15 + hours2Of(e) + e.hours3
+
+/** ชั่วโมง OT แต่ละสัปดาห์ในรอบ (สัปดาห์ที่ยังไม่เริ่มเป็น null) */
+export function weeklyOt(cycle: PayCycle, entries: OtEntry[], today: ISODate): WeekOt[] {
   return cycleWeeks(cycle).map((w) => {
-    if (w.start > today) return { ...w, amount: null }
-    const amount = entries
+    if (w.start > today) return { ...w, hours: null }
+    const hours = entries
       .filter((e) => inRange(e.workDate, w.start, w.end))
-      .reduce((sum, e) => sum + entryOtAmount(e, rate), 0)
-    return { ...w, amount }
+      .reduce((sum, e) => sum + totalHours(e), 0)
+    return { ...w, hours }
   })
-}
-
-/** สัปดาห์ที่มีวันนี้ ถ้าไม่มี (รอบเก่า) ใช้สัปดาห์สุดท้าย */
-export function currentWeekIndex(weeks: { start: ISODate; end: ISODate }[], today: ISODate): number {
-  const i = weeks.findIndex((w) => inRange(today, w.start, w.end))
-  return i >= 0 ? i : weeks.length - 1
 }
 
 /** ข้อความวันเงินเข้า */

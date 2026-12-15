@@ -28,11 +28,11 @@ export function hoursGuide(payType: PayType | undefined, day: DayStatus | DailyM
       body: 'ทำงานวันหยุดใส่ช่อง 1 เท่า ถ้าทำต่อหลังเลิกงาน ใส่ช่อง 3 เท่า ไม่ได้ไปก็ไม่ต้องใส่',
     }
   }
-  return { title: 'ทำโอทีกี่ชั่วโมง', body: 'ทำต่อหลังเลิกงานวันปกติ ใส่ช่อง 1.5 เท่า กด\u00a0+ เพิ่มครั้งละ 30 นาที' }
+  return { title: 'ทำ OT กี่ชั่วโมง', body: 'ทำต่อหลังเลิกงานวันปกติ ใส่ช่อง 1.5 เท่า กด\u00a0+ เพิ่มครั้งละ 30 นาที' }
 }
 
 /** ปุ่มไปต่อของขั้นใส่ชั่วโมง */
 export function hoursCta(day: DayStatus | DailyMode, hasHours: boolean): string {
   if (hasHours) return 'ใส่แล้ว ไปต่อ'
-  return day === 'off' ? 'ไม่ได้ไปทำงาน' : 'วันนี้ไม่มีโอที'
+  return day === 'off' ? 'ไม่ได้ไปทำงาน' : 'วันนี้ไม่มี OT'
 }

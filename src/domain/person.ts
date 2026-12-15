@@ -1,10 +1,9 @@
-import { parts, todayISO, type ISODate } from './dates'
+import { lastDayOfMonth, makeISO, parts, todayISO, type ISODate } from './dates'
 
 /**
  * ข้อมูลผู้ใช้หลังสมัคร
  * - ชื่อที่อยากให้เรียก: บังคับ ใช้ทักทาย
- * - อายุ: ไม่บังคับ ถามเป็นอายุ (ง่ายกว่าวันเกิด) แต่เก็บเป็นปีเกิด ค.ศ. เพื่อให้อายุขึ้นเองทุกปี
- *   (คลาดได้ไม่เกิน 1 ปี ตามว่าวันเกิดผ่านไปหรือยัง)
+ * - วันเกิด: ไม่บังคับ แอปคิดอายุให้ · ผู้ใช้เก่าที่เคยใส่อายุไว้มีแค่ปีเกิด ค.ศ.
  */
 export const NAME_MAX = 30
 export const AGE_MIN = 15
@@ -15,14 +14,32 @@ export function cleanName(input: string): string | null {
   return name.length >= 1 && name.length <= NAME_MAX ? name : null
 }
 
-/** '' = ไม่ระบุ (null) · ตัวเลขนอกช่วงหรือพิมพ์ผิด = undefined */
-export function parseAge(input: string): number | null | undefined {
-  const s = input.trim()
-  if (s === '') return null
-  if (!/^\d{1,3}$/.test(s)) return undefined
-  const age = Number(s)
-  return age >= AGE_MIN && age <= AGE_MAX ? age : undefined
+/** วันเกิดจากช่องเลือก 3 ช่อง (ปี ค.ศ.) · ว่างหมด = null · เลือกแค่ปีได้ · ผิดหรือไม่ครบ = ข้อความบอก */
+export type BirthInput = { day: number | null; month: number | null; year: number | null }
+export function parseBirth({ day, month, year }: BirthInput): { birthDate: ISODate | null; birthYear: number | null } | { error: string } {
+  if (!day && !month) return { birthDate: null, birthYear: year }
+  if (!day || !month || !year) return { error: 'เลือกวัน เดือน ปีให้ครบ หรือเว้นว่างไว้' }
+  if (day > lastDayOfMonth(year, month)) return { error: `เดือนนี้ไม่มีวันที่ ${day}` }
+  return { birthDate: makeISO(year, month, day), birthYear: year }
 }
 
-export const birthYearFromAge = (age: number, today: ISODate = todayISO()) => parts(today).year - age
+/** อายุเต็มปี · รู้แค่ปีเกิด = ประมาณจากปี */
+export function ageOf(p: { birthDate?: ISODate | null; birthYear?: number | null }, today: ISODate = todayISO()): number | null {
+  if (!p.birthDate) return p.birthYear ? ageFromBirthYear(p.birthYear, today) : null
+  const age = parts(today).year - parts(p.birthDate).year
+  return today.slice(5) < p.birthDate.slice(5) ? age - 1 : age
+}
+
 export const ageFromBirthYear = (year: number, today: ISODate = todayISO()) => parts(today).year - year
+
+/** เพศ (ไม่บังคับ) · null = ไม่ระบุ ใช้ดูภาพรวมผู้ใช้เท่านั้น ไม่มีผลกับการคิดเงินหรือหน้าจอ */
+export const GENDERS = [
+  { value: 'male', label: 'ชาย' },
+  { value: 'female', label: 'หญิง' },
+  { value: 'other', label: 'อื่น ๆ' },
+] as const
+export type Gender = (typeof GENDERS)[number]['value']
+
+/** ค่าจากฐานข้อมูล: ไม่รู้จัก = ไม่ระบุ */
+export const parseGender = (v: unknown): Gender | null => GENDERS.find((g) => g.value === v)?.value ?? null
+export const genderLabel = (g: Gender | null | undefined): string => GENDERS.find((x) => x.value === g)?.label ?? 'ไม่ระบุ'

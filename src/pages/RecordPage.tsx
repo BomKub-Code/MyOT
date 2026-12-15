@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { IconChevronDown, IconEye, IconEyeOff, IconTrash } from '../components/icons'
-import { Card, DrawnCheck, PrimaryButton, Segmented, Spinner } from '../components/ui'
+import { Card, ChoiceButtons, DrawnCheck, PrimaryButton, Segmented, Spinner } from '../components/ui'
 import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
-import { defaultStatusFor, entryOtAmount, firstRecordDate, formatBaht, getsDailyWage } from '../domain/pay'
+import { dayTotal } from '../domain/dayRecord'
+import { defaultStatusFor, firstRecordDate, formatBaht, isPaidLeave } from '../domain/pay'
 import {
   DAILY_MODE_OPTIONS, HOLIDAY_WORK_HOURS, dailyHiddenCount, dailyHours, dailyModeOf, dailyRateHint, dailyRates,
   statusOfDailyMode, type DailyMode,
 } from '../domain/dailyDay'
 import { guideSteps, hoursCta, hoursGuide, nextStep, prevStep, type GuideStep } from '../domain/guide'
 import { RATE_INFO, rateHint, visibleRates, type RateKey } from '../domain/rates'
-import { hourlyRateForDate, salaryForDate } from '../domain/salary'
+import { salaryForDate } from '../domain/salary'
 import type { DayStatus, OtEntry, Profile } from '../domain/types'
 import FirstSavedSheet from '../features/guide/FirstSavedSheet'
 import Spotlight from '../features/guide/Spotlight'
@@ -28,7 +29,7 @@ const STATUS_OPTIONS: { value: DayStatus; label: string }[] = [
   { value: 'leave', label: 'ลา' },
 ]
 
-/** /record = วันนี้, /record/:date = วันอื่น (ย้อนหลังหรือแก้ไข) */
+/** ลงแบบละเอียด: ใส่ได้หลายเรท หมายเหตุ และลบ (ปกติใช้แผ่นลงบันทึก) · /record = วันนี้, /record/:date = วันอื่น (ย้อนหลังหรือแก้ไข) */
 export default function RecordRoute() {
   const { date } = useParams()
   const today = todayISO()
@@ -78,6 +79,8 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const [h2, setH2] = useState(entry?.hours2 ?? 0)
   const [h3, setH3] = useState(entry?.hours3 ?? 0)
   const [note, setNote] = useState(entry?.note ?? '')
+  const payType = profile.payType ?? 'monthly'
+  const [leavePaid, setLeavePaid] = useState(entry?.status === 'leave' ? isPaidLeave(entry, payType) : true)
   // รายวัน: เลือก "ทำงานปกติ / ทำงานวันหยุด / หยุด / ลา" แทนสถานะวัน
   const isDaily = profile.payType === 'daily'
   const [mode, setMode] = useState<DailyMode>(() => dailyModeOf(entry, defaultStatusFor(date, profile.workWeek)))
@@ -102,6 +105,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     setH2(entry?.hours2 ?? 0)
     setH3(entry?.hours3 ?? 0)
     setNote(entry?.note ?? '')
+    setLeavePaid(entry?.status === 'leave' ? isPaidLeave(entry, payType) : true)
     setMode(dailyModeOf(entry, defaultStatusFor(date, profile.workWeek)))
   }
 
@@ -134,15 +138,15 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     workDate: date,
     status: isDaily ? statusOfDailyMode(mode) : status,
     ...hours,
+    ...(isLeave ? { leavePaid } : {}),
     note: note.trim(),
   }
   const chooseMode = (m: DailyMode) => {
     setMode(m)
     if (m === 'holiday' && h2 === 0) setH2(HOLIDAY_WORK_HOURS)
   }
-  // รายวัน: รวมค่าแรงของวันนั้นด้วย (ไม่รวมถ้าเป็นวันที่ได้ 2 เท่าแทน) / รายเดือน: เฉพาะโอที
-  const dayWage = profile.payType === 'daily' && getsDailyWage(draft) ? salaryForDate(profile, date) : 0
-  const amount = dayWage + entryOtAmount(draft, hourlyRateForDate(profile, date))
+  // รายวัน: รวมค่าแรงของวันนั้นด้วย (ไม่รวมถ้าเป็นวันที่ได้ 2 เท่าแทน) / รายเดือน: เฉพาะ OT
+  const amount = dayTotal(draft, { payType, wage: salaryForDate(profile, date) }, [])
   const [showAllRates, setShowAllRates] = useShowAllRates()
   const fields: Record<RateKey, [number, (v: number) => void]> = {
     hours1: [h1, setH1],
@@ -155,13 +159,13 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const hintFor = (k: RateKey) => (isDaily ? dailyRateHint(k, mode) : rateHint(k, profile.payType))
   const existed = entry !== null
 
-  // ไกด์ครั้งแรก: ขึ้นเองเมื่อยังไม่เคยบันทึกเลย หรือเปิดซ้ำจาก ตั้งค่า › วิธีใช้ (?guide=1)
+  // ไกด์: เปิดจาก ฉัน › วิธีใช้ (?guide=1)
   const [params, setParams] = useSearchParams()
   const replay = params.get('guide') === '1'
   const { firstUse, markSeen } = useFirstUse(today)
   const [guide, setGuide] = useState<'auto' | 'closed' | 'saved' | GuideStep>('auto')
   const step: GuideStep | null =
-    typeof guide === 'number' ? guide : guide === 'auto' && isToday && (replay || firstUse) ? 1 : null
+    typeof guide === 'number' ? guide : guide === 'auto' && isToday && replay ? 1 : null
   const dayRef = useRef<HTMLDivElement>(null)
   const hoursRef = useRef<HTMLDivElement>(null)
   const saveRef = useRef<HTMLDivElement>(null)
@@ -220,7 +224,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
   const recordFrom = firstRecordDate(profile)
   const savedMessage = [
     navigator.onLine ? '' : 'บันทึกในเครื่องแล้ว จะส่งเมื่อมีเน็ต',
-    amount > 0 && !hidden ? `${isDaily ? '' : 'โอที'}${dayWord}${isDaily ? 'ได้' : ''}ประมาณ ${formatBaht(amount)} บาท` : '',
+    amount > 0 && !hidden ? `${isDaily ? '' : 'OT'}${dayWord}${isDaily ? 'ได้' : ''}ประมาณ ${formatBaht(amount)} บาท` : '',
     'พรุ่งนี้เปิดแอปมาทำแบบเดิมได้เลย',
   ]
     .filter(Boolean)
@@ -269,15 +273,30 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
           <span className="text-[17px] font-semibold">{isLeave ? 'วันลา' : 'วันหยุด'}</span>
           <span className="text-[15px] leading-relaxed text-ink-2">
             {isLeave
-              ? `${dayWord}ไม่มีชั่วโมงโอที${isDaily ? ' ไม่ได้ค่าแรง' : ''} ปฏิทินจะแสดงเป็นสีเทาพร้อมป้าย “ลา”`
+              ? leavePaid
+                ? isDaily ? 'ได้ค่าแรงของวันนั้น' : 'เงินเดือนเท่าเดิม'
+                : isDaily ? 'ไม่นับค่าแรงวันนั้น' : 'หักเงินเดือน 1 วัน (เงินเดือน ÷ 30)'
               : `${dayWord}ไม่ได้ไปทำงาน ไม่ได้ค่าแรง ถ้าไปทำงานให้เลือก “ทำงานวันหยุด”`}
           </span>
+          {isLeave && (
+            <div className="mt-2 flex">
+              <ChoiceButtons
+                label="ลาแบบไหน"
+                value={leavePaid ? 'paid' : 'unpaid'}
+                onChange={(v) => setLeavePaid(v === 'paid')}
+                options={[
+                  { value: 'paid', label: 'ลาได้เงิน' },
+                  { value: 'unpaid', label: 'ลาไม่ได้เงิน' },
+                ]}
+              />
+            </div>
+          )}
         </div>
       ) : (
         <section className="animate-rise-in flex flex-col gap-2" aria-labelledby="hours-title">
           <div ref={hoursRef} className="flex flex-col gap-2">
             <h2 id="hours-title" className="text-[15px] font-semibold text-ink-soft">
-              {isDaily && mode === 'holiday' ? 'ชั่วโมงทำงานแยกตามเรท' : 'ชั่วโมงโอทีแยกตามเรท'} <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
+              {isDaily && mode === 'holiday' ? 'ชั่วโมงทำงานแยกตามเรท' : 'ชั่วโมง OT แยกตามเรท'} <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
             </h2>
             <Card className="rounded-[20px] px-4 py-1">
               {/* เรทตามแบบการจ่าย (รายเดือน 1/1.5/3, รายวัน 1.5/2/3) เรียงจากต่ำไปสูง */}
@@ -319,19 +338,19 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
           placeholder="เช่น ช่วยไลน์ 2 / เข้ากะดึก"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          className="h-13 rounded-[14px] border border-field-line bg-card px-4 outline-none placeholder:text-placeholder focus:border-sage-600"
+          className="h-13 rounded-[14px] border border-field-line bg-card px-4 outline-none placeholder:text-placeholder focus:border-brand-600"
         />
       </div>
 
       <div className="flex flex-col gap-3">
         <div ref={saveRef} className="flex flex-col gap-3">
-          <div className="flex h-15 items-center gap-1.5 rounded-2xl bg-sage-25 pr-1.5 pl-[18px]">
+          <div className="flex h-15 items-center gap-1.5 rounded-2xl bg-brand-25 pr-1.5 pl-[18px]">
             <span className="flex-1 text-ink-3">
-              {dayWord}ได้ <span className="text-[13px] text-ink-soft">(ประมาณ)</span>
+              {dayWord}{amount < 0 ? 'หัก' : 'ได้'} <span className="text-[13px] text-ink-soft">(ประมาณ)</span>
             </span>
             <span className="text-[26px] font-bold tabular-nums">
               <span key={amount} className="inline-block animate-pop">
-                {hidden ? MASK : formatBaht(amount)}
+                {hidden ? MASK : formatBaht(Math.abs(amount))}
               </span>{' '}
               <span className="text-base font-medium">บาท</span>
             </span>
@@ -391,7 +410,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
             </button>
           )}
           {step !== 3 && (
-            <button type="button" onClick={() => setGuide(nextStep(step, noHours))} className="h-12 flex-[1.6] rounded-xl bg-sage-600 font-semibold text-white">
+            <button type="button" onClick={() => setGuide(nextStep(step, noHours))} className="h-12 flex-[1.6] rounded-xl bg-brand-600 font-semibold text-white">
               {step === 1 ? 'ถูกแล้ว ไปต่อ' : hoursCta(guideDay, hours.hours1 + hours.hours15 + hours.hours2 + hours.hours3 > 0)}
             </button>
           )}

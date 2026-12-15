@@ -12,7 +12,7 @@ export default function RequireProfile() {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center">
         <p>โหลดข้อมูลไม่สำเร็จ</p>
-        <button type="button" onClick={() => window.location.reload()} className="h-11 rounded-xl border border-line bg-card px-4 font-semibold text-sage-700">
+        <button type="button" onClick={() => window.location.reload()} className="h-11 rounded-xl border border-line bg-card px-4 font-semibold text-brand-700">
           ลองใหม่
         </button>
       </main>

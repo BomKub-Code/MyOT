@@ -64,7 +64,7 @@ describe('แสดงผล', () => {
   it('splitHours', () => expect(splitHours(fromMinutes(484))).toEqual({ h: 8, m: 4 }))
 })
 
-describe('เงินโอทีตามนาที', () => {
+describe('เงิน OT ตามนาที', () => {
   it('1.5 เท่า 2 ชม. 5 นาที ค่าแรง 75/ชม. ≈ 234.38', async () => {
     const { entryOtAmount } = await import('./pay')
     const amount = entryOtAmount({ status: 'work', hours15: fromMinutes(125), hours1: 0, hours3: 0 }, 75)
