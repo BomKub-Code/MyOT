@@ -250,6 +250,27 @@ export function formatHours(h: number): string {
   return Number.isInteger(h) ? String(h) : h.toFixed(1)
 }
 
+/**
+ * ชั่วโมงโอทีเก็บเป็นชั่วโมงทศนิยม แต่คิดละเอียดถึงนาที (บางบริษัทจ่ายตามนาทีจริง เช่น 4–5 นาที)
+ * เก็บทศนิยม 4 ตำแหน่ง (ตรงกับคอลัมน์ numeric(6,4)) พอให้แปลงกลับเป็นนาทีได้ตรง
+ */
+export const toMinutes = (h: number): number => Math.round(h * 60)
+export const fromMinutes = (m: number): number => Math.round((m / 60) * 10000) / 10000
+
+/** แยกเป็น ชม. กับ นาที */
+export function splitHours(h: number): { h: number; m: number } {
+  const total = toMinutes(h)
+  return { h: Math.floor(total / 60), m: total % 60 }
+}
+
+/** 2 → "2 ชม.", 2.0833 → "2 ชม. 5 นาที", 0.75 → "45 นาที", 0 → "0 ชม." */
+export function formatDuration(h: number): string {
+  const { h: hh, m } = splitHours(h)
+  if (m === 0) return `${hh} ชม.`
+  if (hh === 0) return `${m} นาที`
+  return `${hh} ชม. ${m} นาที`
+}
+
 export type WeekOt = { start: ISODate; end: ISODate; amount: number | null } // null = ยังไม่ถึง
 
 /** ยอดโอทีแต่ละสัปดาห์ในรอบ (สัปดาห์ที่ยังไม่เริ่มเป็น null) */
@@ -281,13 +302,24 @@ export function paydayText(payday: ISODate, today: ISODate): { label: string; da
  * พิมพ์ผิดรูปแบบ → null, เกินสูงสุด → ใช้ค่าสูงสุด
  */
 export function parseHoursInput(input: string, max = 16): number | null {
-  const s = input.trim().replace(',', '.').replace(/\s*ชม\.?$/, '')
+  const s = input.trim().replace(',', '.')
   if (s === '') return 0
-  let hours: number
+  let minutes: number
+  // "2 ชม. 5 นาที", "2ชม 5น", "45 นาที"
+  const thai = s.match(/^(?:(\d{1,2})\s*ชม\.?)?\s*(?:(\d{1,3})\s*(?:นาที|น\.?))?$/)
   const hm = s.match(/^(\d{1,2}):([0-5]?\d)$/)
-  if (hm) hours = Number(hm[1]) + Number(hm[2]) / 60
-  else if (/^\d*\.?\d+$|^\d+\.$/.test(s)) hours = Number(s)
+  if (hm) minutes = Number(hm[1]) * 60 + Number(hm[2])
+  else if (/^\d*\.?\d+$|^\d+\.$/.test(s)) minutes = Number(s) * 60
+  else if (thai && (thai[1] !== undefined || thai[2] !== undefined)) minutes = Number(thai[1] ?? 0) * 60 + Number(thai[2] ?? 0)
   else return null
-  if (!Number.isFinite(hours)) return null
-  return Math.min(max, Math.round(hours * 2) / 2)
+  if (!Number.isFinite(minutes)) return null
+  return fromMinutes(Math.min(max * 60, Math.round(minutes)))
+}
+
+/** ชั่วโมง + นาทีจากช่องกรอกสองช่อง (ว่าง = 0) · null = พิมพ์ผิด */
+export function hoursFromParts(hText: string, mText: string, max = 16): number | null {
+  const h = hText.trim() === '' ? 0 : /^\d{1,2}$/.test(hText.trim()) ? Number(hText.trim()) : NaN
+  const m = mText.trim() === '' ? 0 : /^\d{1,3}$/.test(mText.trim()) ? Number(mText.trim()) : NaN
+  if (Number.isNaN(h) || Number.isNaN(m)) return null
+  return fromMinutes(Math.min(max * 60, h * 60 + m))
 }
