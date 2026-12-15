@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useAuth } from '../auth/useAuth'
-import { todayISO, lastDayOfMonth, makeISO, parts, type ISODate } from '../domain/dates'
-import { cycleFor } from '../domain/pay'
+import { addDays, todayISO, lastDayOfMonth, makeISO, parts, type ISODate } from '../domain/dates'
+import { cycleFor, firstRecordDate } from '../domain/pay'
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
 import { queryCache } from './queryCache'
 import type { Repo } from './repo'
@@ -59,6 +59,20 @@ export function useEntriesQuery(range: { start: ISODate; end: ISODate } | null) 
   return useQuery<OtEntry[]>(range ? keys.entries(uid, range.start, range.end) : null, () =>
     repo.listEntries(range!.start, range!.end),
   )
+}
+
+/**
+ * ขอบเขตข้อมูลย้อนหลัง
+ * - recordFrom: วันแรกที่ลงข้อมูลใหม่ได้ (รอบที่เริ่มใช้แอป)
+ * - viewFrom: วันแรกที่ย้อนดูได้ ปกติเท่ากัน แต่ถ้ามีบันทึกเก่ากว่านั้นอยู่แล้วยังเปิดดูได้ (ไม่ซ่อนข้อมูลผู้ใช้)
+ * null = ไม่จำกัด
+ */
+export function useHistoryLimit(profile: Profile | null | undefined): { recordFrom: ISODate | null; viewFrom: ISODate | null } {
+  const recordFrom = profile ? firstRecordDate(profile) : null
+  const before = recordFrom ? addDays(recordFrom, -1) : null
+  const range = useMemo(() => (before ? { start: '2000-01-01', end: before } : null), [before])
+  const older = useEntriesQuery(range).data
+  return { recordFrom, viewFrom: older?.[0]?.workDate ?? recordFrom }
 }
 
 /** บันทึก/ลบ แล้วอัปเดตที่จำไว้ทันที (หน้าอื่นที่ใช้ข้อมูลเดียวกันจะขอใหม่เบื้องหลัง) */

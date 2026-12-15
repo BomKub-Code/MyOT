@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { IconChevronLeft, IconChevronRight, IconPlus } from '../components/icons'
 import { Card } from '../components/ui'
-import { useEntriesQuery, useProfileQuery } from '../data/queries'
+import { useEntriesQuery, useHistoryLimit, useProfileQuery } from '../data/queries'
 import { dayCell, formatYearMonth, monthGrid, parseYearMonth, shiftMonth } from '../domain/calendar'
 import { formatDayMonth, formatMonthYear, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT } from '../domain/dates'
 import { cycleFor, paydayFor } from '../domain/pay'
@@ -24,6 +24,8 @@ export default function CalendarPage() {
 
   // ข้อมูลจากที่จำไว้: เดือนที่เคยเปิด/โหลดล่วงหน้าแล้ว แสดงทันที
   const profile = useProfileQuery().data ?? null
+  const { recordFrom, viewFrom } = useHistoryLimit(profile)
+  const canPrev = !viewFrom || start > viewFrom
   const range = useMemo(() => ({ start, end }), [start, end])
   const entries = useEntriesQuery(range).data ?? null
 
@@ -41,7 +43,7 @@ export default function CalendarPage() {
     const prev = shiftMonth(year, month, -1)
     const prevPayday = paydayFor(cycleFor(makeISO(prev.year, prev.month, 1), profile.cutoffDay, profile.cutoffOverrides), profile.payday)
     const byDate = new Map(entries.map((e) => [e.workDate, e]))
-    const ctx = { today, cutoffDates: new Set([cycle.end]), paydays: new Set([payday, prevPayday]) }
+    const ctx = { today, cutoffDates: new Set([cycle.end]), paydays: new Set([payday, prevPayday]), recordFrom }
     const cells = monthGrid(year, month).map((d) => (d ? dayCell(d, byDate.get(d), ctx) : null))
     // คำอธิบายสี: เรทตามแบบการจ่าย + เรทอื่นที่มีในเดือนนี้
     const used = { hours1: 0, hours15: 0, hours2: 0, hours3: 0 }
@@ -53,7 +55,7 @@ export default function CalendarPage() {
       if (c.dots.r3) used.hours3 = 1
     }
     return { cycle, payday, cells, rates: visibleRates(profile.payType, used) }
-  }, [profile, entries, start, year, month, today])
+  }, [profile, entries, start, year, month, today, recordFrom])
 
   const go = (delta: number) => {
     const m = shiftMonth(year, month, delta)
@@ -86,7 +88,7 @@ export default function CalendarPage() {
           <h1 className="text-[26px] leading-snug font-bold">{formatMonthYear(year, month)}</h1>
         </div>
         <div className="flex gap-2">
-          <button type="button" aria-label="เดือนก่อน" onClick={() => go(-1)} className={navBtn}>
+          <button type="button" aria-label="เดือนก่อน" onClick={() => go(-1)} disabled={!canPrev} className={navBtn}>
             <IconChevronLeft />
           </button>
           <button type="button" aria-label="เดือนถัดไป" onClick={() => go(1)} disabled={!canNext} className={navBtn}>

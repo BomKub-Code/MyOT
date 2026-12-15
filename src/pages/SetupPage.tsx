@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { IconChevronLeft } from '../components/icons'
+import { todayISO } from '../domain/dates'
 import { useProfile } from '../data/useProfile'
 import { useDataActions } from '../data/queries'
 import IncomeForm, { type IncomeFormValue } from '../features/income/IncomeForm'
@@ -19,7 +20,7 @@ export default function SetupPage() {
   if (state.status === 'ready' && state.profile) return <Navigate to="/record" replace />
 
   const handleIncome = async ({ profile, items }: IncomeFormValue) => {
-    await saveIncome({ ...profile, ...person }, items)
+    await saveIncome({ ...profile, ...person, startedOn: todayISO() }, items)
     navigate('/record', { replace: true })
   }
 
