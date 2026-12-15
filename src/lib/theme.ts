@@ -21,10 +21,21 @@ export function applyTheme(pref: ThemePref = getThemePref()) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BG[mode])
 }
 
+/** ให้สีทั้งแอปค่อย ๆ เปลี่ยน (0.25 วิ) แทนการสลับทันที · ปิดเมื่อเครื่องตั้ง "ลดการเคลื่อนไหว" */
+let fadeTimer: ReturnType<typeof setTimeout> | undefined
+function fadeColors(change: () => void) {
+  const root = document.documentElement
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
+  root.classList.add('theme-changing')
+  change()
+  clearTimeout(fadeTimer)
+  fadeTimer = setTimeout(() => root.classList.remove('theme-changing'), 300)
+}
+
 export function setThemePref(pref: ThemePref) {
   if (pref === 'system') localStorage.removeItem(KEY)
   else localStorage.setItem(KEY, pref)
-  applyTheme(pref)
+  fadeColors(() => applyTheme(pref))
   window.dispatchEvent(new Event(EVENT))
 }
 
@@ -75,7 +86,7 @@ export function applyAccent(accent: Accent = getAccent()) {
 export function setAccent(accent: Accent) {
   if (accent === 'sage') localStorage.removeItem(ACCENT_KEY)
   else localStorage.setItem(ACCENT_KEY, accent)
-  applyAccent(accent)
+  fadeColors(() => applyAccent(accent))
   window.dispatchEvent(new Event(ACCENT_EVENT))
 }
 
