@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react'
 /** sessionStorage: ลบบัญชีเพิ่งเสร็จ → หน้าเข้าสู่ระบบขึ้นข้อความยืนยันครั้งเดียว */
 export const DELETED_KEY = 'myot:account-deleted'
 
-export type AppUser = { id: string; email: string | null; isGuest: boolean }
+export type AppUser = { id: string; email: string | null; isGuest: boolean; photoUrl?: string | null }
 
 export type AuthState = {
   user: AppUser | null

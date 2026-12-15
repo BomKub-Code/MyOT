@@ -1,3 +1,4 @@
+import { parseAvatar } from '../domain/avatar'
 import { todayISO } from '../domain/dates'
 import type { DayStatus, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from '../domain/types'
 
@@ -8,6 +9,7 @@ export type ProfileRow = {
   created_at?: string // อ่านอย่างเดียว ไม่ส่งกลับตอนบันทึก
   display_name?: string | null
   birth_year?: number | null
+  avatar?: unknown
   pay_type?: PayType | null
   work_week?: WorkWeek | null
   salary: number | string
@@ -42,6 +44,7 @@ export const profileFromRow = (r: ProfileRow): Profile => ({
   ...(r.created_at ? { startedOn: todayISO(new Date(r.created_at)) } : {}), // วันที่ตามเวลาเครื่องผู้ใช้
   displayName: r.display_name ?? null,
   birthYear: r.birth_year ?? null,
+  ...(r.avatar ? { avatar: parseAvatar(r.avatar) } : {}),
   payType: r.pay_type ?? 'monthly',
   workWeek: r.work_week ?? 'mon-fri',
   salary: num(r.salary),
@@ -54,6 +57,7 @@ export const profileToRow = (userId: string, p: Profile) => ({
   user_id: userId,
   display_name: p.displayName ?? null,
   birth_year: p.birthYear ?? null,
+  avatar: p.avatar ?? null,
   pay_type: p.payType ?? 'monthly',
   work_week: p.workWeek ?? 'mon-fri',
   salary: p.salary,

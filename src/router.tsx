@@ -21,6 +21,8 @@ export const pages = {
   editIncome: () => import('./pages/EditIncomePage'),
   welcome: () => import('./pages/WelcomePage'),
   editProfile: () => import('./pages/EditProfilePage'),
+  level: () => import('./pages/LevelPage'),
+  avatar: () => import('./pages/AvatarPage'),
   help: () => import('./pages/HelpPage'),
   deleteAccount: () => import('./pages/DeleteAccountPage'),
 }
@@ -64,6 +66,8 @@ export const router = createBrowserRouter([
           // ฟีเจอร์ 6: หน้าแก้ไขรายได้ (เต็มจอ ไม่มีเมนูล่าง)
           { path: 'settings/income', lazy: lazyPage(pages.editIncome) },
           { path: 'settings/profile', lazy: lazyPage(pages.editProfile) },
+          { path: 'level', lazy: lazyPage(pages.level) },
+          { path: 'settings/avatar', lazy: lazyPage(pages.avatar) },
           { path: 'settings/help', lazy: lazyPage(pages.help) },
           { path: 'settings/delete-account', lazy: lazyPage(pages.deleteAccount) },
           {

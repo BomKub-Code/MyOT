@@ -185,7 +185,7 @@ export default function HomePage() {
 
         <div className="flex min-w-0 flex-col gap-3 duo:gap-4">
           <RecentCard profile={profile} today={today} />
-          <LevelCard today={today} />
+          <LevelCard />
 
           <Card className="rounded-[20px] px-[18px] py-4">
             <h2 className="mb-2.5 text-[17px] font-semibold">โอทีแต่ละสัปดาห์ในรอบ</h2>

@@ -15,7 +15,7 @@ export function createSupabaseRepo(db: Pick<Db, 'from' | 'rpc'>, userId: string)
 
   return {
     async getProfile() {
-      const { data, error } = await db.from('profiles').select('user_id, created_at, display_name, birth_year, pay_type, work_week, salary, salary_changes, cutoff_day, cutoff_overrides, payday').eq('user_id', userId).maybeSingle()
+      const { data, error } = await db.from('profiles').select('user_id, created_at, display_name, birth_year, avatar, pay_type, work_week, salary, salary_changes, cutoff_day, cutoff_overrides, payday').eq('user_id', userId).maybeSingle()
       if (error) fail('โหลดโปรไฟล์', error)
       return data ? profileFromRow(data as ProfileRow) : null
     },
@@ -73,6 +73,19 @@ export function createSupabaseRepo(db: Pick<Db, 'from' | 'rpc'>, userId: string)
     async saveEntry(e) {
       const { error } = await db.from('ot_entries').upsert(entryToRow(userId, e), { onConflict: 'user_id,work_date' })
       if (error) fail('บันทึก', error)
+    },
+
+    async getAvatarImage() {
+      const { data, error } = await db.from('avatar_images').select('image').eq('user_id', userId).maybeSingle()
+      if (error) fail('โหลดรูปโปรไฟล์', error)
+      return (data as { image: string } | null)?.image ?? null
+    },
+
+    async saveAvatarImage(image) {
+      const { error } = image
+        ? await db.from('avatar_images').upsert({ user_id: userId, image, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+        : await db.from('avatar_images').delete().eq('user_id', userId)
+      if (error) fail('บันทึกรูปโปรไฟล์', error)
     },
 
     async recordVisits(dates) {
