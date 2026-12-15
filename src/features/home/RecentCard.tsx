@@ -40,6 +40,10 @@ export default function RecentCard({ profile, today }: { profile: Profile; today
                   <Link to={`/record/${date}`} aria-label={`${formatThaiDate(date)} ยังไม่ได้ลง แตะเพื่อลง`} className={`btn-tap ${BOX}`}>
                     <IconPlus />
                   </Link>
+                ) : kind === 'leave' ? (
+                  <span role="img" aria-label={`${formatThaiDate(date)} ลา`} className={`${BOX} border border-icon bg-chip text-sm font-semibold text-ink-2`}>
+                    ลา
+                  </span>
                 ) : kind === 'done' ? (
                   <span role="img" aria-label={`${formatThaiDate(date)} ลงแล้ว`} className={`${BOX} bg-sage-50 text-sage-700`}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -55,6 +59,7 @@ export default function RecentCard({ profile, today }: { profile: Profile; today
               </li>
             ))}
           </ul>
+          <p className="-mt-1 text-[13px] text-ink-muted">✓ ลงแล้ว · + ยังไม่ได้ลง · – ไม่ต้องลง เช่น วันหยุด</p>
         </>
       )}
       {stats && (

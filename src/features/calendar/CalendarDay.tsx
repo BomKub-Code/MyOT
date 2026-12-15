@@ -16,6 +16,8 @@ function cellStyle(c: DayCell): string {
       return 'border border-icon bg-chip text-ink-2'
     case 'todo':
       return 'border border-dashed border-icon bg-card text-ink'
+    case 'rest':
+      return 'border border-line-strong bg-card text-ink-soft'
     case 'future':
     case 'before':
       return 'border border-transparent text-icon'

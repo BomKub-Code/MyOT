@@ -12,15 +12,16 @@ export function greeting(hour: number): string {
   return 'สวัสดีตอนค่ำ'
 }
 
-/** done = ลงแล้ว, todo = วันทำงานที่ยังไม่ได้ลง, off = วันหยุด หรือก่อนเริ่มใช้แอป (ไม่ต้องลง) */
-export type RecentDay = { date: ISODate; kind: 'done' | 'todo' | 'off' }
+/** done = ลงแล้ว, leave = ลงว่าลา, todo = วันทำงานที่ยังไม่ได้ลง, off = วันหยุด หรือก่อนเริ่มใช้แอป (ไม่ต้องลง) */
+export type RecentDay = { date: ISODate; kind: 'done' | 'leave' | 'todo' | 'off' }
 
 /** 7 วันก่อนวันนี้ (วันนี้มีการ์ดของตัวเองแล้ว) เรียงจากเก่าไปใหม่ */
 export function recentDays(profile: Pick<Profile, 'workWeek' | 'startedOn'>, entries: OtEntry[], today: ISODate): RecentDay[] {
-  const recorded = new Set(entries.map((e) => e.workDate))
+  const byDate = new Map(entries.map((e) => [e.workDate, e]))
   return [7, 6, 5, 4, 3, 2, 1].map((n) => {
     const date = addDays(today, -n)
-    if (recorded.has(date)) return { date, kind: 'done' }
+    const entry = byDate.get(date)
+    if (entry) return { date, kind: entry.status === 'leave' ? 'leave' : 'done' }
     const started = !profile.startedOn || date >= profile.startedOn
     return { date, kind: started && defaultStatusFor(date, profile.workWeek) === 'work' ? 'todo' : 'off' }
   })

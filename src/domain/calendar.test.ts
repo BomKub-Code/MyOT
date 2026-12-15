@@ -33,6 +33,13 @@ describe('dayCell', () => {
     const c = dayCell('2026-12-20', e({ status: 'leave' }), ctx)
     expect([c.kind, c.tag]).toEqual(['leave', 'ลา'])
   })
+  it('วันหยุดปกติที่ไม่ได้ลง และวันก่อนเริ่มใช้แอป = ไม่ต้องลง (ตรงกับหน้าหลัก)', () => {
+    expect(dayCell('2026-12-13', undefined, ctx).kind).toBe('rest') // อาทิตย์
+    expect(dayCell('2026-12-12', undefined, ctx).kind).toBe('rest') // เสาร์
+    expect(dayCell('2026-12-12', undefined, { ...ctx, workWeek: 'mon-sat' }).kind).toBe('todo')
+    expect(dayCell('2026-12-10', undefined, { ...ctx, startedOn: '2026-12-14' }).kind).toBe('rest')
+    expect(dayCell('2026-12-13', e({ hours1: 8 }), ctx).kind).toBe('recorded')
+  })
   it('วันที่ผ่านมาแล้วแต่ยังไม่บันทึก = todo', () => expect(dayCell('2026-12-15', undefined, ctx).kind).toBe('todo'))
   it('วันข้างหน้า = future และมีป้ายตัดรอบ/เงินเข้า', () => {
     expect([dayCell('2026-12-20', undefined, ctx).kind, dayCell('2026-12-20', undefined, ctx).tag]).toEqual(['future', 'ตัดรอบ'])
