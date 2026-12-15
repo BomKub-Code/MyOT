@@ -4,6 +4,8 @@ import type { DayStatus, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from 
 
 export type ProfileRow = {
   user_id: string
+  display_name?: string | null
+  birth_year?: number | null
   pay_type?: PayType | null
   work_week?: WorkWeek | null
   salary: number | string
@@ -35,6 +37,8 @@ export type OtEntryRow = {
 const num = (v: number | string) => Number(v)
 
 export const profileFromRow = (r: ProfileRow): Profile => ({
+  displayName: r.display_name ?? null,
+  birthYear: r.birth_year ?? null,
   payType: r.pay_type ?? 'monthly',
   workWeek: r.work_week ?? 'mon-fri',
   salary: num(r.salary),
@@ -45,6 +49,8 @@ export const profileFromRow = (r: ProfileRow): Profile => ({
 })
 export const profileToRow = (userId: string, p: Profile) => ({
   user_id: userId,
+  display_name: p.displayName ?? null,
+  birth_year: p.birthYear ?? null,
   pay_type: p.payType ?? 'monthly',
   work_week: p.workWeek ?? 'mon-fri',
   salary: p.salary,

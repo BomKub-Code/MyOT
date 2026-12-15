@@ -15,6 +15,8 @@ export type WorkWeek = 'mon-fri' | 'mon-sat'
 export type SalaryChange = { from: string; salary: number }
 
 export type Profile = {
+  displayName?: string | null // ชื่อที่อยากให้เรียก (ไม่มี = ยังไม่ได้ตั้ง → ถามครั้งเดียว)
+  birthYear?: number | null // ปีเกิด ค.ศ. จากอายุที่ผู้ใช้ใส่ (ไม่บังคับ)
   payType?: PayType // ไม่มี = monthly (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
   workWeek?: WorkWeek // ไม่มี = mon-fri
   salary: number // เงินเดือนตั้งต้น หรือค่าแรงต่อวันตั้งต้น ตาม payType
