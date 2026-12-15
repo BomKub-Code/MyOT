@@ -6,6 +6,7 @@ create table public.profiles (
   user_id     uuid primary key references auth.users (id) on delete cascade,
   display_name text check (char_length(display_name) between 1 and 30), -- ชื่อที่อยากให้เรียก
   birth_year  smallint check (birth_year between 1900 and 2100),         -- ปีเกิด ค.ศ. จากอายุ (ไม่บังคับ)
+  birth_date  date,                                                       -- วันเกิด (ไม่บังคับ)
   -- monthly = เงินเดือน, daily = ค่าแรงรายวัน (salary คือค่าแรงต่อวัน)
   pay_type    text not null default 'monthly' check (pay_type in ('monthly', 'daily')),
   -- วันทำงานปกติ: ใช้ตั้งสถานะวันในหน้าบันทึก และนับวันที่ยังไม่บันทึกของคนรายวัน
@@ -44,6 +45,7 @@ create table public.ot_entries (
   hours_2     numeric(6, 4) not null default 0 check (hours_2 between 0 and 24),  -- เรท 2 เท่า (สองแรง)
   hours_3     numeric(6, 4) not null default 0 check (hours_3 between 0 and 24),  -- เรท 3 เท่า
   note        text check (char_length(note) <= 200),
+  leave_paid  boolean, -- วันลาได้เงินไหม · null = ลงไว้ก่อนแยกประเภท
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   unique (user_id, work_date)
@@ -146,3 +148,7 @@ create policy "own avatar image" on public.avatar_images
 
 revoke all on public.avatar_images from anon, authenticated;
 grant select, insert, update, delete on public.avatar_images to authenticated;
+
+-- เพศ (ไม่บังคับ) ใช้ดูภาพรวมผู้ใช้ · null = ไม่ระบุ
+alter table public.profiles
+  add column if not exists gender text check (gender in ('male', 'female', 'other'));

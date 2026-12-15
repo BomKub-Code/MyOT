@@ -17,10 +17,10 @@ describe('วันแรกที่ลงข้อมูลได้', () => {
 })
 
 describe('รายวัน: นับค่าแรงให้ตั้งแต่วันที่เริ่มใช้แอป', () => {
-  const sum = (entries: OtEntry[], date = '2026-12-16', today = '2026-12-16') =>
+  const sum = (entries: OtEntry[], date = '2026-12-17', today = '2026-12-17') =>
     summarizeCycle(daily, [], entries, profileCycleFor(daily, date), today)
 
-  it('รอบแรก: จ. 14 – พ. 16 ธ.ค. = 3 วัน ไม่นับ 1–13 ธ.ค.', () => {
+  it('รอบแรก วันนี้ พฤ. 17: นับ จ. 14 – พ. 16 ธ.ค. = 3 วัน ไม่นับ 1–13 ธ.ค.', () => {
     expect(sum([])).toMatchObject({ assumedDays: 3, paidDays: 3, salary: 2400 })
   })
   it('วันก่อนเริ่มใช้ที่บันทึกเองยังได้ค่าแรง', () => {

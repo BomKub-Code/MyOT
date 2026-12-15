@@ -13,8 +13,8 @@ export const RATE_INFO: Record<RateKey, { label: string; short: string; dot: str
 
 /**
  * เรทที่ใช้ตามกฎหมายแรงงาน:
- * - รายเดือน: ทำงานวันหยุด 1 เท่า (ได้เงินเดือนวันนั้นอยู่แล้ว), หลังเลิกงาน 1.5, โอทีวันหยุด 3
- * - รายวัน: ทำงานวันหยุด 2 เท่า (ไม่ได้ค่าแรงวันนั้น), หลังเลิกงาน 1.5, โอทีวันหยุด 3
+ * - รายเดือน: ทำงานวันหยุด 1 เท่า (ได้เงินเดือนวันนั้นอยู่แล้ว), หลังเลิกงาน 1.5, OT วันหยุด 3
+ * - รายวัน: ทำงานวันหยุด 2 เท่า (ไม่ได้ค่าแรงวันนั้น), หลังเลิกงาน 1.5, OT วันหยุด 3
  */
 const USUAL: Record<PayType, RateKey[]> = {
   monthly: ['hours1', 'hours15', 'hours3'],
@@ -31,7 +31,7 @@ export function rateHint(key: RateKey, payType: PayType = 'monthly'): string {
     case 'hours2':
       return payType === 'daily' ? 'ทำงานวันหยุด' : 'สองแรง'
     case 'hours3':
-      return 'โอทีวันหยุด'
+      return 'OT วันหยุด'
   }
 }
 

@@ -5,7 +5,7 @@ describe('รูปโปรไฟล์', () => {
   it('ไม่มีค่า หรือค่าที่ไม่รู้จัก = ค่าเริ่มต้น', () => {
     expect(parseAvatar(null)).toEqual(DEFAULT_AVATAR)
     expect(parseAvatar({ kind: 'video', color: 'blue' })).toEqual({ kind: 'face', color: 'blue' })
-    expect(parseAvatar({ kind: 'letter', color: 'red' })).toEqual({ kind: 'letter', color: 'green' })
+    expect(parseAvatar({ kind: 'letter', color: 'red' })).toEqual({ kind: 'letter', color: 'dusk' })
   })
   it('ตัวอักษรแรกข้ามสระหน้า', () => {
     expect(['สมชาย', 'เอก', 'แป้ง', ' ice', '', null].map(initialOf)).toEqual(['ส', 'อ', 'ป', 'I', '?', '?'])

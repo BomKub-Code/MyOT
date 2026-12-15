@@ -97,9 +97,9 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
                 onClick={() => setPicked(d)}
                 className={`flex h-13 flex-col items-center justify-center rounded-xl leading-tight ${
                   selected
-                    ? 'animate-pop bg-sage-600 font-bold text-white'
+                    ? 'animate-pop bg-brand-600 font-bold text-white'
                     : d === normal
-                      ? 'border-[1.5px] border-dashed border-sage-600 bg-card'
+                      ? 'border-[1.5px] border-dashed border-brand-600 bg-card'
                       : 'border-[1.5px] border-icon bg-card'
                 }`}
               >
@@ -110,7 +110,7 @@ export default function CutoffSheet({ cycle, cutoffDay, onSave, onClose }: Props
           })}
         </div>
 
-        <p role="status" className="rounded-xl bg-sage-25 px-3 py-2 text-sm text-ink-2">
+        <p role="status" className="rounded-xl bg-brand-25 px-3 py-2 text-sm text-ink-2">
           ตัดวันที่ {formatDayMonth(picked)} → รอบนี้ {formatDayMonth(cycle.start)} – {formatDayMonth(picked)} · รอบหน้าเริ่ม{' '}
           {formatDayMonth(addDays(picked, 1))}
         </p>

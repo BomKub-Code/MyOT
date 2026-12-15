@@ -1,9 +1,10 @@
 import { useId, useState, type FormEvent } from 'react'
 import { NetworkError } from '../../data/errors'
+import Select from '../../components/Select'
 import { ChoiceButtons, IconButton, PrimaryButton, Card } from '../../components/ui'
 import { formatAmountInput, parseAmount } from '../../domain/number'
 import { formatDayMonth, formatMonthYear, parts, todayISO, type ISODate } from '../../domain/dates'
-import { cycleFor, hourlyRate, formatBaht, type PayCycle } from '../../domain/pay'
+import { cycleFor, formatAmount, hourlyRate, paydayFor, type PayCycle } from '../../domain/pay'
 import { removeSalaryChange, salaryForDate, salaryHistory, selectableCycles, setPayType, setSalary } from '../../domain/salary'
 import type { IncomeItem, PayType, Profile, WorkWeek } from '../../domain/types'
 
@@ -19,7 +20,6 @@ const SUGGESTIONS: { name: string; perDay: boolean }[] = [
 const MAX_ITEMS = 10
 const DAY_OPTIONS = Array.from({ length: 28 }, (_, i) => i + 1)
 
-type DayMode = 'end' | 'day'
 /** เงินเดือนใหม่ใช้ตั้งแต่: รอบนี้ / รอบหน้า / เลือกรอบก่อน ๆ / ทุกรอบ (แก้ที่ใส่ผิด) */
 type FromMode = 'this' | 'next' | 'pick' | 'all'
 type ItemDraft = { key: string; id?: string; name: string; amount: string; perDay: boolean }
@@ -36,9 +36,9 @@ type Props = {
 const newKey = () => crypto.randomUUID()
 
 /** คำและหน่วยตามแบบการจ่าย */
-const PAY_TEXT: Record<PayType, { word: string; unit: string; placeholder: string; formula: string }> = {
-  monthly: { word: 'เงินเดือน', unit: 'บาท/เดือน', placeholder: 'เช่น 18,000', formula: 'เงินเดือน ÷ 30 ÷ 8' },
-  daily: { word: 'ค่าแรงรายวัน', unit: 'บาท/วัน', placeholder: 'เช่น 400', formula: 'ค่าแรงรายวัน ÷ 8' },
+const PAY_TEXT: Record<PayType, { word: string; placeholder: string; formula: string }> = {
+  monthly: { word: 'เงินเดือน', placeholder: 'เช่น 18,000', formula: 'เงินเดือน ÷ 30 ÷ 8' },
+  daily: { word: 'ค่าแรงรายวัน', placeholder: 'เช่น 400', formula: 'ค่าแรงรายวัน ÷ 8' },
 }
 
 export default function IncomeForm({ initialProfile, initialItems = [], submitLabel, onSubmit }: Props) {
@@ -52,10 +52,8 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   const [payType, setPayTypeChoice] = useState<PayType>(savedPayType)
   const [fromMode, setFromMode] = useState<FromMode>('this')
   const [pickFrom, setPickFrom] = useState<ISODate | null>(null)
-  const [cutMode, setCutMode] = useState<DayMode>(initialProfile?.cutoffDay ? 'day' : 'end')
-  const [cutDay, setCutDay] = useState(initialProfile?.cutoffDay ?? 20)
-  const [payMode, setPayMode] = useState<DayMode>(initialProfile?.payday ? 'day' : 'end')
-  const [payDay, setPayDay] = useState(initialProfile?.payday ?? 25)
+  const [cutoffDay, setCutoffDay] = useState<number | null>(initialProfile?.cutoffDay ?? null)
+  const [payday, setPayday] = useState<number | null>(initialProfile?.payday ?? null)
   const [workWeek, setWorkWeek] = useState<WorkWeek>(initialProfile?.workWeek ?? 'mon-fri')
   const [items, setItems] = useState<ItemDraft[]>(() =>
     initialItems.map((it) => ({ key: newKey(), id: it.id, name: it.name, amount: formatAmountInput(it.amount), perDay: it.perDay })),
@@ -64,7 +62,6 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   const [saving, setSaving] = useState(false)
 
   const salaryValue = parseAmount(salary)
-  const cutoffDay = cutMode === 'day' ? cutDay : null
   const text = PAY_TEXT[payType]
   // เปลี่ยนแบบการจ่าย = ใช้ค่าใหม่กับทุกรอบ จึงไม่ต้องเลือก "ใช้ตั้งแต่"
   const payTypeChanged = history !== null && payType !== savedPayType
@@ -108,7 +105,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
     })
     setErrors(errs)
     if (errs.length > 0 || salaryValue === null) return null
-    const days = { cutoffDay, payday: payMode === 'day' ? payDay : null, workWeek }
+    const days = { cutoffDay, payday, workWeek }
     let profile: Profile = { payType, salary: salaryValue, ...days }
     if (history) {
       profile = { ...history, ...days }
@@ -135,13 +132,10 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-5">
       {/* เงินเดือน / ค่าแรงรายวัน */}
-      <Card className="flex flex-col gap-2 px-4 py-3.5">
-        <p id={`${ids}-paytype`} className="font-semibold">
-          รับเงินแบบ <span className="text-danger">*</span>
-        </p>
-        <div className="flex" role="group" aria-labelledby={`${ids}-paytype`}>
+      <div className="flex flex-col gap-3">
+        <div className="flex">
           <ChoiceButtons<PayType>
             label="รับเงินแบบ"
             value={payType}
@@ -152,10 +146,10 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             ]}
           />
         </div>
-        <label htmlFor={`${ids}-salary`} className="mt-1 font-semibold">
-          {text.word} <span className="text-danger">*</span>
-        </label>
-        <div className="flex h-13 items-center gap-2 rounded-[14px] border-[1.5px] border-sage-600 bg-card px-4 focus-within:ring-2 focus-within:ring-sage-600/30">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${ids}-salary`} className="font-semibold">
+            {text.word} (บาท)
+          </label>
           <input
             id={`${ids}-salary`}
             inputMode="decimal"
@@ -164,19 +158,15 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             value={salary}
             onChange={(e) => setSalaryText(e.target.value)}
             onBlur={() => salaryValue !== null && setSalaryText(formatAmountInput(salaryValue))}
-            className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:font-normal placeholder:text-placeholder"
+            className="h-16 w-full rounded-[18px] border-[1.5px] border-icon bg-card px-5 text-[22px] font-semibold outline-none placeholder:text-lg placeholder:font-normal placeholder:text-placeholder focus:border-brand-700 focus:ring-2 focus:ring-brand-600/30"
           />
-          <span className="text-[15px] text-ink-muted">{text.unit}</span>
         </div>
-        <p className="text-[13px] text-ink-muted">
-          ค่าแรงต่อชั่วโมง = {text.formula}
-          {salaryValue !== null && salaryValue > 0 && <> → {formatBaht(hourlyRate(salaryValue, payType))} บาท</>}
+        <p className="rounded-2xl bg-brand-50 px-4 py-3 text-[15px] leading-relaxed">
+          {salaryValue !== null && salaryValue > 0 ? `OT 1.5 เท่า ชั่วโมงละ ${formatAmount(hourlyRate(salaryValue, payType) * 1.5)} บาท` : `ค่าแรงต่อชั่วโมง = ${text.formula}`}
+          {payType === 'daily' && <span className="block text-sm text-ink-muted">วันทำงานที่ยังไม่ได้ลง แอปนับค่าแรงให้ไว้ก่อน วันหยุดและวันลาไม่ได้เงินไม่นับ</span>}
         </p>
-        {payType === 'daily' && (
-          <p className="text-[13px] text-ink-muted">ได้ค่าแรงทุกวันทำงาน วันที่ยังไม่บันทึกนับตามวันทำงานปกติด้านล่าง ตั้งแต่วันที่เริ่มใช้แอป วันลาและวันหยุดไม่ได้</p>
-        )}
         {payTypeChanged && (
-          <p role="status" className="rounded-xl bg-sage-25 px-3 py-2 text-[13px] text-sage-700">
+          <p role="status" className="rounded-xl bg-brand-25 px-3 py-2 text-[13px] text-brand-700">
             เปลี่ยนเป็น{payType === 'daily' ? 'รายวัน' : 'รายเดือน'}แล้ว ยอดทุกรอบรวมถึงรอบก่อน ๆ จะคิดใหม่ด้วย{text.word}นี้
             และประวัติ{PAY_TEXT[savedPayType].word}เดิมจะถูกล้าง
           </p>
@@ -205,43 +195,32 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             }}
           />
         )}
-      </Card>
+      </div>
 
-      <DayChoiceCard
-        id={`${ids}-cut`}
-        title="รอบตัดเงินเดือน"
-        hint="ใช้แบ่งยอดโอทีเป็นรอบ ให้ตรงกับสลิปเงินเดือน"
-        selectLabel="วันที่ตัดรอบ"
-        mode={cutMode}
-        day={cutDay}
-        onMode={setCutMode}
-        onDay={setCutDay}
-      />
-      <DayChoiceCard
-        id={`${ids}-pay`}
-        title="วันจ่ายเงินเดือน"
-        hint="ใช้บอกว่าอีกกี่วันเงินเข้า"
-        selectLabel="วันที่จ่ายเงิน"
-        mode={payMode}
-        day={payDay}
-        onMode={setPayMode}
-        onDay={setPayDay}
-      />
-
-      <Card className="flex flex-col gap-2 px-4 py-3.5">
-        <div>
-          <p id={`${ids}-week-title`} className="font-semibold">
-            วันทำงานปกติ <span className="text-danger">*</span>
-          </p>
-          <p className="text-[13px] text-ink-muted">
-            {payType === 'daily'
-              ? 'ใช้ตั้งสถานะวันในหน้าบันทึก และนับวันที่ยังไม่บันทึกเป็นวันทำงาน'
-              : 'ใช้ตั้งสถานะวันในหน้าบันทึกให้อัตโนมัติ'}
-          </p>
+      <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex min-w-0 flex-col gap-1.5 font-semibold">
+            บริษัทตัดรอบ
+            <DaySelect value={cutoffDay} onChange={setCutoffDay} />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1.5 font-semibold">
+            เงินเดือนออก
+            <DaySelect value={payday} onChange={setPayday} />
+          </label>
         </div>
-        <div className="flex" role="group" aria-labelledby={`${ids}-week-title`}>
+        <p className="text-[15px] leading-relaxed" role="status">
+          รอบนี้ {cycleRange(thisCycle)} · เงินออก {formatDayMonth(paydayFor(thisCycle, payday))}
+          <span className="block text-ink-muted">ดูได้จากสลิป ไม่แน่ใจแก้ทีหลังได้</span>
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <p className="font-semibold" aria-hidden="true">
+          ปกติทำงานวันไหน
+        </p>
+        <div className="flex">
           <ChoiceButtons<WorkWeek>
-            label="วันทำงานปกติ"
+            label="ปกติทำงานวันไหน"
             value={workWeek}
             onChange={setWorkWeek}
             options={[
@@ -250,7 +229,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             ]}
           />
         </div>
-      </Card>
+      </div>
 
       {/* รายได้อื่น ๆ */}
       <section className="flex flex-col gap-2" aria-labelledby={`${ids}-other`}>
@@ -269,7 +248,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
                 maxLength={60}
                 value={it.name}
                 onChange={(e) => updateItem(it.key, { name: e.target.value })}
-                className="h-11 min-w-0 flex-1 rounded-xl border border-field-line bg-field px-2.5 text-[15px] outline-none focus:border-sage-600"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-field-line bg-field px-2.5 text-[15px] outline-none focus:border-brand-600"
               />
               <input
                 aria-label={`จำนวนเงินของ ${it.name || `รายการที่ ${i + 1}`} (บาท)`}
@@ -277,7 +256,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
                 placeholder="0"
                 value={it.amount}
                 onChange={(e) => updateItem(it.key, { amount: e.target.value })}
-                className="h-11 w-20 rounded-xl border border-field-line bg-field px-2.5 text-right text-[15px] outline-none focus:border-sage-600"
+                className="h-11 w-20 rounded-xl border border-field-line bg-field px-2.5 text-right text-[15px] outline-none focus:border-brand-600"
               />
               <button
                 type="button"
@@ -336,7 +315,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
         </div>
       )}
 
-      <div className="sticky bottom-0 -mx-4 bg-paper/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <div className="sticky bottom-0 -mx-[18px] mt-auto bg-paper/95 px-[18px] pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur">
         <PrimaryButton type="submit" disabled={saving} aria-busy={saving}>
           {saving ? 'กำลังบันทึก…' : submitLabel}
         </PrimaryButton>
@@ -345,51 +324,16 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   )
 }
 
-type DayChoiceProps = {
-  id: string
-  title: string
-  hint: string
-  selectLabel: string
-  mode: DayMode
-  day: number
-  onMode: (m: DayMode) => void
-  onDay: (d: number) => void
-}
-
-function DayChoiceCard({ id, title, hint, selectLabel, mode, day, onMode, onDay }: DayChoiceProps) {
+function DaySelect({ value, onChange }: { value: number | null; onChange: (d: number | null) => void }) {
   return (
-    <Card className="flex flex-col gap-2 px-4 py-3.5">
-      <div>
-        <p id={`${id}-title`} className="font-semibold">
-          {title} <span className="text-danger">*</span>
-        </p>
-        <p className="text-[13px] text-ink-muted">{hint}</p>
-      </div>
-      <div className="flex gap-2" role="group" aria-labelledby={`${id}-title`}>
-        <ChoiceButtons
-          label={title}
-          value={mode}
-          onChange={onMode}
-          options={[
-            { value: 'end', label: 'สิ้นเดือน' },
-            { value: 'day', label: 'ทุกวันที่' },
-          ]}
-        />
-        <select
-          aria-label={selectLabel}
-          disabled={mode === 'end'}
-          value={day}
-          onChange={(e) => onDay(Number(e.target.value))}
-          className="h-11 w-20 rounded-xl border border-field-line bg-field px-2.5 text-base font-semibold disabled:border-transparent disabled:bg-fill disabled:text-icon"
-        >
-          {DAY_OPTIONS.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
-      </div>
-    </Card>
+    <Select value={value ?? 'end'} onChange={(e) => onChange(e.target.value === 'end' ? null : Number(e.target.value))}>
+      <option value="end">สิ้นเดือน</option>
+      {DAY_OPTIONS.map((d) => (
+        <option key={d} value={d}>
+          วันที่ {d}
+        </option>
+      ))}
+    </Select>
   )
 }
 
@@ -431,15 +375,15 @@ function SalaryFromChoice({ id, word, mode, onMode, thisCycle, nextCycle, pastCy
               aria-checked={selected}
               onClick={() => onMode(o.value)}
               className={`flex min-h-13 items-center gap-3 rounded-xl px-3 py-2 text-left ${
-                selected ? 'border-[1.5px] border-sage-600 bg-sage-50' : 'border-[1.5px] border-icon bg-card'
+                selected ? 'border-[1.5px] border-brand-600 bg-brand-50' : 'border-[1.5px] border-icon bg-card'
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`size-5 shrink-0 rounded-full border-2 ${selected ? 'border-[6px] border-sage-600' : 'border-line-dash'}`}
+                className={`size-5 shrink-0 rounded-full border-2 ${selected ? 'border-[6px] border-brand-600' : 'border-line-dash'}`}
               />
               <span className="flex flex-col">
-                <span className={selected ? 'font-bold text-sage-700' : ''}>{o.label}</span>
+                <span className={selected ? 'font-bold text-brand-700' : ''}>{o.label}</span>
                 <span className="text-[13px] text-ink-muted">{o.hint}</span>
               </span>
             </button>

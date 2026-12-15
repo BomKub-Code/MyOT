@@ -33,7 +33,7 @@ export default function PwaUpdater() {
             <button
               type="button"
               onClick={() => updateServiceWorker(true)}
-              className="h-10 rounded-xl bg-sage-600 px-3 font-semibold"
+              className="h-10 rounded-xl bg-brand-600 px-3 font-semibold"
             >
               อัปเดต
             </button>

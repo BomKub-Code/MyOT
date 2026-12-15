@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
-import { IconChevronLeft } from '../components/icons'
+import PageHead from '../components/PageHead'
 import { Card, PrimaryButton, Segmented, Spinner } from '../components/ui'
 import { PageSkeleton } from '../components/Skeleton'
 import { NetworkError } from '../data/errors'
@@ -21,14 +21,8 @@ export default function AvatarPage() {
   const ready = profile && (saved.kind !== 'photo' || image !== undefined)
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pad:max-w-xl pad:pt-10">
-      <header className="flex flex-col gap-1 px-1">
-        <Link to={back} className="btn-tap mb-2 flex min-h-11 items-center gap-1 self-start rounded-full pr-4 pl-2.5">
-          <IconChevronLeft />
-          กลับ
-        </Link>
-        <h1 className="text-[26px] leading-snug font-bold">รูปโปรไฟล์</h1>
-      </header>
+    <main className="mx-auto flex max-w-md flex-col gap-4 px-[18px] pt-[18px] pad:max-w-xl pad:pt-10">
+      <PageHead to={back} back="กลับ" title="รูปโปรไฟล์" />
       {ready ? <AvatarForm profile={profile} saved={saved} savedImage={image ?? null} back={back} /> : <PageSkeleton cards={[200, 110]} />}
     </main>
   )
@@ -127,7 +121,7 @@ function AvatarForm({ profile, saved, savedImage, back }: { profile: Profile; sa
       )}
 
       {draft.kind === 'google' && (
-        <p className="animate-rise-in rounded-2xl bg-sage-25 px-4 py-3 text-[15px] text-ink-3">ใช้รูปจากบัญชี Google ของคุณ ถ้าเปลี่ยนรูปใน Google รูปนี้จะเปลี่ยนตามหลังเข้าสู่ระบบใหม่</p>
+        <p className="animate-rise-in rounded-2xl bg-brand-25 px-4 py-3 text-[15px] text-ink-3">ใช้รูปจากบัญชี Google ของคุณ ถ้าเปลี่ยนรูปใน Google รูปนี้จะเปลี่ยนตามหลังเข้าสู่ระบบใหม่</p>
       )}
 
       {draft.kind === 'photo' && (
@@ -148,7 +142,7 @@ function AvatarForm({ profile, saved, savedImage, back }: { profile: Profile; sa
         </p>
       )}
 
-      <div className="sticky bottom-0 -mx-4 bg-paper/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <div className="sticky bottom-0 -mx-[18px] bg-paper/95 px-[18px] pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
         <PrimaryButton onClick={save} disabled={busy !== null || needPhoto} aria-busy={busy === 'saving'}>
           {busy === 'saving' && <Spinner />}
           {busy === 'saving' ? 'กำลังบันทึก…' : needPhoto ? 'เลือกรูปก่อน' : 'ใช้รูปนี้'}

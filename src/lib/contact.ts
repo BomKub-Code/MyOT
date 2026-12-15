@@ -4,4 +4,4 @@ export const CONTACT = {
   email: 'myotthai.app@gmail.com',
 }
 /** วันที่นโยบายฉบับนี้มีผล · แก้ทุกครั้งที่เปลี่ยนเนื้อหา */
-export const PRIVACY_DATE = '2026-12-15'
+export const PRIVACY_DATE = '2026-12-16'

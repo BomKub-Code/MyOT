@@ -10,14 +10,14 @@ export function PrimaryButton({ className = '', ...props }: ButtonHTMLAttributes
     <button
       type="button"
       {...props}
-      className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-sage-600 text-lg font-semibold text-white transition active:scale-[0.98] disabled:active:scale-100 disabled:not-aria-busy:bg-fill disabled:not-aria-busy:text-icon aria-busy:opacity-75 ${className}`}
+      className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-[18px] bg-act text-lg font-bold text-on-act transition active:scale-[0.98] disabled:active:scale-100 disabled:not-aria-busy:bg-fill disabled:not-aria-busy:text-icon aria-busy:opacity-75 ${className}`}
     />
   )
 }
 
 /** วงหมุนระหว่างรอ (ใช้บนปุ่มสีหลัก) */
 export function Spinner() {
-  return <span aria-hidden="true" className="size-[18px] shrink-0 animate-spin rounded-full border-[2.5px] border-white/40 border-t-white" />
+  return <span aria-hidden="true" className="size-[18px] shrink-0 animate-spin rounded-full border-[2.5px] border-current/30 border-t-current" />
 }
 
 /** เครื่องหมายถูกที่วาดเส้นตอนขึ้น (หลังบันทึกสำเร็จ) */
@@ -46,7 +46,7 @@ export function ChoiceButtons<T extends string>({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(o.value)}
-            className="btn-option h-11 flex-1 rounded-xl text-[15px]"
+            className="btn-option h-[50px] min-w-0 flex-1 rounded-[14px] font-semibold"
           >
             {o.label}
           </button>
@@ -83,7 +83,7 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(o.value)}
-            className="btn-option h-12 flex-1 rounded-xl text-[15px]"
+            className="btn-option h-[50px] min-w-0 flex-1 rounded-[14px] px-1 text-base font-semibold"
           >
             {o.label}
           </button>

@@ -3,8 +3,8 @@ import type { DayStatus, OtEntry } from './types'
 
 /**
  * หน้าบันทึกของคนรายวัน: ถามว่า "วันนี้ไปทำงานแบบไหน" แทนสถานะวัน
- * - work    ทำงานปกติ    → ค่าแรงรายวัน + โอที 1.5 เท่า
- * - holiday ทำงานวันหยุด → ชั่วโมงทำงาน 2 เท่า (แทนค่าแรง) + โอที 3 เท่า
+ * - work    ทำงานปกติ    → ค่าแรงรายวัน + OT 1.5 เท่า
+ * - holiday ทำงานวันหยุด → ชั่วโมงทำงาน 2 เท่า (แทนค่าแรง) + OT 3 เท่า
  * - off     หยุด          → ไม่ได้ค่าแรง
  * - leave   ลา            → ไม่ได้ค่าแรง (ปฏิทินแสดงป้าย "ลา")
  * ไม่แยกประเภทวันหยุด (ประจำสัปดาห์/นักขัตฤกษ์) เพราะคิดเงินเหมือนกัน
@@ -64,9 +64,9 @@ export function dailyHiddenCount(mode: DailyMode, shown: RateKey[]): number {
 export function dailyRateHint(key: RateKey, mode: DailyMode): string {
   if (mode === 'holiday') {
     if (key === 'hours2') return 'ชั่วโมงทำงาน'
-    if (key === 'hours3') return 'โอทีหลังเลิกงาน'
+    if (key === 'hours3') return 'OT หลังเลิกงาน'
   }
   if (key === 'hours15') return 'หลังเลิกงาน'
-  if (key === 'hours3') return 'โอทีวันหยุด'
+  if (key === 'hours3') return 'OT วันหยุด'
   return 'เรทอื่น'
 }

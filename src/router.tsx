@@ -21,6 +21,8 @@ export const pages = {
   editIncome: () => import('./pages/EditIncomePage'),
   welcome: () => import('./pages/WelcomePage'),
   editProfile: () => import('./pages/EditProfilePage'),
+  share: () => import('./pages/SharePage'),
+  look: () => import('./pages/LookPage'),
   level: () => import('./pages/LevelPage'),
   avatar: () => import('./pages/AvatarPage'),
   help: () => import('./pages/HelpPage'),
@@ -66,6 +68,8 @@ export const router = createBrowserRouter([
           // ฟีเจอร์ 6: หน้าแก้ไขรายได้ (เต็มจอ ไม่มีเมนูล่าง)
           { path: 'settings/income', lazy: lazyPage(pages.editIncome) },
           { path: 'settings/profile', lazy: lazyPage(pages.editProfile) },
+          { path: 'level/share', lazy: lazyPage(pages.share) },
+          { path: 'settings/look', lazy: lazyPage(pages.look) },
           { path: 'level', lazy: lazyPage(pages.level) },
           { path: 'settings/avatar', lazy: lazyPage(pages.avatar) },
           { path: 'settings/help', lazy: lazyPage(pages.help) },
@@ -77,7 +81,7 @@ export const router = createBrowserRouter([
               // หน้าหลัก: วันนี้ + สรุปรอบเงินเดือน (เดิมคือ /summary)
               { path: 'home', lazy: lazyPage(pages.home) },
               { path: 'summary', element: <OldSummaryLink /> },
-              // ฟีเจอร์ 3: บันทึกวันนี้ / ย้อนหลัง / แก้ไข
+              // ลงแบบละเอียด: หลายเรท หมายเหตุ ลบ (ปกติใช้แผ่นลงบันทึก)
               { path: 'record', lazy: lazyPage(pages.record) },
               { path: 'record/:date', lazy: lazyPage(pages.record) },
               // ฟีเจอร์ 4: ปฏิทินรายเดือน แตะวันเพื่อแก้ไข

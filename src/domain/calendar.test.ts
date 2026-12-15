@@ -21,13 +21,15 @@ describe('shiftMonth / parseYearMonth', () => {
 })
 
 describe('dayCell', () => {
-  it('วันที่บันทึกโอที 1.5 เท่า มีจุดฟ้า', () => {
-    const c = dayCell('2026-12-09', e({ hours15: 2 }), ctx)
-    expect(c.kind).toBe('recorded')
-    expect(c.dots).toEqual({ r15: true, r1: false, r2: false, r3: false })
+  it('ช่องเข้มขึ้นตามชั่วโมง รวมทุกเรท', () => {
+    expect(dayCell('2026-12-09', e({}), ctx)).toMatchObject({ kind: 'recorded', heat: 0, tag: null })
+    expect(dayCell('2026-12-09', e({ hours15: 2 }), ctx)).toMatchObject({ heat: 1, tag: '2 ชม.' })
+    expect(dayCell('2026-12-09', e({ hours15: 2.5 }), ctx)).toMatchObject({ heat: 2, tag: '2:30' })
+    expect(dayCell('2026-12-12', e({ status: 'off', hours1: 8, hours3: 3 }), ctx)).toMatchObject({ heat: 3, tag: '11 ชม.' })
   })
-  it('วันหยุด 8 + 3 ชม. มีจุด 1 เท่าและ 3 เท่า', () => {
-    expect(dayCell('2026-12-12', e({ status: 'off', hours1: 8, hours3: 3 }), ctx).dots).toEqual({ r15: false, r1: true, r2: false, r3: true })
+  it('ลงว่าหยุด และวันนี้ที่ยังไม่ลง มีป้าย', () => {
+    expect(dayCell('2026-12-09', e({ status: 'off' }), ctx).tag).toBe('หยุด')
+    expect(dayCell('2026-12-18', undefined, ctx).tag).toBe('วันนี้')
   })
   it('วันลาเป็นสีเทาและมีป้าย ลา แม้เป็นวันตัดรอบ', () => {
     const c = dayCell('2026-12-20', e({ status: 'leave' }), ctx)

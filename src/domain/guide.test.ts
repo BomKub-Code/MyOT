@@ -22,7 +22,7 @@ describe('ไกด์ครั้งแรก', () => {
   })
   it('ปุ่มไปต่อเปลี่ยนตามชั่วโมงที่ใส่', () => {
     expect(hoursCta('work', true)).toBe('ใส่แล้ว ไปต่อ')
-    expect(hoursCta('work', false)).toBe('วันนี้ไม่มีโอที')
+    expect(hoursCta('work', false)).toBe('วันนี้ไม่มี OT')
     expect(hoursCta('off', false)).toBe('ไม่ได้ไปทำงาน')
   })
 })

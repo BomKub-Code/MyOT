@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/useAuth'
-import { IconChevronLeft } from '../components/icons'
+import PageHead from '../components/PageHead'
 import { Card, Spinner } from '../components/ui'
 import { NetworkError } from '../data/errors'
 import { useRepo } from '../data/useRepo'
@@ -18,7 +18,7 @@ const REASONS = [
 ] as const
 const NOTE_MAX = 500
 
-/** ตั้งค่า › ลบบัญชี: บอกให้ชัดว่าลบอะไร แบบสอบถาม (ไม่บังคับ) แล้วยืนยันก่อนลบถาวร */
+/** ฉัน › ลบบัญชี: บอกให้ชัดว่าลบอะไร แบบสอบถาม (ไม่บังคับ) แล้วยืนยันก่อนลบถาวร */
 export default function DeleteAccountPage() {
   const ids = useId()
   const repo = useRepo()
@@ -49,14 +49,8 @@ export default function DeleteAccountPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-md pad:max-w-xl pad:pt-10 flex-col gap-4 px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <header className="flex flex-col gap-1 px-1">
-        <Link to="/settings" className="btn-tap mb-2 flex min-h-11 items-center gap-1 self-start rounded-full pr-4 pl-2.5">
-          <IconChevronLeft />
-          ตั้งค่า
-        </Link>
-        <h1 className="text-[26px] leading-snug font-bold">ลบบัญชี</h1>
-      </header>
+    <main className="mx-auto flex max-w-md pad:max-w-xl pad:pt-10 flex-col gap-4 px-[18px] pt-[18px] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <PageHead to="/settings" back="กลับไปหน้าฉัน" title="ลบบัญชี" />
 
       <div className="flex flex-col gap-2 rounded-[20px] border border-danger-line bg-danger-tint px-4 py-4">
         <p className="font-semibold text-danger">ลบแล้วกู้คืนไม่ได้</p>
@@ -65,9 +59,9 @@ export default function DeleteAccountPage() {
         </p>
         <ul className="flex list-disc flex-col gap-0.5 pl-5 text-[15px] text-ink-2">
           {!isGuest && <li>บัญชีและการเข้าสู่ระบบด้วย Google</li>}
-          <li>ชื่อ อายุ และรูปโปรไฟล์</li>
+          <li>ชื่อ วันเกิด เพศ และรูปโปรไฟล์</li>
           <li>เงินเดือน รายได้อื่น และประวัติเงินเดือน</li>
-          <li>บันทึกโอทีทุกวัน และวันที่เข้าแอป</li>
+          <li>บันทึก OT ทุกวัน และวันที่เข้าแอป</li>
         </ul>
         {!isGuest && (
           <p className="text-[13px] text-ink-muted">ถ้าอยากใช้อีก สมัครใหม่ด้วย Google ได้ แต่จะเริ่มจากศูนย์</p>
@@ -88,7 +82,7 @@ export default function DeleteAccountPage() {
                     type="checkbox"
                     checked={reasons.includes(r.id)}
                     onChange={() => toggle(r.id)}
-                    className="size-5 shrink-0 accent-sage-600"
+                    className="size-5 shrink-0 accent-brand-600"
                   />
                   <span className="text-[15px]">{r.label}</span>
                 </label>
@@ -104,7 +98,7 @@ export default function DeleteAccountPage() {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="เช่น อยากให้มีฟีเจอร์…"
-              className="mt-1 resize-none rounded-[14px] border border-field-line bg-card px-4 py-3 text-[15px] outline-none placeholder:text-placeholder focus:border-sage-600"
+              className="mt-1 resize-none rounded-[14px] border border-field-line bg-card px-4 py-3 text-[15px] outline-none placeholder:text-placeholder focus:border-brand-600"
             />
             <p className="mt-1 text-[13px] text-ink-muted">คำตอบไม่ผูกกับบัญชีของคุณ ใช้ปรับปรุงแอปเท่านั้น</p>
           </Card>
@@ -131,7 +125,7 @@ export default function DeleteAccountPage() {
             type="submit"
             disabled={!understood || deleting}
             aria-busy={deleting}
-            className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-danger text-lg font-semibold text-white disabled:not-aria-busy:bg-fill disabled:not-aria-busy:text-icon"
+            className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-danger text-lg font-semibold text-on-ink disabled:not-aria-busy:bg-fill disabled:not-aria-busy:text-icon"
           >
             {deleting && <Spinner />}
             {deleting ? 'กำลังลบ…' : 'ลบบัญชีถาวร'}

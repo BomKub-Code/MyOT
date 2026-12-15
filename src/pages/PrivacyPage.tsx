@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
-import { IconChevronLeft } from '../components/icons'
+import PageHead from '../components/PageHead'
 import { Card } from '../components/ui'
 import { formatThaiDate } from '../domain/dates'
 import { CONTACT, PRIVACY_DATE } from '../lib/contact'
@@ -13,20 +12,13 @@ import { CONTACT, PRIVACY_DATE } from '../lib/contact'
 export default function PrivacyPage() {
   const { user } = useAuth()
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] leading-relaxed pad:max-w-2xl pad:pt-10">
-      <header className="flex flex-col gap-1 px-1">
-        <Link to={user ? '/settings' : '/'} className="btn-tap mb-2 flex min-h-11 items-center gap-1 self-start rounded-full pr-4 pl-2.5">
-          <IconChevronLeft />
-          {user ? 'ตั้งค่า' : 'กลับ'}
-        </Link>
-        <h1 className="text-[26px] leading-snug font-bold">นโยบายความเป็นส่วนตัวของ MyOT</h1>
-        <p className="text-[15px] text-ink-muted">มีผลตั้งแต่ {formatThaiDate(PRIVACY_DATE)}</p>
-      </header>
+    <main className="mx-auto flex max-w-md flex-col gap-6 px-[18px] pt-[18px] pb-[max(2.5rem,env(safe-area-inset-bottom))] leading-relaxed pad:max-w-2xl pad:pt-10">
+      <PageHead to={user ? '/settings' : '/'} back="กลับ" title="นโยบายความเป็นส่วนตัวของ MyOT" hint={`มีผลตั้งแต่ ${formatThaiDate(PRIVACY_DATE)}`} />
 
       <Card className="rounded-[20px] px-[18px] py-4">
         <h2 className="mb-2 text-lg font-bold">สรุปสั้น ๆ</h2>
         <List>
-          <li>เราเก็บเฉพาะข้อมูลที่ใช้คิดโอทีและรายได้ให้คุณ และข้อมูลที่ใช้ดูแลแอป</li>
+          <li>เราเก็บเฉพาะข้อมูลที่ใช้คิด OT และรายได้ให้คุณ และข้อมูลที่ใช้ดูแลแอป</li>
           <li>ผู้ใช้คนอื่นมองไม่เห็นข้อมูลของคุณ</li>
           <li>เราไม่ขายข้อมูล ไม่มีโฆษณา และไม่ส่งให้นายจ้างของคุณ</li>
           <li>คุณลบบัญชีพร้อมข้อมูลได้เองทุกเมื่อ</li>
@@ -40,9 +32,10 @@ export default function PrivacyPage() {
           <Item name="รูปโปรไฟล์ (ไม่บังคับ)">
             ถ้าอัปโหลดเอง แอปย่อรูปในเครื่องของคุณก่อนส่ง ตำแหน่งที่ถ่ายจึงไม่ถูกส่งมา ผู้ใช้คนอื่นไม่เห็น และรูปจะถูกลบเมื่อคุณเปลี่ยนไปใช้แบบอื่น
           </Item>
-          <Item name="อายุ (ไม่บังคับ)">เก็บเป็นปีเกิดโดยประมาณ ใช้ดูภาพรวมว่าผู้ใช้อายุเท่าไหร่ ลบออกได้ในตั้งค่า</Item>
+          <Item name="วันเกิด (ไม่บังคับ)">ใช้คิดอายุเพื่อดูภาพรวมว่าผู้ใช้อายุเท่าไหร่ ลบออกได้ที่ ฉัน › ข้อมูลของฉัน</Item>
+          <Item name="เพศ (ไม่บังคับ)">ใช้ดูภาพรวมผู้ใช้เท่านั้น ไม่มีผลกับการคิดเงิน เปลี่ยนเป็น “ไม่ระบุ” ได้ที่ ฉัน › ข้อมูลของฉัน</Item>
           <Item name="รายได้">เงินเดือนหรือค่าแรง รายได้อื่น วันตัดรอบ และวันจ่ายเงิน ใช้คำนวณยอด</Item>
-          <Item name="บันทึกการทำงาน">วันทำงาน วันหยุด วันลา ชั่วโมงโอที และหมายเหตุ ใช้คำนวณยอดและ Level</Item>
+          <Item name="บันทึกการทำงาน">วันทำงาน วันหยุด วันลาและประเภทว่าได้เงินหรือไม่ ชั่วโมง OT และหมายเหตุ ใช้คำนวณยอดและ Level</Item>
           <Item name="วันที่เข้าแอป">เก็บแค่ว่าเข้าวันไหน ใช้ดูภาพรวมว่ามีคนใช้แอปมากแค่ไหน</Item>
           <Item name="ข้อมูลทางเทคนิค">เช่น IP และชนิดเบราว์เซอร์ ระบบเก็บเองเพื่อความปลอดภัยและแก้ปัญหา</Item>
         </dl>
@@ -53,7 +46,7 @@ export default function PrivacyPage() {
         <List>
           <li>ข้อมูลบัญชี รายได้ และบันทึก: จำเป็นต่อการให้บริการที่คุณขอใช้</li>
           <li>วันที่เข้าแอปและข้อมูลทางเทคนิค: เพื่อดูแลและปรับปรุงแอปเท่าที่จำเป็น</li>
-          <li>อายุ: เพราะคุณเลือกให้เอง</li>
+          <li>วันเกิด เพศ และรูปโปรไฟล์: เพราะคุณเลือกให้เอง</li>
         </List>
       </Topic>
 
@@ -72,7 +65,7 @@ export default function PrivacyPage() {
       <Topic title="ข้อมูลในเครื่องของคุณ">
         <p>
           แอปเก็บสำเนาไว้ในเครื่องเพื่อให้เปิดเร็วและใช้ตอนไม่มีเน็ตได้ เมื่อคุณกดออกจากระบบ
-          สำเนาเงินเดือนและบันทึกจะถูกลบจากเครื่อง เหลือแค่การตั้งค่าหน้าจอ เช่น โหมดสี
+          สำเนาเงินเดือนและบันทึกจะถูกลบจากเครื่อง เหลือแค่การตั้งค่าหน้าจอ เช่น ชุดสีและฉากหน้าหลัก
         </p>
       </Topic>
 
@@ -87,7 +80,7 @@ export default function PrivacyPage() {
       <Topic title="สิทธิของคุณ">
         <List>
           <li>ดูและแก้ข้อมูลได้เองในแอป</li>
-          <li>ลบบัญชีได้ที่ ตั้งค่า › ลบบัญชีและข้อมูลทั้งหมด</li>
+          <li>ลบบัญชีได้ที่ ฉัน › ลบบัญชี</li>
           <li>ขอสำเนาข้อมูล คัดค้านหรือขอให้ระงับการใช้ และถอนความยินยอมได้ โดยติดต่อเรา เราจะตอบภายใน 30 วัน</li>
           <li>ร้องเรียนต่อสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.) ได้</li>
         </List>
@@ -105,7 +98,7 @@ export default function PrivacyPage() {
         {CONTACT.name && <p>ผู้ดูแลข้อมูล: {CONTACT.name}</p>}
         <p>
           ถามเรื่องข้อมูลหรือขอใช้สิทธิได้ที่{' '}
-          <a href={`mailto:${CONTACT.email}`} className="font-semibold break-all text-sage-700 underline underline-offset-2">
+          <a href={`mailto:${CONTACT.email}`} className="font-semibold break-all text-brand-700 underline underline-offset-2">
             {CONTACT.email}
           </a>
         </p>
