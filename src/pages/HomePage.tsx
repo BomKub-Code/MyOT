@@ -12,7 +12,6 @@ import {
 import { RATE_INFO, visibleRates } from '../domain/rates'
 import { greeting } from '../domain/home'
 import LevelCard from '../features/home/LevelCard'
-import RecentCard from '../features/home/RecentCard'
 import TodayCard from '../features/home/TodayCard'
 import CutoffSheet from '../features/summary/CutoffSheet'
 import WeeklyChart from '../features/summary/WeeklyChart'
@@ -184,7 +183,6 @@ export default function HomePage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 duo:gap-4">
-          <RecentCard profile={profile} today={today} />
           <LevelCard />
 
           <Card className="rounded-[20px] px-[18px] py-4">
