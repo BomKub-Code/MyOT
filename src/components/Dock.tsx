@@ -4,7 +4,7 @@ import { PENDING_EVENT } from '../data/offlineRepo'
 import { isOfflineRepo, useRepo } from '../data/useRepo'
 import { useOnline } from '../lib/useOnline'
 
-export type Toast = { text: string; edit?: () => void }
+export type Toast = { text: string; action?: { label: string; run: () => void } }
 
 /** ข้อความยืนยัน + แถบออฟไลน์ ซ้อนกันเหนือเมนูล่าง (จอกว้าง = ล่างสุดของเนื้อหา) */
 export default function Dock({ toast, onNotice }: { toast: Toast | null; onNotice: (text: string) => void }) {
@@ -16,9 +16,9 @@ export default function Dock({ toast, onNotice }: { toast: Toast | null; onNotic
         {toast && (
           <div key={toast.text} className="animate-rise-in pointer-events-auto flex min-h-15 w-full max-w-md items-center gap-3 rounded-2xl bg-ink py-2 pr-2 pl-[18px] leading-snug text-on-ink shadow-lg">
             <span className="flex-1">{toast.text}</span>
-            {toast.edit && (
-              <button type="button" onClick={toast.edit} className="h-11 shrink-0 rounded-xl border-[1.5px] border-current px-4 font-semibold">
-                แก้ไข
+            {toast.action && (
+              <button type="button" onClick={toast.action.run} className="h-11 shrink-0 rounded-xl border-[1.5px] border-current px-4 font-semibold">
+                {toast.action.label}
               </button>
             )}
           </div>

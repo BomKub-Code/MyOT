@@ -37,6 +37,7 @@ function fakeRemote() {
     getEntry: guard(server.getEntry),
     saveEntry: guard(server.saveEntry),
     deleteEntry: guard(server.deleteEntry),
+    writeEntries: guard(server.writeEntries),
     getAvatarImage: guard(server.getAvatarImage),
     saveAvatarImage: guard(server.saveAvatarImage),
     recordVisits: guard(server.recordVisits),
@@ -158,5 +159,29 @@ describe('offlineRepo', () => {
   it('แก้รายได้ตอนออฟไลน์ไม่ได้ (แจ้ง error)', async () => {
     f.state.online = false
     await expect(repo.saveProfile({ salary: 1, cutoffDay: null, payday: null })).rejects.toBeInstanceOf(NetworkError)
+  })
+})
+
+describe('offlineRepo: ลงหลายวันพร้อมกัน', () => {
+  const days = ['2026-12-17', '2026-12-18', '2026-12-21']
+  const list = (r: Repo) => r.listEntries('2026-12-01', '2026-12-31')
+  it('มีเน็ต: ขึ้นระบบทั้งชุด และยกเลิกได้โดยของเดิมกลับมา', async () => {
+    await repo.saveEntry(entry('2026-12-17', 5))
+    await repo.writeEntries(days.map((d) => entry(d, 2)))
+    expect((await list(f.server)).map((e) => e.hours15)).toEqual([2, 2, 2])
+    await repo.writeEntries([entry('2026-12-17', 5)], ['2026-12-18', '2026-12-21'])
+    expect(await list(f.server)).toEqual([entry('2026-12-17', 5)])
+    expect(repo.pendingCount()).toBe(0)
+  })
+  it('เน็ตหลุด: เห็นทันที ค้างส่งทุกวัน แล้วส่งครบเมื่อเน็ตกลับ', async () => {
+    f.state.online = false
+    await repo.writeEntries(days.map((d) => entry(d, 2)))
+    expect((await list(repo)).map((e) => e.workDate)).toEqual(days)
+    expect(repo.pendingCount()).toBe(3)
+    await repo.writeEntries([], ['2026-12-18']) // ยกเลิกบางวันทั้งที่ยังไม่ได้ส่ง
+    expect(repo.pendingCount()).toBe(3)
+    f.state.online = true
+    expect(await repo.flush()).toBe(0)
+    expect((await list(f.server)).map((e) => e.workDate)).toEqual(['2026-12-17', '2026-12-21'])
   })
 })

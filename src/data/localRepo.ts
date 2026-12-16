@@ -57,6 +57,12 @@ export function createLocalRepo(userId: string): Repo {
         delete s.entries[date]
       })
     },
+    async writeEntries(save, remove = []) {
+      update((s) => {
+        for (const e of save) s.entries[e.workDate] = e
+        for (const d of remove) delete s.entries[d]
+      })
+    },
     async getAvatarImage() {
       return read().avatarImage ?? null
     },
