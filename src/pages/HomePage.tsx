@@ -7,8 +7,10 @@ import { useDataActions, useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, 
 import { addDays, isISODate, parts, todayISO, type ISODate } from '../domain/dates'
 import { kindOf } from '../domain/dayRecord'
 import { entryOtAmount, inRange, paydayFor, paydayText, profileCycleFor, setCutoffOverride, summarizeCycle, totalHours, weeklyOt } from '../domain/pay'
+import { hasWage } from '../domain/salary'
 import CalendarView from '../features/calendar/CalendarView'
 import HomeHeader from '../features/home/HomeHeader'
+import HoursCard from '../features/home/HoursCard'
 import MoneyCard from '../features/home/MoneyCard'
 import TodayCard from '../features/home/TodayCard'
 import { useLevelQuery } from '../features/level/useLevel'
@@ -49,7 +51,8 @@ export default function HomePage() {
   const isNew = !level.hasEntries
   // เงินออกวันนี้ได้ทั้งของรอบนี้ (จ่ายวันสิ้นรอบ) และรอบก่อน (จ่ายหลังตัดรอบ)
   const now = profileCycleFor(profile, today)
-  const isPayday = [now, profileCycleFor(profile, addDays(now.start, -1))].some((c) => paydayFor(c, profile.payday) === today)
+  const wage = hasWage(profile) // ยังไม่ใส่เงินเดือน = ไม่มีเรื่องเงินทั้งหน้า
+  const isPayday = wage && [now, profileCycleFor(profile, addDays(now.start, -1))].some((c) => paydayFor(c, profile.payday) === today)
 
   const view = (date: ISODate | null) => setParams(date ? { d: date } : {}, { preventScrollReset: true })
   const saveCutoff = async (end: ISODate | null) => {
@@ -64,10 +67,17 @@ export default function HomePage() {
     view(next >= now.start ? null : next)
   }
 
+  const weeks = weeklyOt(cycle, entries, today)
+  const nav = {
+    onPrev: isFirst ? null : () => view(addDays(cycle.start, -1)),
+    onNext: isCurrent ? null : goNext,
+    onToday: isCurrent ? null : () => view(null),
+    onCutoff: () => setEditingCutoff(true),
+  }
   const chart = (
     <Card className="rounded-[24px] px-5 py-[18px]">
       <h2 className="mb-3 text-base font-semibold">OT แต่ละสัปดาห์</h2>
-      <WeeklyChart key={cycle.start} weeks={weeklyOt(cycle, entries, today)} today={today} />
+      <WeeklyChart key={cycle.start} weeks={weeks} today={today} />
     </Card>
   )
 
@@ -77,22 +87,34 @@ export default function HomePage() {
       <div className="flex flex-col gap-4 duo:grid duo:grid-cols-2 duo:items-start duo:gap-5">
         <div className="flex min-w-0 flex-col gap-4 duo:gap-5">
           <TodayCard profile={profile} today={today} isNew={isNew} />
-          <MoneyCard
-            key={isCurrent ? 'now' : 'past'}
-            profile={profile}
-            cycle={cycle}
-            summary={s}
-            holidayHours={holidays.reduce((a, e) => a + totalHours(e), 0)}
-            holidayPay={holidays.reduce((a, e) => a + entryOtAmount(e, s.rate), 0)}
-            payday={{ date: payday, label: paydayText(payday, today).label }}
-            today={today}
-            isNew={isNew}
-            onPrev={isFirst ? null : () => view(addDays(cycle.start, -1))}
-            onNext={isCurrent ? null : goNext}
-            onToday={isCurrent ? null : () => view(null)}
-            onCutoff={() => setEditingCutoff(true)}
-          />
-          {chart}
+          {wage ? (
+            <>
+              <MoneyCard
+                key={isCurrent ? 'now' : 'past'}
+                profile={profile}
+                cycle={cycle}
+                summary={s}
+                holidayHours={holidays.reduce((a, e) => a + totalHours(e), 0)}
+                holidayPay={holidays.reduce((a, e) => a + entryOtAmount(e, s.rate), 0)}
+                payday={{ date: payday, label: paydayText(payday, today).label }}
+                today={today}
+                isNew={isNew}
+                {...nav}
+              />
+              {chart}
+            </>
+          ) : (
+            <HoursCard
+              key={isCurrent ? 'now' : 'past'}
+              cycle={cycle}
+              weeks={weeks}
+              workDays={s.workedDays - s.assumedDays}
+              otDays={entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end) && totalHours(e) > 0).length}
+              today={today}
+              daily={s.payType === 'daily'}
+              {...nav}
+            />
+          )}
         </div>
         {duo && (
           <Card className="rounded-[24px] p-[18px]">

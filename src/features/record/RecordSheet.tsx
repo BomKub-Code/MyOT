@@ -12,7 +12,7 @@ import {
 import { formatDayMonth, formatThaiDate, todayISO, type ISODate } from '../../domain/dates'
 import { defaultStatusFor, formatAmount, formatDuration, fromMinutes, splitHours, toMinutes } from '../../domain/pay'
 import { RATE_INFO, type RateKey } from '../../domain/rates'
-import { salaryForDate } from '../../domain/salary'
+import { hasWage, salaryForDate } from '../../domain/salary'
 import type { IncomeItem, OtEntry, Profile } from '../../domain/types'
 import { MASK, useHideAmounts } from '../../lib/useHideAmounts'
 import DeleteEntrySheet from './DeleteEntrySheet'
@@ -66,6 +66,7 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
   const payType = profile.payType ?? 'monthly'
   const daily = payType === 'daily'
   const wage = salaryForDate(profile, date)
+  const money = hasWage(profile) // ยังไม่ใส่เงินเดือน = ไม่พูดเรื่องเงินในแผ่นนี้
   const isToday = date === todayISO()
   const dayWord = isToday ? 'วันนี้' : 'วันนั้น'
   const saved = entry && kindOf(entry, payType)
@@ -104,9 +105,9 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
     { value: 'ot', label: 'ไปทำงาน มี OT', hint: 'ใส่ชั่วโมงในขั้นถัดไป' },
     { value: 'work', label: 'ไปทำงาน ไม่มี OT', hint: 'แตะแล้วบันทึกเลย' },
     { value: 'holiday', label: 'ไปทำงานในวันหยุด', hint: 'ใส่ชั่วโมงในขั้นถัดไป' },
-    { value: 'off', label: 'หยุด', hint: daily ? 'วันนั้นไม่นับค่าแรง' : 'แตะแล้วบันทึกเลย' },
-    { value: 'paidLeave', label: 'ลาได้เงิน', hint: daily ? `เช่น ลาป่วย ได้ค่าแรง${leaveHint}` : 'เช่น ลาป่วย เงินเดือนเท่าเดิม' },
-    { value: 'unpaidLeave', label: 'ลาไม่ได้เงิน', hint: daily ? 'วันนั้นไม่นับค่าแรง' : `หักเงินเดือน${leaveHint}` },
+    { value: 'off', label: 'หยุด', hint: daily && money ? 'วันนั้นไม่นับค่าแรง' : 'แตะแล้วบันทึกเลย' },
+    { value: 'paidLeave', label: 'ลาได้เงิน', hint: !money ? 'เช่น ลาป่วย ลาพักร้อน' : daily ? `เช่น ลาป่วย ได้ค่าแรง${leaveHint}` : 'เช่น ลาป่วย เงินเดือนเท่าเดิม' },
+    { value: 'unpaidLeave', label: 'ลาไม่ได้เงิน', hint: !money ? 'วันลาที่บริษัทไม่จ่าย' : daily ? 'วันนั้นไม่นับค่าแรง' : `หักเงินเดือน${leaveHint}` },
   ]
   if (defaultStatusFor(date, profile.workWeek) === 'off') options.unshift(...options.splice(2, 1)) // วันหยุด: ตัวเลือกที่น่าจะใช้ขึ้นก่อน
 
@@ -183,20 +184,22 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
           rateOpen={rateOpen}
           onRateOpen={setRateOpen}
         >
-          <div className="border-t border-line pt-2.5">
-            {dayParts(entryFrom(date, kind, draft), { payType, wage }, items).map((p, i) => (
-              <p key={i} className="flex justify-between gap-3 text-[15px] text-ink-muted">
-                <span>{p.label}</span>
-                <span>{hidden ? MASK : formatAmount(p.amount)}</span>
+          {money && (
+            <div className="border-t border-line pt-2.5">
+              {dayParts(entryFrom(date, kind, draft), { payType, wage }, items).map((p, i) => (
+                <p key={i} className="flex justify-between gap-3 text-[15px] text-ink-muted">
+                  <span>{p.label}</span>
+                  <span>{hidden ? MASK : formatAmount(p.amount)}</span>
+                </p>
+              ))}
+              <p className="mt-1.5 flex items-baseline justify-between gap-3" aria-live="polite">
+                <span className="text-ink-muted">{daily ? `${dayWord}ได้ประมาณ` : 'ได้เพิ่มจากเงินเดือน'}</span>
+                <b className="text-[26px] leading-snug">
+                  {hidden ? MASK : formatAmount(dayParts(entryFrom(date, kind, draft), { payType, wage }, items).reduce((a, p) => a + p.amount, 0))} บาท
+                </b>
               </p>
-            ))}
-            <p className="mt-1.5 flex items-baseline justify-between gap-3" aria-live="polite">
-              <span className="text-ink-muted">{daily ? `${dayWord}ได้ประมาณ` : 'ได้เพิ่มจากเงินเดือน'}</span>
-              <b className="text-[26px] leading-snug">
-                {hidden ? MASK : formatAmount(dayParts(entryFrom(date, kind, draft), { payType, wage }, items).reduce((a, p) => a + p.amount, 0))} บาท
-              </b>
-            </p>
-          </div>
+            </div>
+          )}
           {errorNote}
           <PrimaryButton onClick={() => save(kind)} disabled={busy !== null || draft.base + draft.extra === 0} aria-busy={busy !== null}>
             {busy && <Spinner />}

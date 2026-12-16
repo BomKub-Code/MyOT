@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { IconChevronLeft, IconChevronRight, IconEye, IconEyeOff } from '../../components/icons'
+import { IconChevronRight, IconEye, IconEyeOff } from '../../components/icons'
 import { Card } from '../../components/ui'
-import { daysBetween, formatDayMonth, formatMonthYear, type ISODate } from '../../domain/dates'
+import { formatDayMonth, formatMonthYear, type ISODate } from '../../domain/dates'
 import { formatAmount, formatBaht, formatDuration, type CycleSummary, type PayCycle } from '../../domain/pay'
 import type { Profile } from '../../domain/types'
 import { useCountUp } from '../../lib/useCountUp'
 import { MASK, useHideAmounts } from '../../lib/useHideAmounts'
+import { CycleBar, CycleNav, type CycleNavProps } from './Cycle'
 
-type Props = {
+type Props = CycleNavProps & {
   profile: Profile
   cycle: PayCycle
   summary: CycleSummary
@@ -17,10 +18,7 @@ type Props = {
   payday: { date: ISODate; label: string }
   today: ISODate
   isNew: boolean
-  onPrev: (() => void) | null
-  onNext: (() => void) | null
   onToday: (() => void) | null // กำลังดูรอบเก่า → กลับมารอบนี้
-  onCutoff: () => void
 }
 
 /** เงินของรอบ: ยอดเดียวใหญ่ ๆ ที่มากดดูเมื่ออยากรู้ */
@@ -30,8 +28,6 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
   const { shown, gain } = useCountUp(s.net, cycle.start)
   const money = (n: number) => (hidden ? MASK : n < 0 ? `−${formatAmount(-n)}` : formatAmount(n))
   const cut = s.deductions.length > 0 // รายวันต้นรอบอาจหัก 0 แต่ตั้งไว้แล้ว
-  const left = daysBetween(today, cycle.end)
-  const length = daysBetween(cycle.start, cycle.end) + 1
   const daily = s.payType === 'daily'
   const otHours = s.hours.hours1 + s.hours.hours15 + s.hours.hours2 + s.hours.hours3 - holidayHours
 
@@ -66,15 +62,7 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
         เงินเข้า {formatDayMonth(payday.date)} {payday.label}
       </p>
 
-      <div aria-hidden="true" className="mt-3.5 h-2 overflow-hidden rounded-full bg-brand-50">
-        <div style={{ width: `${Math.min(100, Math.max(0, ((length - Math.max(0, left)) / length) * 100))}%` }} className="h-full rounded-full bg-brand-700" />
-      </div>
-      <p className="mt-1.5 flex justify-between gap-2 text-sm text-ink-muted">
-        <span>{formatDayMonth(cycle.start)}</span>
-        <span>
-          ตัดรอบ {formatDayMonth(cycle.end)} {left > 0 ? `อีก ${left} วัน` : left === 0 ? 'วันนี้' : ''}
-        </span>
-      </p>
+      <CycleBar cycle={cycle} today={today} />
 
       {open && (
         <div className="animate-rise-in mt-3">
@@ -113,17 +101,7 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
               นับค่าแรงให้ตั้งแต่ {formatDayMonth(profile.startedOn)} (วันที่เริ่มใช้แอป) ก่อนหน้านั้นนับเฉพาะวันที่คุณลงเอง
             </p>
           )}
-          <div className="mt-3 flex gap-2">
-            <button type="button" aria-label="รอบก่อน" disabled={!onPrev} onClick={() => onPrev?.()} className="btn-tap flex size-[46px] shrink-0 items-center justify-center rounded-[14px]">
-              <IconChevronLeft />
-            </button>
-            <button type="button" onClick={onCutoff} className="btn-tap h-[46px] flex-1 rounded-[14px] px-2 text-[15px]">
-              เปลี่ยนวันตัดรอบนี้
-            </button>
-            <button type="button" aria-label="รอบถัดไป" disabled={!onNext} onClick={() => onNext?.()} className="btn-tap flex size-[46px] shrink-0 items-center justify-center rounded-[14px]">
-              <IconChevronRight />
-            </button>
-          </div>
+          <CycleNav onPrev={onPrev} onNext={onNext} onCutoff={onCutoff} />
           <p className="mt-2.5 text-[13px] leading-relaxed text-ink-muted">ยอดเป็นการประมาณ อาจต่างจากสลิปเล็กน้อยตามการปัดเศษของบริษัท</p>
         </div>
       )}

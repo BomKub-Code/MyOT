@@ -9,6 +9,13 @@ import type { CutoffOverrides, PayType, Profile, SalaryChange } from './types'
  * ทั้งรอบใช้เงินเดือนค่าเดียว: นับตามการเปลี่ยนล่าสุดที่เริ่มไม่เกินวันสิ้นรอบ
  */
 
+/** ใส่เงินเดือนแล้วหรือยัง · ยังไม่ใส่เก็บเป็น 0 (ใส่จริงต้องมากกว่า 0 เสมอ) แอปจะแสดงเฉพาะชั่วโมง */
+export const hasWage = (p: Pick<Profile, 'salary' | 'salaryChanges'>): boolean =>
+  p.salary > 0 || (p.salaryChanges ?? []).some((c) => c.salary > 0)
+
+/** ลบเรื่องเงินออกจากโปรไฟล์ (รายได้อื่นอยู่คนละตาราง ต้องลบคู่กัน) · รอบงานและชั่วโมงไม่เปลี่ยน */
+export const removeWage = (p: Profile): Profile => ({ ...p, salary: 0, salaryChanges: [], deductions: [] })
+
 const sorted = (changes: SalaryChange[] = []) => [...changes].sort((a, b) => a.from.localeCompare(b.from))
 
 /** เงินเดือนที่มีผล ณ วันที่ date (ไม่สนรอบ) */

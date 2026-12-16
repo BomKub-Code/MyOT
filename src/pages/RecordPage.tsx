@@ -14,7 +14,7 @@ import {
 } from '../domain/dailyDay'
 import { guideSteps, hoursCta, hoursGuide, nextStep, prevStep, type GuideStep } from '../domain/guide'
 import { RATE_INFO, rateHint, visibleRates, type RateKey } from '../domain/rates'
-import { salaryForDate } from '../domain/salary'
+import { hasWage, salaryForDate } from '../domain/salary'
 import type { DayStatus, OtEntry, Profile } from '../domain/types'
 import FirstSavedSheet from '../features/guide/FirstSavedSheet'
 import Spotlight from '../features/guide/Spotlight'
@@ -148,6 +148,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     if (m === 'holiday' && h2 === 0) setH2(HOLIDAY_WORK_HOURS)
   }
   // รายวัน: รวมค่าแรงของวันนั้นด้วย (ไม่รวมถ้าเป็นวันที่ได้ 2 เท่าแทน) / รายเดือน: เฉพาะ OT
+  const money = hasWage(profile)
   const amount = dayTotal(draft, { payType, wage: salaryForDate(profile, date) }, [])
   const [showAllRates, setShowAllRates] = useShowAllRates()
   const fields: Record<RateKey, [number, (v: number) => void]> = {
@@ -276,9 +277,9 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
           <span className="text-[15px] leading-relaxed text-ink-2">
             {isLeave
               ? leavePaid
-                ? isDaily ? 'ได้ค่าแรงของวันนั้น' : 'เงินเดือนเท่าเดิม'
-                : isDaily ? 'ไม่นับค่าแรงวันนั้น' : 'หักเงินเดือน 1 วัน (เงินเดือน ÷ 30)'
-              : `${dayWord}ไม่ได้ไปทำงาน ไม่ได้ค่าแรง ถ้าไปทำงานให้เลือก “ทำงานวันหยุด”`}
+                ? !money ? 'วันลาที่บริษัทจ่ายเงิน' : isDaily ? 'ได้ค่าแรงของวันนั้น' : 'เงินเดือนเท่าเดิม'
+                : !money ? 'วันลาที่บริษัทไม่จ่ายเงิน' : isDaily ? 'ไม่นับค่าแรงวันนั้น' : 'หักเงินเดือน 1 วัน (เงินเดือน ÷ 30)'
+              : `${dayWord}ไม่ได้ไปทำงาน${money ? ' ไม่ได้ค่าแรง' : ''} ถ้าไปทำงานให้เลือก “ทำงานวันหยุด”`}
           </span>
           {isLeave && (
             <div className="mt-2 flex">
@@ -346,26 +347,28 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
 
       <div className="flex flex-col gap-3">
         <div ref={saveRef} className="flex flex-col gap-3">
-          <div className="flex h-15 items-center gap-1.5 rounded-2xl bg-brand-25 pr-1.5 pl-[18px]">
-            <span className="flex-1 text-ink-3">
-              {dayWord}{amount < 0 ? 'หัก' : 'ได้'} <span className="text-[13px] text-ink-soft">(ประมาณ)</span>
-            </span>
-            <span className="text-[26px] font-bold tabular-nums">
-              <span key={amount} className="inline-block animate-pop">
-                {hidden ? MASK : formatBaht(Math.abs(amount))}
-              </span>{' '}
-              <span className="text-base font-medium">บาท</span>
-            </span>
-            <button
-              type="button"
-              onClick={toggle}
-              aria-label={hidden ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}
-              aria-pressed={hidden}
-              className="btn-tap flex size-11 items-center justify-center rounded-full"
-            >
-              {hidden ? <IconEyeOff /> : <IconEye />}
-            </button>
-          </div>
+          {money && (
+            <div className="flex h-15 items-center gap-1.5 rounded-2xl bg-brand-25 pr-1.5 pl-[18px]">
+              <span className="flex-1 text-ink-3">
+                {dayWord}{amount < 0 ? 'หัก' : 'ได้'} <span className="text-[13px] text-ink-soft">(ประมาณ)</span>
+              </span>
+              <span className="text-[26px] font-bold tabular-nums">
+                <span key={amount} className="inline-block animate-pop">
+                  {hidden ? MASK : formatBaht(Math.abs(amount))}
+                </span>{' '}
+                <span className="text-base font-medium">บาท</span>
+              </span>
+              <button
+                type="button"
+                onClick={toggle}
+                aria-label={hidden ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}
+                aria-pressed={hidden}
+                className="btn-tap flex size-11 items-center justify-center rounded-full"
+              >
+                {hidden ? <IconEyeOff /> : <IconEye />}
+              </button>
+            </div>
+          )}
           <PrimaryButton onClick={save} disabled={saving} aria-busy={saving}>
             {saving && <Spinner />}
             {justSaved && !saving && <DrawnCheck />}
@@ -399,7 +402,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
             ? { title: 'วันนี้ไปทำงานไหม', body: 'แตะปุ่มให้ตรงกับวันนี้ ปุ่มสีทึบคืออันที่เลือกอยู่' }
             : step === 2
               ? hoursGuide(profile.payType, guideDay)
-              : { title: 'กดบันทึกได้เลย', body: 'แอปคิดเงินของวันนี้ให้แล้ว ถ้าใส่ผิด กลับมาแก้ทีหลังได้เสมอ' })}
+              : { title: 'กดบันทึกได้เลย', body: `${money ? 'แอปคิดเงินของวันนี้ให้แล้ว ' : ''}ถ้าใส่ผิด กลับมาแก้ทีหลังได้เสมอ` })}
           onEscape={closeGuide}
         >
           {step === 1 ? (
@@ -433,7 +436,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         />
       )}
       {guide === 'saved' && (
-        <FirstSavedSheet message={savedMessage} canBackfill={(recordFrom ?? '') < today} onClose={() => setGuide('closed')} />
+        <FirstSavedSheet homeLabel={money ? 'ดูยอดเงินรอบนี้' : 'ดู OT รอบนี้'} message={savedMessage} canBackfill={(recordFrom ?? '') < today} onClose={() => setGuide('closed')} />
       )}
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]">
