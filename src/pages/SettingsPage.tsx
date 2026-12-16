@@ -6,8 +6,10 @@ import { Card, ChoiceButtons } from '../components/ui'
 import { useProfileQuery } from '../data/queries'
 import { isOfflineRepo, useRepo } from '../data/useRepo'
 import { todayISO } from '../domain/dates'
+import { deductionCount, deductionsForCycle } from '../domain/deductions'
 import { titleFor, type Place } from '../domain/level'
 import { formatAmountInput } from '../domain/number'
+import { profileCycleFor } from '../domain/pay'
 import { salaryForDate } from '../domain/salary'
 import { MyAvatar } from '../features/avatar/AvatarView'
 import LevelRing from '../features/level/LevelRing'
@@ -36,6 +38,7 @@ export default function SettingsPage() {
     setSigningOut({ unsent: repo.pendingCount() })
   }
   const income = profile && !hidden ? formatAmountInput(salaryForDate(profile, todayISO())) + (profile.payType === 'daily' ? ' / วัน' : '') : ''
+  const deductions = profile ? deductionCount(deductionsForCycle(profile, profileCycleFor(profile, todayISO()))) : 0
 
   return (
     <div className="mx-auto flex flex-col gap-4 duo:max-w-xl">
@@ -78,6 +81,7 @@ export default function SettingsPage() {
 
       <Card className="rounded-[24px] px-[18px] py-1">
         <Item to="/settings/income" value={income}>รายได้และรอบเงินเดือน</Item>
+        <Item to="/settings/deductions" value={deductions > 0 ? `${deductions} รายการ` : 'ยังไม่ได้ตั้ง'}>รายการหัก</Item>
         <Item to="/settings/profile" value="ชื่อ วันเกิด เพศ">ข้อมูลของฉัน</Item>
         <Item to="/settings/avatar?from=settings">รูปโปรไฟล์</Item>
         <Item to="/settings/look" value={THEME_TEXT[theme]}>หน้าตาแอป</Item>

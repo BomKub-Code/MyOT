@@ -56,6 +56,17 @@ export function ChoiceButtons<T extends string>({
   )
 }
 
+/** สวิตช์เปิด/ปิด */
+export function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className="flex h-[46px] w-14 shrink-0 items-center">
+      <span className={`flex h-8 w-full items-center rounded-full border-[1.5px] px-[3px] transition-colors ${checked ? 'border-brand-600 bg-brand-600' : 'border-icon bg-card'}`}>
+        <span className={`size-6 rounded-full transition-transform ${checked ? 'translate-x-[23px] bg-white' : 'bg-icon'}`} />
+      </span>
+    </button>
+  )
+}
+
 export function IconButton({ label, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
     <button

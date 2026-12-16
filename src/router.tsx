@@ -19,6 +19,7 @@ export const pages = {
   calendar: () => import('./pages/CalendarPage'),
   settings: () => import('./pages/SettingsPage'),
   editIncome: () => import('./pages/EditIncomePage'),
+  deduct: () => import('./pages/DeductPage'),
   welcome: () => import('./pages/WelcomePage'),
   editProfile: () => import('./pages/EditProfilePage'),
   rank: () => import('./pages/RankPage'),
@@ -68,6 +69,7 @@ export const router = createBrowserRouter([
         children: [
           // ฟีเจอร์ 6: หน้าแก้ไขรายได้ (เต็มจอ ไม่มีเมนูล่าง)
           { path: 'settings/income', lazy: lazyPage(pages.editIncome) },
+          { path: 'settings/deductions', lazy: lazyPage(pages.deduct) },
           { path: 'settings/profile', lazy: lazyPage(pages.editProfile) },
           { path: 'level/rank', lazy: lazyPage(pages.rank) },
           { path: 'level/share', lazy: lazyPage(pages.share) },
