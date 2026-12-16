@@ -82,6 +82,14 @@ describe('ลงล่วงหน้า', () => {
     expect(sum('2026-12-16').total + plan!.amount).toBe(sum('2026-12-20').total)
     expect(plannedOf(list, '2026-12-18', { payType: 'monthly', wage: 18000 }, items)).toBeNull()
   })
+  it('ยอดถ้าทำตามที่ลงไว้ = ยอดจริงเมื่อถึงวันนั้น รวมรายการหัก · รายวันไม่เดาวันที่ยังไม่ถึงให้', () => {
+    const ded = [{ from: '2026-11-21', sso: 'auto' as const, fund: null, others: [] }]
+    const m = { ...monthly, deductions: ded }
+    expect(summarizeCycle(m, items, list, cycle, '2026-12-16', true).net).toBe(summarizeCycle(m, items, list, cycle, '2026-12-18').net)
+    const d: Profile = { ...daily, salary: 400, cutoffDay: 20, startedOn: '2026-12-15', deductions: ded }
+    const plan = summarizeCycle(d, [], list, cycle, '2026-12-16', true)
+    expect(plan).toMatchObject({ paidDays: 3, assumedDays: 0, total: 1200 + 5 * 75, deducted: 60 })
+  })
   it('ปฏิทิน: วันข้างหน้าลงได้ถึงวันที่กำหนด วันที่ลงไว้แยกจากวันที่ทำแล้ว', () => {
     const ctx = { today: '2026-12-16', cutoffDates: new Set<string>(), paydays: new Set<string>(), recordTo: '2027-01-20' }
     expect(dayCell('2027-01-20', undefined, ctx).kind).toBe('ahead')
