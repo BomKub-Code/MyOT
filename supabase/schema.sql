@@ -14,6 +14,8 @@ create table public.profiles (
   salary      numeric(12, 2) not null check (salary >= 0),             -- เงินเดือน/ค่าแรงต่อวัน ตั้งต้น
   -- เงินเดือนใหม่ที่ใช้ตั้งแต่วันเริ่มรอบ เช่น [{"from":"2026-12-21","salary":19000}]
   salary_changes jsonb not null default '[]'::jsonb check (jsonb_typeof(salary_changes) = 'array'),
+  -- รายการหักที่ใช้ตั้งแต่วันเริ่มรอบ เช่น [{"from":"2026-11-21","sso":"auto","fund":{"unit":"percent","value":3},"others":[{"name":"กยศ.","amount":700}]}]
+  deductions  jsonb not null default '[]'::jsonb check (jsonb_typeof(deductions) = 'array'),
   cutoff_day  smallint check (cutoff_day between 1 and 28), -- null = ตัดรอบสิ้นเดือน
   -- วันตัดรอบที่เลื่อนเฉพาะบางเดือน เช่น {"2026-12": "2026-12-18"}
   cutoff_overrides jsonb not null default '{}'::jsonb check (jsonb_typeof(cutoff_overrides) = 'object'),

@@ -1,4 +1,5 @@
 import { parseAvatar } from '../domain/avatar'
+import { parseDeductions } from '../domain/deductions'
 import { parseGender } from '../domain/person'
 import { todayISO } from '../domain/dates'
 import type { Membership, Ranking } from '../domain/leaderboard'
@@ -18,6 +19,7 @@ export type ProfileRow = {
   work_week?: WorkWeek | null
   salary: number | string
   salary_changes?: { from: string; salary: number | string }[] | null
+  deductions?: unknown
   cutoff_overrides?: Record<string, string> | null
   cutoff_day: number | null
   payday: number | null
@@ -56,6 +58,7 @@ export const profileFromRow = (r: ProfileRow): Profile => ({
   workWeek: r.work_week ?? 'mon-fri',
   salary: num(r.salary),
   salaryChanges: (r.salary_changes ?? []).map((c) => ({ from: c.from, salary: num(c.salary) })),
+  ...(parseDeductions(r.deductions).length > 0 ? { deductions: parseDeductions(r.deductions) } : {}),
   cutoffDay: r.cutoff_day,
   cutoffOverrides: r.cutoff_overrides ?? {},
   payday: r.payday,
@@ -71,6 +74,7 @@ export const profileToRow = (userId: string, p: Profile) => ({
   work_week: p.workWeek ?? 'mon-fri',
   salary: p.salary,
   salary_changes: p.salaryChanges ?? [],
+  ...(p.deductions ? { deductions: p.deductions } : {}), // ไม่มีช่องนี้ = ไม่แตะของเดิมในระบบ
   cutoff_day: p.cutoffDay,
   cutoff_overrides: p.cutoffOverrides ?? {},
   payday: p.payday,
