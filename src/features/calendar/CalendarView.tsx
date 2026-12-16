@@ -6,7 +6,7 @@ import { useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery 
 import { dayCell, monthGrid, shiftMonth, type DayCell } from '../../domain/calendar'
 import { formatDayMonth, formatMonthYear, formatThaiDate, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT, type ISODate } from '../../domain/dates'
 import { dayText, dayTotal } from '../../domain/dayRecord'
-import { cycleFor, formatAmount, paydayFor } from '../../domain/pay'
+import { cycleFor, formatAmount, lastRecordDate, paydayFor } from '../../domain/pay'
 import { hasWage, salaryForDate } from '../../domain/salary'
 import type { OtEntry } from '../../domain/types'
 import { MASK, useHideAmounts } from '../../lib/useHideAmounts'
@@ -17,9 +17,6 @@ type Props = { year: number; month: number; onMonth: (year: number, month: numbe
 /** ปฏิทินเดือน: ช่องเข้มตามชั่วโมง OT · แตะวันเพื่อดูแล้วค่อยกดแก้ ใช้ทั้งแท็บปฏิทินและหน้าหลักบน iPad */
 export default function CalendarView({ year, month, onMonth, heading: H }: Props) {
   const today = todayISO()
-  const t = parts(today)
-  const maxMonth = shiftMonth(t.year, t.month, 1) // ดูล่วงหน้าได้ 1 เดือน (เผื่อดูวันเงินเข้า)
-  const canNext = year * 12 + month < maxMonth.year * 12 + maxMonth.month
   const start = makeISO(year, month, 1)
   const end = makeISO(year, month, lastDayOfMonth(year, month))
 
@@ -27,6 +24,10 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
   const { hidden } = useHideAmounts()
   const profile = useProfileQuery().data ?? null
   const items = useIncomeItemsQuery().data
+  const recordTo = profile ? lastRecordDate(profile, today) : undefined
+  // ดูล่วงหน้าได้ถึงเดือนสุดท้ายที่ลงได้ อย่างน้อย 1 เดือน (เผื่อดูวันเงินเข้า)
+  const monthNo = (d: ISODate) => parts(d).year * 12 + parts(d).month
+  const canNext = year * 12 + month < Math.max(monthNo(today) + 1, recordTo ? monthNo(recordTo) : 0)
   const { recordFrom, viewFrom } = useHistoryLimit(profile)
   const canPrev = !viewFrom || start > viewFrom
   const { data, error } = useEntriesQuery({ start, end })
@@ -50,9 +51,9 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
       // เงินของรอบก่อนอาจเข้าในเดือนนี้ (เช่น จ่ายวันที่ 5)
       paydays.add(paydayFor(cycleFor(makeISO(prev.year, prev.month, 1), profile.cutoffDay, profile.cutoffOverrides), profile.payday))
     }
-    const ctx = { today, cutoffDates: new Set(cycle ? [cycle.end] : []), paydays, recordFrom, workWeek: profile?.workWeek, startedOn: profile?.startedOn }
+    const ctx = { today, cutoffDates: new Set(cycle ? [cycle.end] : []), paydays, recordFrom, recordTo, workWeek: profile?.workWeek, startedOn: profile?.startedOn }
     return { cycle, byDate, cells: monthGrid(year, month).map((d) => d && dayCell(d, byDate.get(d), ctx)) }
-  }, [profile, entries, start, year, month, today, recordFrom])
+  }, [profile, entries, start, year, month, today, recordFrom, recordTo])
 
   const cell = cells.find((c): c is DayCell => !!c && c.date === selected)
   const entry = selected ? byDate.get(selected) : undefined
@@ -61,7 +62,8 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
     return total === 0 ? '' : ` · ${total < 0 ? 'หัก ' : ''}${hidden ? MASK : formatAmount(Math.abs(total))} บาท`
   }
   const status = (c: DayCell): string => {
-    if (entry) return dayText(entry, profile?.payType) + money(entry)
+    if (entry) return (c.kind === 'planned' ? 'ลงล่วงหน้า · ' : '') + dayText(entry, profile?.payType) + money(entry)
+    if (c.kind === 'ahead') return 'ยังไม่ถึง ลงล่วงหน้าได้'
     if (c.kind === 'rest') return 'วันหยุด ไม่ต้องลงก็ได้'
     if (profile?.payType === 'daily' && hasWage(profile) && c.date < today) return 'ยังไม่ได้ลง นับเป็นวันทำงานไว้ก่อน'
     return 'ยังไม่ได้ลง'
@@ -120,7 +122,7 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
             {entry?.note && <p className="text-sm break-words text-ink-muted">“{entry.note}”</p>}
           </div>
           <button type="button" onClick={() => open(cell.date)} className="btn-tap h-[46px] shrink-0 rounded-[14px] px-4 text-base">
-            {entry ? 'แก้ไข' : 'ลงบันทึก'}
+            {entry ? 'แก้ไข' : cell.kind === 'ahead' ? 'ลงล่วงหน้า' : 'ลงบันทึก'}
           </button>
         </Card>
       )}
@@ -133,11 +135,13 @@ const HEAT = ['bg-card text-ink', 'bg-heat-1 text-ink', 'bg-heat-2 text-on-heat-
 function Day({ cell: c, on, onPick }: { cell: DayCell; on: boolean; onPick: () => void }) {
   const disabled = c.kind === 'future' || c.kind === 'before'
   const free = c.kind === 'leave' || c.tag === 'หยุด'
-  const fill = disabled ? 'text-ink-muted' : free ? 'bg-brand-50 text-ink-muted' : c.kind === 'rest' ? 'bg-card text-ink-muted' : HEAT[c.heat]
+  const fill = disabled || c.kind === 'ahead' ? 'text-ink-muted' : c.kind === 'planned' ? 'bg-brand-50 text-ink' : free ? 'bg-brand-50 text-ink-muted' : c.kind === 'rest' ? 'bg-card text-ink-muted' : HEAT[c.heat]
   const line = on
     ? 'border-[2.5px] border-act'
-    : disabled
+    : disabled || c.kind === 'ahead'
       ? 'border border-transparent'
+      : c.kind === 'planned'
+        ? 'border-2 border-dashed border-brand-700'
       : c.kind === 'todo'
         ? 'border-[1.5px] border-dashed border-ink-muted'
         : c.kind === 'rest'
@@ -150,7 +154,7 @@ function Day({ cell: c, on, onPick }: { cell: DayCell; on: boolean; onPick: () =
       aria-label={c.label}
       aria-pressed={disabled ? undefined : on}
       onClick={onPick}
-      className={`h-13 rounded-[14px] text-base leading-5 transition-colors ${fill} ${line} ${c.kind === 'recorded' || c.kind === 'leave' ? 'font-bold' : ''}`}
+      className={`h-13 rounded-[14px] text-base leading-5 transition-colors ${fill} ${line} ${c.kind === 'recorded' || c.kind === 'leave' || c.kind === 'planned' ? 'font-bold' : ''}`}
     >
       {c.day}
       {c.tag && <span className="block text-[11px] leading-[14px] font-semibold whitespace-nowrap">{c.tag}</span>}

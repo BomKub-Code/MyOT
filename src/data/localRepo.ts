@@ -88,7 +88,7 @@ export function createLocalRepo(userId: string): Repo {
     // โหมดทดลองมีคนเดียว: อันดับจึงมีแค่ตัวเอง (ของจริงรวมในฐานข้อมูล)
     async getRanking(period) {
       const { member, entries, profile } = read()
-      const all = Object.values(entries)
+      const all = Object.values(entries).filter((e) => e.workDate <= todayISO())
       const mine = member ? all.filter((e) => visibleIn(e.workDate, period, member.joinedOn)) : []
       const points = rankPoints(mine)
       if (!member || points === 0) return { players: 0, rows: [] }

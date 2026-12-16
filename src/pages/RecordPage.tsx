@@ -7,7 +7,7 @@ import { Bone } from '../components/Skeleton'
 import { useDataActions, useEntryQuery, useProfileQuery } from '../data/queries'
 import { formatThaiDate, isISODate, todayISO, type ISODate } from '../domain/dates'
 import { dayTotal } from '../domain/dayRecord'
-import { defaultStatusFor, firstRecordDate, formatBaht, isPaidLeave } from '../domain/pay'
+import { defaultStatusFor, firstRecordDate, formatBaht, isPaidLeave, lastRecordDate } from '../domain/pay'
 import {
   DAILY_MODE_OPTIONS, HOLIDAY_WORK_HOURS, dailyHiddenCount, dailyHours, dailyModeOf, dailyRateHint, dailyRates,
   statusOfDailyMode, type DailyMode,
@@ -34,7 +34,7 @@ const STATUS_OPTIONS: { value: DayStatus; label: string }[] = [
 export default function RecordRoute() {
   const { date } = useParams()
   const today = todayISO()
-  if (date !== undefined && (!isISODate(date) || date > today)) return <Navigate to="/record" replace />
+  if (date !== undefined && !isISODate(date)) return <Navigate to="/record" replace />
   const target = date ?? today
   // key ทำให้ฟอร์มเริ่มใหม่ทุกครั้งที่เปลี่ยนวัน
   return <RecordPage key={target} date={target} isToday={target === today} today={today} />
@@ -46,9 +46,9 @@ function RecordPage({ date, isToday, today }: { date: ISODate; isToday: boolean;
   const { data: entry, error } = useEntryQuery(date)
   if (error) return <LoadError />
   if (!profile || entry === undefined) return <RecordSkeleton />
-  // ลงข้อมูลใหม่ได้ตั้งแต่รอบที่เริ่มใช้แอป (บันทึกเก่าที่มีอยู่แล้วยังเปิดแก้ได้)
+  // ลงข้อมูลใหม่ได้ในช่วงที่กำหนด (บันทึกนอกช่วงที่มีอยู่แล้วยังเปิดแก้ได้)
   const recordFrom = firstRecordDate(profile)
-  if (recordFrom && date < recordFrom && !entry) return <Navigate to="/record" replace />
+  if (!entry && ((recordFrom && date < recordFrom) || date > lastRecordDate(profile, today))) return <Navigate to="/record" replace />
   return <RecordForm date={date} isToday={isToday} today={today} profile={profile} entry={entry} />
 }
 
@@ -194,7 +194,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         return
       }
       showToast(
-        navigator.onLine ? (existed ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกแล้ว') : 'บันทึกในเครื่องแล้ว จะส่งเมื่อมีเน็ต',
+        navigator.onLine ? (existed ? 'บันทึกการแก้ไขแล้ว' : ahead ? 'ลงล่วงหน้าแล้ว นับให้เมื่อถึงวันนั้น' : 'บันทึกแล้ว') : 'บันทึกในเครื่องแล้ว จะส่งเมื่อมีเน็ต',
       )
     } catch {
       if (step) setGuide('closed') // ให้เห็นข้อความเตือน (ยังไม่นับว่าดูไกด์จบ)
@@ -216,12 +216,14 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
     showToast('ลบบันทึกแล้ว')
   }
 
+  const recordTo = lastRecordDate(profile, today)
+  const ahead = date > today
   const goToDate = (d: string) => {
-    if (!isISODate(d) || d > today) return
+    if (!isISODate(d) || d > recordTo) return
     navigate(d === today ? '/record' : `/record/${d}`)
   }
 
-  const subtitle = existed ? 'แก้ไขบันทึก' : isToday ? 'บันทึกวันนี้' : 'บันทึกย้อนหลัง'
+  const subtitle = existed ? 'แก้ไขบันทึก' : ahead ? 'ลงล่วงหน้า' : isToday ? 'บันทึกวันนี้' : 'บันทึกย้อนหลัง'
   const dayWord = isToday ? 'วันนี้' : 'วันนั้น'
   const guideDay = isDaily ? mode : status
   const recordFrom = firstRecordDate(profile)
@@ -253,7 +255,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
               aria-label={`เปลี่ยนวันที่ ตอนนี้คือ ${formatThaiDate(date)}`}
               value={date}
               min={firstRecordDate(profile) ?? undefined}
-              max={today}
+              max={recordTo}
               onChange={(e) => goToDate(e.target.value)}
               className="absolute inset-0 cursor-pointer opacity-0"
             />
