@@ -32,7 +32,7 @@ describe('dayCell', () => {
     expect(dayCell('2026-12-18', undefined, ctx).tag).toBe('วันนี้')
   })
   it('วันลาเป็นสีเทาและมีป้าย ลา แม้เป็นวันตัดรอบ', () => {
-    const c = dayCell('2026-12-20', e({ status: 'leave' }), ctx)
+    const c = dayCell('2026-12-20', e({ status: 'leave' }), { ...ctx, today: '2026-12-20' })
     expect([c.kind, c.tag]).toEqual(['leave', 'ลา'])
   })
   it('วันหยุดปกติที่ไม่ได้ลง และวันก่อนเริ่มใช้แอป = ไม่ต้องลง (ตรงกับหน้าหลัก)', () => {

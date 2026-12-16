@@ -28,9 +28,10 @@ export const formatYearMonth = (year: number, month: number) => `${year}-${Strin
 
 /**
  * todo = วันทำงานที่ยังไม่ได้ลง · rest = ไม่ต้องลง (วันหยุดปกติ หรือก่อนวันที่เริ่มใช้แอป) แต่แตะเพื่อลงได้
- * before = ก่อนรอบที่เริ่มใช้แอป (ลงข้อมูลไม่ได้)
+ * before = ก่อนวันที่ลงย้อนหลังได้ · future = ไกลกว่าที่ลงล่วงหน้าได้ (ลงข้อมูลไม่ได้ทั้งคู่)
+ * ahead = ยังไม่ถึง แต่ลงล่วงหน้าได้ · planned = ลงล่วงหน้าไว้แล้ว ยังไม่นับเงินและ Level
  */
-export type DayKind = 'recorded' | 'leave' | 'todo' | 'rest' | 'future' | 'before'
+export type DayKind = 'recorded' | 'leave' | 'todo' | 'rest' | 'ahead' | 'planned' | 'future' | 'before'
 
 export type DayCell = {
   date: ISODate
@@ -46,31 +47,33 @@ export type DayCell = {
 export function dayCell(
   date: ISODate,
   entry: OtEntry | undefined,
-  ctx: { today: ISODate; cutoffDates: Set<ISODate>; paydays: Set<ISODate>; recordFrom?: ISODate | null; workWeek?: WorkWeek; startedOn?: ISODate },
+  ctx: { today: ISODate; cutoffDates: Set<ISODate>; paydays: Set<ISODate>; recordFrom?: ISODate | null; recordTo?: ISODate; workWeek?: WorkWeek; startedOn?: ISODate },
 ): DayCell {
   const { day } = parts(date)
   const isToday = date === ctx.today
   const rest = defaultStatusFor(date, ctx.workWeek) === 'off' || (!!ctx.startedOn && date < ctx.startedOn)
-  const kind: DayKind = entry ? (entry.status === 'leave' ? 'leave' : 'recorded') : date > ctx.today ? 'future' : ctx.recordFrom && date < ctx.recordFrom ? 'before' : rest ? 'rest' : 'todo'
-  const hours = kind === 'recorded' && entry ? totalHours(entry) : 0
+  const upcoming = date > ctx.today
+  const kind: DayKind = entry ? (upcoming ? 'planned' : entry.status === 'leave' ? 'leave' : 'recorded') : upcoming ? (ctx.recordTo && date <= ctx.recordTo ? 'ahead' : 'future') : ctx.recordFrom && date < ctx.recordFrom ? 'before' : rest ? 'rest' : 'todo'
+  const hours = entry ? totalHours(entry) : 0 // วันลาได้ 0 เสมอ
   const tag =
-    kind === 'leave' ? 'ลา'
+    entry?.status === 'leave' ? 'ลา'
     : hours > 0 ? shortHours(hours)
-    : kind === 'recorded' && entry?.status === 'off' ? 'หยุด'
+    : entry?.status === 'off' ? 'หยุด'
     : ctx.cutoffDates.has(date) ? 'ตัดรอบ'
     : ctx.paydays.has(date) ? 'เงินเข้า'
     : isToday && !entry ? 'วันนี้'
     : null
 
   const state =
-    kind === 'leave' ? 'ลา'
-    : kind === 'recorded' ? (hours > 0 ? `${entry?.status === 'off' ? 'ทำงานวันหยุด' : 'OT'} ${formatDuration(hours)}` : entry?.status === 'off' ? 'หยุด' : 'ไปทำงาน ไม่มี OT')
+    entry?.status === 'leave' ? 'ลา'
+    : entry ? (hours > 0 ? `${entry.status === 'off' ? 'ทำงานวันหยุด' : 'OT'} ${formatDuration(hours)}` : entry.status === 'off' ? 'หยุด' : 'ไปทำงาน ไม่มี OT')
+    : kind === 'ahead' ? 'ยังไม่ถึง ลงล่วงหน้าได้'
     : kind === 'future' ? 'ยังไม่ถึง'
     : kind === 'before' ? 'ก่อนเริ่มใช้งาน'
     : kind === 'rest' ? 'ไม่ต้องลง'
     : 'ยังไม่ได้ลง'
-  const extra = [isToday && 'วันนี้', ctx.cutoffDates.has(date) && 'วันตัดรอบ', ctx.paydays.has(date) && 'วันเงินเข้า'].filter(Boolean).join(' ')
-  return { date, day, kind, isToday, hours, heat: heatOf(hours), tag, label: `${day} ${state}${extra ? ` ${extra}` : ''}` }
+  const extra = [kind === 'planned' && 'ลงล่วงหน้า', isToday && 'วันนี้', ctx.cutoffDates.has(date) && 'วันตัดรอบ', ctx.paydays.has(date) && 'วันเงินเข้า'].filter(Boolean).join(' ')
+  return { date, day, kind, isToday, hours, heat: kind === 'planned' ? 0 : heatOf(hours), tag, label: `${day} ${state}${extra ? ` ${extra}` : ''}` }
 }
 
 export const heatOf = (hours: number): 0 | 1 | 2 | 3 => (hours <= 0 ? 0 : hours <= 2 ? 1 : hours <= 4 ? 2 : 3)

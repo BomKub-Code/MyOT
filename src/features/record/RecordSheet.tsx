@@ -68,6 +68,7 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
   const wage = salaryForDate(profile, date)
   const money = hasWage(profile) // ยังไม่ใส่เงินเดือน = ไม่พูดเรื่องเงินในแผ่นนี้
   const isToday = date === todayISO()
+  const ahead = date > todayISO()
   const dayWord = isToday ? 'วันนี้' : 'วันนั้น'
   const saved = entry && kindOf(entry, payType)
 
@@ -130,6 +131,7 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
           <p className="text-[15px] text-ink-muted">
             {formatThaiDate(date)}
             {isToday && ' (วันนี้)'}
+            {ahead && ' (ล่วงหน้า)'}
           </p>
           <h2 className="text-[23px] max-[360px]:text-xl leading-snug font-bold">
             {kind === 'ot' ? 'ทำ OT กี่ชั่วโมง' : kind === 'holiday' ? 'ทำงานวันหยุดกี่ชั่วโมง' : `${dayWord}เป็นยังไง`}
@@ -142,6 +144,7 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
 
       {kind === null ? (
         <>
+          {ahead && <p className="rounded-2xl bg-brand-50 px-4 py-2.5 text-[15px]">ถึงวันนั้นแล้วแอปค่อยนับให้ ถ้าแผนเปลี่ยน กลับมาแก้หรือลบได้</p>}
           <div className="flex flex-col gap-2.5">
             {options.map((o) => {
               const now = saved === o.value

@@ -216,8 +216,8 @@ begin
            e.hours_15 + e.hours_1 + e.hours_2 + e.hours_3 as hours
     from public.ot_entries e
     join public.leaderboard_members m on m.user_id = e.user_id
-    where e.status = 'work'
-       or (e.status = 'off' and e.hours_15 + e.hours_1 + e.hours_2 + e.hours_3 > 0)
+    where e.work_date <= today -- วันที่ลงล่วงหน้ายังไม่ได้แต้ม
+      and (e.status = 'work' or (e.status = 'off' and e.hours_15 + e.hours_1 + e.hours_2 + e.hours_3 > 0))
   ),
   totals as (
     select d.user_id,

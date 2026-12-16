@@ -24,7 +24,7 @@ describe('ผลของการลบบันทึก', () => {
     expect(deleteEffect(profile({}), entry('2026-12-02'))).toBe('losesWage')
   })
   it('วันก่อนรอบแรก: ลบแล้วลงใหม่ไม่ได้', () => {
-    expect(deleteEffect(profile({}), entry('2026-11-20'))).toBe('locked')
-    expect(deleteEffect(profile({ payType: 'monthly' }), entry('2026-11-20'))).toBe('locked')
+    expect(deleteEffect(profile({}), entry('2025-11-20'))).toBe('locked')
+    expect(deleteEffect(profile({ payType: 'monthly' }), entry('2025-11-20'))).toBe('locked')
   })
 })
