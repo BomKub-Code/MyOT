@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import LoadError from '../components/LoadError'
 import PageHead from '../components/PageHead'
 import { PageSkeleton } from '../components/Skeleton'
@@ -7,6 +7,7 @@ import { useDataActions, useEntriesQuery, useIncomeItemsQuery, useProfileQuery }
 import { formatDayMonth, todayISO } from '../domain/dates'
 import { deductionCount, deductionsForCycle, setDeductions } from '../domain/deductions'
 import { profileCycleFor, summarizeCycle } from '../domain/pay'
+import { hasWage } from '../domain/salary'
 import DeductForm from '../features/income/DeductForm'
 
 /** ฉัน › รายการหัก: ประกันสังคม กองทุน และอื่น ๆ ตามสลิป */
@@ -19,6 +20,8 @@ export default function DeductPage() {
   const { data: items, error: itemsError } = useIncomeItemsQuery()
   const cycle = useMemo(() => (profile ? profileCycleFor(profile, today) : null), [profile, today])
   const { data: entries, error: entriesError } = useEntriesQuery(cycle && { start: cycle.start, end: cycle.end })
+
+  if (profile && !hasWage(profile)) return <Navigate to="/settings/income" replace state={{ from: 'deductions' }} />
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-[18px] pt-[18px] pad:max-w-xl pad:pt-10">

@@ -5,7 +5,10 @@ import { ChoiceButtons, IconButton, PrimaryButton, Card } from '../../components
 import { formatAmountInput, parseAmount } from '../../domain/number'
 import { formatDayMonth, formatMonthYear, parts, todayISO, type ISODate } from '../../domain/dates'
 import { cycleFor, formatAmount, hourlyRate, paydayFor, type PayCycle } from '../../domain/pay'
-import { removeSalaryChange, salaryForDate, salaryHistory, selectableCycles, setPayType, setSalary } from '../../domain/salary'
+import { hasWage, removeSalaryChange, removeWage, salaryForDate, salaryHistory, selectableCycles, setPayType, setSalary } from '../../domain/salary'
+import ConfirmSheet from '../../components/ConfirmSheet'
+import { IconTrash } from '../../components/icons'
+import WhoSees from './WhoSees'
 import type { IncomeItem, PayType, Profile, WorkWeek } from '../../domain/types'
 
 /** ชื่อที่พบบ่อย กดเพื่อเพิ่มเร็ว ๆ (ผู้ใช้ตั้งชื่ออื่นเองได้) */
@@ -30,6 +33,8 @@ type Props = {
   initialProfile?: Profile | null
   initialItems?: IncomeItem[]
   submitLabel: string
+  startWithHoursOnly?: boolean // เปิดมาที่ “จดชั่วโมงอย่างเดียว” (คนที่ยังไม่ใส่เงินเดือน)
+  onRemoveWage?: (value: IncomeFormValue) => Promise<void>
   onSubmit: (value: IncomeFormValue) => Promise<void>
 }
 
@@ -41,12 +46,15 @@ const PAY_TEXT: Record<PayType, { word: string; placeholder: string; formula: st
   daily: { word: 'ค่าแรงรายวัน', placeholder: 'เช่น 400', formula: 'ค่าแรงรายวัน ÷ 8' },
 }
 
-export default function IncomeForm({ initialProfile, initialItems = [], submitLabel, onSubmit }: Props) {
+export default function IncomeForm({ initialProfile, initialItems = [], submitLabel, startWithHoursOnly = false, onRemoveWage, onSubmit }: Props) {
   const ids = useId()
   const today = todayISO()
   // ประวัติเงินเดือนที่กำลังแก้ (ลบรายการได้ก่อนกดบันทึก)
   const [history, setHistory] = useState<Profile | null>(initialProfile ?? null)
-  const currentSalary = history ? salaryForDate(history, today) : null
+  const had = history !== null && hasWage(history) // เคยใส่เงินเดือนไว้แล้ว
+  const [hoursOnly, setHoursOnly] = useState(startWithHoursOnly)
+  const [removing, setRemoving] = useState(false)
+  const currentSalary = had ? salaryForDate(history, today) : null
   const [salary, setSalaryText] = useState(currentSalary !== null ? formatAmountInput(currentSalary) : '')
   const savedPayType: PayType = initialProfile?.payType ?? 'monthly'
   const [payType, setPayTypeChoice] = useState<PayType>(savedPayType)
@@ -64,7 +72,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   const salaryValue = parseAmount(salary)
   const text = PAY_TEXT[payType]
   // เปลี่ยนแบบการจ่าย = ใช้ค่าใหม่กับทุกรอบ จึงไม่ต้องเลือก "ใช้ตั้งแต่"
-  const payTypeChanged = history !== null && payType !== savedPayType
+  const payTypeChanged = had && payType !== savedPayType
   const salaryChanged =
     !payTypeChanged && currentSalary !== null && salaryValue !== null && salaryValue > 0 && salaryValue !== currentSalary
   const overrides = history?.cutoffOverrides
@@ -90,8 +98,12 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   }
 
   const validate = (): IncomeFormValue | null => {
+    if (hoursOnly) {
+      setErrors([])
+      return { profile: { ...removeWage(history ?? { salary: 0, cutoffDay, payday }), payType, cutoffDay, payday, workWeek }, items: [] }
+    }
     const errs: string[] = []
-    if (salaryValue === null || salaryValue <= 0) errs.push(`ใส่${text.word}เป็นตัวเลขที่มากกว่า 0`)
+    if (salaryValue === null || salaryValue <= 0) errs.push(`ใส่${text.word}เป็นตัวเลขที่มากกว่า 0${had ? '' : ' หรือเลือก “จดชั่วโมงอย่างเดียว”'}`)
     const outItems: IncomeItem[] = []
     items.forEach((it, i) => {
       const name = it.name.trim()
@@ -109,7 +121,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
     let profile: Profile = { payType, salary: salaryValue, ...days }
     if (history) {
       profile = { ...history, ...days }
-      if (payTypeChanged) profile = setPayType(profile, payType, salaryValue)
+      if (!had || payTypeChanged) profile = setPayType(profile, payType, salaryValue)
       else if (salaryChanged) profile = setSalary(profile, salaryValue, fromDate)
     }
     return {
@@ -132,7 +144,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-5">
+    <form onSubmit={handleSubmit} onInput={() => setErrors([])} noValidate className="flex flex-1 flex-col gap-5">
       {/* เงินเดือน / ค่าแรงรายวัน */}
       <div className="flex flex-col gap-3">
         <div className="flex">
@@ -146,6 +158,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             ]}
           />
         </div>
+        {!hoursOnly && (<>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${ids}-salary`} className="font-semibold">
             {text.word} (บาท)
@@ -161,10 +174,28 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             className="h-16 w-full rounded-[18px] border-[1.5px] border-icon bg-card px-5 text-[22px] font-semibold outline-none placeholder:text-lg placeholder:font-normal placeholder:text-placeholder focus:border-brand-700 focus:ring-2 focus:ring-brand-600/30"
           />
         </div>
-        <p className="rounded-2xl bg-brand-50 px-4 py-3 text-[15px] leading-relaxed">
+        {(had || (salaryValue !== null && salaryValue > 0)) && <p className="rounded-2xl bg-brand-50 px-4 py-3 text-[15px] leading-relaxed">
           {salaryValue !== null && salaryValue > 0 ? `OT 1.5 เท่า ชั่วโมงละ ${formatAmount(hourlyRate(salaryValue, payType) * 1.5)} บาท` : `ค่าแรงต่อชั่วโมง = ${text.formula}`}
           {payType === 'daily' && <span className="block text-sm text-ink-muted">วันทำงานที่ยังไม่ได้ลง แอปนับค่าแรงให้ไว้ก่อน วันหยุดและวันลาไม่ได้เงินไม่นับ</span>}
-        </p>
+        </p>}
+        <WhoSees word={payType === 'daily' ? 'ค่าแรง' : 'เงินเดือน'} />
+        {!had && (
+          <button type="button" onClick={() => { setHoursOnly(true); setErrors([]) }} className="btn-tap h-13 rounded-[14px] text-base">
+            ยังไม่ใส่ จดชั่วโมงอย่างเดียว
+          </button>
+        )}
+        </>)}
+        {hoursOnly && (
+          <div className="animate-rise-in flex flex-col gap-3 rounded-[20px] bg-brand-50 px-[18px] pt-3.5 pb-4">
+            <div>
+              <h2 className="text-lg leading-snug font-semibold">จดชั่วโมงอย่างเดียว</h2>
+              <p className="mt-0.5 text-[15px]">ลง OT ดูปฏิทิน และ Level ได้ครบ แค่ยังไม่เห็นยอดเงิน ใส่ทีหลังได้</p>
+            </div>
+            <button type="button" onClick={() => setHoursOnly(false)} className="btn-tap h-[46px] rounded-[14px] text-base">
+              ใส่{payType === 'daily' ? 'ค่าแรง' : 'เงินเดือน'}เลย
+            </button>
+          </div>
+        )}
         {payTypeChanged && (
           <p role="status" className="rounded-xl bg-brand-25 px-3 py-2 text-[13px] text-brand-700">
             เปลี่ยนเป็น{payType === 'daily' ? 'รายวัน' : 'รายเดือน'}แล้ว ยอดทุกรอบรวมถึงรอบก่อน ๆ จะคิดใหม่ด้วย{text.word}นี้
@@ -184,7 +215,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             onPick={setPickFrom}
           />
         )}
-        {!payTypeChanged && history && (history.salaryChanges ?? []).length > 0 && (
+        {!payTypeChanged && had && (history.salaryChanges ?? []).length > 0 && (
           <SalaryHistoryList
             profile={history}
             word={text.word}
@@ -203,13 +234,16 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
             บริษัทตัดรอบ
             <DaySelect value={cutoffDay} onChange={setCutoffDay} />
           </label>
-          <label className="flex min-w-0 flex-col gap-1.5 font-semibold">
-            เงินเดือนออก
-            <DaySelect value={payday} onChange={setPayday} />
-          </label>
+          {!hoursOnly && (
+            <label className="flex min-w-0 flex-col gap-1.5 font-semibold">
+              เงินเดือนออก
+              <DaySelect value={payday} onChange={setPayday} />
+            </label>
+          )}
         </div>
         <p className="text-[15px] leading-relaxed" role="status">
-          รอบนี้ {cycleRange(thisCycle)} · เงินออก {formatDayMonth(paydayFor(thisCycle, payday))}
+          รอบนี้ {cycleRange(thisCycle)}
+          {!hoursOnly && ` · เงินออก ${formatDayMonth(paydayFor(thisCycle, payday))}`}
           <span className="block text-ink-muted">ดูได้จากสลิป ไม่แน่ใจแก้ทีหลังได้</span>
         </p>
       </div>
@@ -232,7 +266,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
       </div>
 
       {/* รายได้อื่น ๆ */}
-      <section className="flex flex-col gap-2" aria-labelledby={`${ids}-other`}>
+      {!hoursOnly && <section className="flex flex-col gap-2" aria-labelledby={`${ids}-other`}>
         <div className="px-1">
           <h2 id={`${ids}-other`} className="font-semibold">
             รายได้อื่น ๆ <span className="text-sm font-normal text-ink-muted">(ถ้ามี)</span>
@@ -303,19 +337,39 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
           </div>
         )}
         <p className="px-1 text-[13px] text-ink-muted">แตะ “/เดือน” เพื่อสลับเป็นจ่ายรายวัน (คิดตามวันที่มาทำงาน)</p>
-      </section>
+      </section>}
 
-      {errors.length > 0 && (
-        <div role="alert" className="rounded-2xl border border-danger-line bg-danger-tint px-4 py-3 text-sm text-danger">
-          <ul className="list-disc pl-4">
-            {errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </div>
+      {had && onRemoveWage && (
+        <button type="button" onClick={() => setRemoving(true)} className="h-13 rounded-2xl border-[1.5px] border-danger font-semibold text-danger">
+          ลบ{PAY_TEXT[savedPayType].word}ออกจากแอป
+        </button>
+      )}
+      {removing && onRemoveWage && (
+        <ConfirmSheet
+          icon={<IconTrash size={24} />}
+          title={`ลบ${PAY_TEXT[savedPayType].word}ไหม`}
+          confirmLabel="ลบ"
+          busyLabel="กำลังลบ…"
+          cancelLabel="ไม่ลบ"
+          errorText="ลบไม่สำเร็จ เช็กเน็ตแล้วลองใหม่อีกครั้ง"
+          onConfirm={() => onRemoveWage({ profile: removeWage(history!), items: [] })}
+          onClose={() => setRemoving(false)}
+        >
+          <p>รายได้อื่นและรายการหักจะถูกลบด้วย กู้คืนไม่ได้</p>
+          <p>ชั่วโมง OT ปฏิทิน และ Level ยังอยู่ครบ</p>
+        </ConfirmSheet>
       )}
 
       <div className="sticky bottom-0 -mx-[18px] mt-auto bg-paper/95 px-[18px] pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur">
+        {errors.length > 0 && (
+          <div role="alert" className="mb-2.5 rounded-2xl border border-danger-line bg-danger-tint px-4 py-3 text-sm text-danger">
+            <ul className="list-disc pl-4">
+              {errors.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <PrimaryButton type="submit" disabled={saving} aria-busy={saving}>
           {saving ? 'กำลังบันทึก…' : submitLabel}
         </PrimaryButton>

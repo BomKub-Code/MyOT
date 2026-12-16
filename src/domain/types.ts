@@ -35,7 +35,7 @@ export type Profile = {
   gender?: Gender | null // เพศ (ไม่บังคับ ไม่มี = ไม่ระบุ)
   payType?: PayType // ไม่มี = monthly (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
   workWeek?: WorkWeek // ไม่มี = mon-fri
-  salary: number // เงินเดือนตั้งต้น หรือค่าแรงต่อวันตั้งต้น ตาม payType
+  salary: number // เงินเดือนตั้งต้น หรือค่าแรงต่อวันตั้งต้น ตาม payType · 0 = ยังไม่ใส่ (ดู hasWage)
   salaryChanges?: SalaryChange[] // ไม่มี = ไม่เคยเปลี่ยน (ข้อมูลเก่าในเครื่องอาจไม่มีช่องนี้)
   deductions?: DeductionChange[] // ไม่มี = ไม่เคยตั้งรายการหัก
   cutoffDay: number | null // null = ตัดรอบสิ้นเดือน

@@ -7,7 +7,7 @@ import { dayCell, monthGrid, shiftMonth, type DayCell } from '../../domain/calen
 import { formatDayMonth, formatMonthYear, formatThaiDate, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT, type ISODate } from '../../domain/dates'
 import { dayText, dayTotal } from '../../domain/dayRecord'
 import { cycleFor, formatAmount, paydayFor } from '../../domain/pay'
-import { salaryForDate } from '../../domain/salary'
+import { hasWage, salaryForDate } from '../../domain/salary'
 import type { OtEntry } from '../../domain/types'
 import { MASK, useHideAmounts } from '../../lib/useHideAmounts'
 import { useRecord } from '../record/recordContext'
@@ -45,7 +45,7 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
     const cycle = profile && cycleFor(start, profile.cutoffDay, profile.cutoffOverrides) // รอบที่มีวันที่ 1 ของเดือนนี้
     const prev = shiftMonth(year, month, -1)
     const paydays = new Set<ISODate>()
-    if (profile && cycle) {
+    if (profile && cycle && hasWage(profile)) {
       paydays.add(paydayFor(cycle, profile.payday))
       // เงินของรอบก่อนอาจเข้าในเดือนนี้ (เช่น จ่ายวันที่ 5)
       paydays.add(paydayFor(cycleFor(makeISO(prev.year, prev.month, 1), profile.cutoffDay, profile.cutoffOverrides), profile.payday))
@@ -63,7 +63,7 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
   const status = (c: DayCell): string => {
     if (entry) return dayText(entry, profile?.payType) + money(entry)
     if (c.kind === 'rest') return 'วันหยุด ไม่ต้องลงก็ได้'
-    if (profile?.payType === 'daily' && c.date < today) return 'ยังไม่ได้ลง นับเป็นวันทำงานไว้ก่อน'
+    if (profile?.payType === 'daily' && hasWage(profile) && c.date < today) return 'ยังไม่ได้ลง นับเป็นวันทำงานไว้ก่อน'
     return 'ยังไม่ได้ลง'
   }
   const go = (delta: number) => {
