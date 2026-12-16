@@ -156,6 +156,23 @@ export function createOfflineRepo(remote: Repo, userId: string, storage: Storage
       }
     },
 
+    async writeEntries(save, remove = []) {
+      const ops: PendingOp[] = [...save.map((entry): PendingOp => ({ kind: 'save', entry })), ...remove.map((date): PendingOp => ({ kind: 'delete', date }))]
+      let sent = true
+      try {
+        await remote.writeEntries(save, remove)
+      } catch (e) {
+        if (!isNetwork(e)) throw e
+        sent = false // เก็บไว้ในเครื่องทั้งชุด แล้วส่งทีละวันเมื่อมีเน็ต
+      }
+      const dates = new Set(ops.map(dateOf))
+      update((c) => {
+        c.pending = c.pending.filter((p) => !dates.has(dateOf(p))).concat(sent ? [] : ops)
+        for (const e of save) c.entries[e.workDate] = e
+        for (const d of remove) delete c.entries[d]
+      })
+    },
+
     async getAvatarImage() {
       try {
         const image = await remote.getAvatarImage()

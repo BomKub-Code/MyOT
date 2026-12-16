@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayCell, monthGrid, parseYearMonth, shiftMonth } from './calendar'
+import { dayCell, daysText, monthGrid, parseYearMonth, shiftMonth } from './calendar'
 import type { OtEntry } from './types'
 
 const ctx = { today: '2026-12-18', cutoffDates: new Set(['2026-12-20']), paydays: new Set(['2026-12-31']) }
@@ -48,4 +48,15 @@ describe('dayCell', () => {
     expect(dayCell('2026-12-31', undefined, ctx).tag).toBe('เงินเข้า')
   })
   it('วันนี้ถูกทำเครื่องหมาย', () => expect(dayCell('2026-12-18', undefined, ctx).isToday).toBe(true))
+})
+
+describe('daysText', () => {
+  it('วันติดกันเป็นช่วง เดือนเดียวกันเขียนชื่อเดือนครั้งเดียว', () => {
+    expect(daysText(['2026-12-18', '2026-12-16', '2026-12-17', '2026-12-21'])).toBe('16–18, 21 ธ.ค.')
+    expect(daysText(['2026-12-31', '2027-01-01', '2027-01-04'])).toBe('31 ธ.ค., 1, 4 ม.ค.')
+    expect(daysText([])).toBe('')
+  })
+  it('กระจายหลายช่วง บอกแค่ต้นกับท้าย', () => {
+    expect(daysText(['01', '03', '05', '07', '09', '11'].map((d) => `2026-12-${d}`))).toBe('1 ธ.ค. ถึง 11 ธ.ค.')
+  })
 })

@@ -75,6 +75,17 @@ export function createSupabaseRepo(db: Pick<Db, 'from' | 'rpc'>, userId: string)
       if (error) fail('บันทึก', error)
     },
 
+    async writeEntries(save, remove = []) {
+      if (save.length > 0) {
+        const { error } = await db.from('ot_entries').upsert(save.map((e) => entryToRow(userId, e)), { onConflict: 'user_id,work_date' })
+        if (error) fail('บันทึกหลายวัน', error)
+      }
+      if (remove.length > 0) {
+        const { error } = await db.from('ot_entries').delete().eq('user_id', userId).in('work_date', remove)
+        if (error) fail('ลบบันทึกหลายวัน', error)
+      }
+    },
+
     async getAvatarImage() {
       const { data, error } = await db.from('avatar_images').select('image').eq('user_id', userId).maybeSingle()
       if (error) fail('โหลดรูปโปรไฟล์', error)

@@ -3,8 +3,8 @@ import { useLocation } from 'react-router'
 import { useDataActions, useIncomeItemsQuery, useProfileQuery } from '../../data/queries'
 import type { ISODate } from '../../domain/dates'
 import { todayISO } from '../../domain/dates'
-import { dayText, dayTotal, emptyDraft, entryFrom, type RecordKind } from '../../domain/dayRecord'
-import { formatAmount } from '../../domain/pay'
+import { dayText, dayTotal, emptyDraft, entryFrom, type HoursDraft, type RecordKind } from '../../domain/dayRecord'
+import { formatAmount, totalHours } from '../../domain/pay'
 import { salaryForDate } from '../../domain/salary'
 import type { OtEntry } from '../../domain/types'
 import { useHideAmounts } from '../../lib/useHideAmounts'
@@ -12,14 +12,16 @@ import Dock, { type Toast } from '../../components/Dock'
 import { RecordContext, type RecordActions } from './recordContext'
 import RecordSheet from './RecordSheet'
 
+const UNDO = 'ยกเลิก'
+
 /** แผ่นลงบันทึกและข้อความยืนยัน ใช้ได้จากทุกแท็บ */
 export default function RecordProvider({ children }: { children: ReactNode }) {
-  const { saveEntry } = useDataActions()
+  const { saveEntry, saveMany } = useDataActions()
   const profile = useProfileQuery().data
   const items = useIncomeItemsQuery().data
   const { hidden } = useHideAmounts()
   const arrived = (useLocation().state as { toast?: string } | null)?.toast // ข้อความจากหน้าที่เพิ่งบันทึกแล้วพากลับมา
-  const [sheet, setSheet] = useState<{ date: ISODate; step?: 'ot' | 'holiday' } | null>(null)
+  const [sheet, setSheet] = useState<{ date: ISODate; step?: 'ot' | 'holiday'; many?: { dates: ISODate[]; onSaved: () => void } } | null>(null)
   const [toast, setToast] = useState<Toast | null>(() => (arrived ? { text: arrived } : null))
   const [calendarDay, setCalendarDay] = useState<ISODate | null>(null)
 
@@ -29,11 +31,11 @@ export default function RecordProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 6000) // กดพลาดได้ จึงมีปุ่มแก้ไขค้างไว้ครู่หนึ่ง
+    const t = setTimeout(() => setToast(null), toast.action?.label === UNDO ? 12000 : 6000) // กดพลาดได้ จึงมีปุ่มค้างไว้ครู่หนึ่ง
     return () => clearTimeout(t)
   }, [toast])
 
-  const actions = useMemo<RecordActions & { save: (e: OtEntry) => Promise<void> }>(() => {
+  const actions = useMemo<RecordActions & { save: (e: OtEntry) => Promise<void>; saveAll: (dates: ISODate[], kind: RecordKind, draft: HoursDraft) => Promise<void> }>(() => {
     const open = (date: ISODate, step?: 'ot' | 'holiday') => {
       setToast(null)
       setSheet({ date, step })
@@ -46,16 +48,39 @@ export default function RecordProvider({ children }: { children: ReactNode }) {
       const day = e.workDate === todayISO() ? 'วันนี้' : 'วันนั้น'
       const money =
         hidden || ahead || total === 0 ? '' : total < 0 ? ` หัก ${formatAmount(-total)} บาท` : payType === 'daily' ? ` ${day}ได้ ${formatAmount(total)} บาท` : ` ได้เพิ่ม ${formatAmount(total)} บาท`
-      setToast({ text: `${ahead ? 'ลงล่วงหน้าแล้ว' : 'ลงแล้ว'} ${dayText(e, payType)}${money}`, edit: () => open(e.workDate) })
+      setToast({ text: `${ahead ? 'ลงล่วงหน้าแล้ว' : 'ลงแล้ว'} ${dayText(e, payType)}${money}`, action: { label: 'แก้ไข', run: () => open(e.workDate) } })
+    }
+    const saveAll = async (dates: ISODate[], kind: RecordKind, draft: HoursDraft) => {
+      const undo = await saveMany(dates, (d, note) => entryFrom(d, kind, draft, note))
+      const sample = entryFrom(dates[0], kind, draft)
+      const n = `${dates.length} วัน`
+      const undoAll = async () => {
+        setToast({ text: 'กำลังยกเลิก…' })
+        try {
+          await undo()
+          setToast({ text: `ยกเลิกแล้ว ${n}กลับเป็นเหมือนเดิม` })
+        } catch {
+          setToast({ text: 'ยกเลิกไม่สำเร็จ', action: { label: 'ลองใหม่', run: undoAll } })
+        }
+      }
+      setToast({
+        text: `${dates.every((d) => d > todayISO()) ? 'ลงล่วงหน้าแล้ว' : 'ลงแล้ว'} ${n} ${totalHours(sample) > 0 ? 'วันละ ' : ''}${dayText(sample, profile?.payType)}`,
+        action: { label: UNDO, run: undoAll },
+      })
     }
     return {
       open,
+      openMany: (dates: ISODate[], onSaved: () => void) => {
+        setToast(null)
+        setSheet({ date: [...dates].sort()[0], many: { dates, onSaved } })
+      },
       save,
+      saveAll,
       saveKind: (date: ISODate, kind: RecordKind) => save(entryFrom(date, kind, emptyDraft('ot'))),
       calendarDay,
       setCalendarDay,
     }
-  }, [saveEntry, profile, items, hidden, calendarDay])
+  }, [saveEntry, saveMany, profile, items, hidden, calendarDay])
 
   return (
     <RecordContext value={actions}>
@@ -67,6 +92,15 @@ export default function RecordProvider({ children }: { children: ReactNode }) {
           date={sheet.date}
           step={sheet.step}
           onSave={actions.save}
+          many={
+            sheet.many && {
+              dates: sheet.many.dates,
+              save: async (kind, draft) => {
+                await actions.saveAll(sheet.many!.dates, kind, draft)
+                sheet.many!.onSaved()
+              },
+            }
+          }
           onNotice={(text) => setToast({ text })}
           onClose={() => setSheet(null)}
         />
