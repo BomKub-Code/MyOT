@@ -85,15 +85,27 @@ export function cycleFor(date: ISODate, cutoffDay: number | null, overrides?: Cu
   return c
 }
 
+/** ลงย้อนหลังได้กี่เดือนก่อนวันที่เริ่มใช้แอป */
+export const BACK_MONTHS = 12
+
 /**
- * วันแรกที่ลงข้อมูลได้ = วันเริ่มของรอบที่เริ่มใช้แอป (null = ไม่จำกัด)
- * ดูทั้งวันตัดปกติและวันที่เลื่อน แล้วใช้วันที่เก่ากว่า เพื่อไม่ให้รอบแรกหายไปเมื่อเลื่อนวันตัดมาก่อนวันเริ่มใช้
+ * วันแรกที่ลงข้อมูลได้ = วันเริ่มของรอบที่อยู่ก่อนวันเริ่มใช้แอป BACK_MONTHS เดือน (null = ไม่จำกัด)
+ * ดูทั้งวันตัดปกติและวันที่เลื่อน แล้วใช้วันที่เก่ากว่า เพื่อไม่ให้รอบแรกหายไปเมื่อเลื่อนวันตัด
  */
 export function firstRecordDate(profile: Pick<Profile, 'startedOn' | 'cutoffDay' | 'cutoffOverrides'>): ISODate | null {
   if (!profile.startedOn) return null
-  const normal = cycleFor(profile.startedOn, profile.cutoffDay).start
-  const moved = profileCycleFor(profile, profile.startedOn).start
+  const { year, month, day } = parts(profile.startedOn)
+  const index = year * 12 + month - 1 - BACK_MONTHS
+  const [y, m] = [Math.floor(index / 12), (index % 12) + 1]
+  const back = makeISO(y, m, Math.min(day, lastDayOfMonth(y, m)))
+  const normal = cycleFor(back, profile.cutoffDay).start
+  const moved = profileCycleFor(profile, back).start
   return normal < moved ? normal : moved
+}
+
+/** วันสุดท้ายที่ลงล่วงหน้าได้ = วันสิ้นรอบเงินเดือนหน้า */
+export function lastRecordDate(profile: Pick<Profile, 'cutoffDay' | 'cutoffOverrides'>, today: ISODate): ISODate {
+  return profileCycleFor(profile, addDays(profileCycleFor(profile, today).end, 1)).end
 }
 
 /** รอบของ profile ที่ date อยู่ (รวมวันตัดรอบที่เลื่อน) */
@@ -211,7 +223,7 @@ export function unrecordedWeekdays(
 
 /**
  * สรุปรอบเงินเดือน
- * today: ใช้กับรายวัน เพื่อนับวันธรรมดาที่ผ่านมาแล้วแต่ยังไม่บันทึกเป็นวันทำงาน (ไม่ใส่ = ไม่นับ)
+ * today: วันที่ลงล่วงหน้ายังไม่นับจนกว่าจะถึงวันนั้น และรายวันนับวันธรรมดาที่ผ่านมาแล้วแต่ยังไม่บันทึกเป็นวันทำงาน (ไม่ใส่ = นับตามที่ลงไว้ทั้งหมด)
  */
 export function summarizeCycle(
   profile: Profile,
@@ -223,7 +235,7 @@ export function summarizeCycle(
   const payType = profile.payType ?? 'monthly'
   const wage = salaryForCycle(profile, cycle)
   const rate = hourlyRate(wage, payType)
-  const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end))
+  const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end) && (!today || e.workDate <= today))
   // รายวัน: ได้ค่าแรงวันที่บันทึกเป็น "วันทำงาน" + วันธรรมดาที่ยังไม่บันทึก
   // (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็น OT)
   const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today, profile.workWeek, profile.startedOn) : 0
@@ -329,12 +341,12 @@ export type WeekOt = { start: ISODate; end: ISODate; hours: number | null } // n
 export const totalHours = (e: OtEntry): number =>
   e.status === 'leave' ? 0 : e.hours1 + e.hours15 + hours2Of(e) + e.hours3
 
-/** ชั่วโมง OT แต่ละสัปดาห์ในรอบ (สัปดาห์ที่ยังไม่เริ่มเป็น null) */
+/** ชั่วโมง OT แต่ละสัปดาห์ในรอบ (สัปดาห์ที่ยังไม่เริ่มเป็น null · วันที่ลงล่วงหน้ายังไม่นับ) */
 export function weeklyOt(cycle: PayCycle, entries: OtEntry[], today: ISODate): WeekOt[] {
   return cycleWeeks(cycle).map((w) => {
     if (w.start > today) return { ...w, hours: null }
     const hours = entries
-      .filter((e) => inRange(e.workDate, w.start, w.end))
+      .filter((e) => inRange(e.workDate, w.start, w.end) && e.workDate <= today)
       .reduce((sum, e) => sum + totalHours(e), 0)
     return { ...w, hours }
   })

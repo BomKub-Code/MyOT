@@ -42,10 +42,11 @@ export default function RecordProvider({ children }: { children: ReactNode }) {
       await saveEntry(e)
       const payType = profile?.payType ?? 'monthly'
       const total = profile ? dayTotal(e, { payType, wage: salaryForDate(profile, e.workDate) }, items ?? []) : 0
+      const ahead = e.workDate > todayISO()
       const day = e.workDate === todayISO() ? 'วันนี้' : 'วันนั้น'
       const money =
-        hidden || total === 0 ? '' : total < 0 ? ` หัก ${formatAmount(-total)} บาท` : payType === 'daily' ? ` ${day}ได้ ${formatAmount(total)} บาท` : ` ได้เพิ่ม ${formatAmount(total)} บาท`
-      setToast({ text: `ลงแล้ว ${dayText(e, payType)}${money}`, edit: () => open(e.workDate) })
+        hidden || ahead || total === 0 ? '' : total < 0 ? ` หัก ${formatAmount(-total)} บาท` : payType === 'daily' ? ` ${day}ได้ ${formatAmount(total)} บาท` : ` ได้เพิ่ม ${formatAmount(total)} บาท`
+      setToast({ text: `${ahead ? 'ลงล่วงหน้าแล้ว' : 'ลงแล้ว'} ${dayText(e, payType)}${money}`, edit: () => open(e.workDate) })
     }
     return {
       open,

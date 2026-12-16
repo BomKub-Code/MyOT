@@ -1,5 +1,6 @@
 import { HOLIDAY_WORK_HOURS } from './dailyDay'
-import { entryOtAmount, formatDuration, hours2Of, isPaidLeave, isWorkedDay, getsDailyWage, hourlyRate, type LeavePay } from './pay'
+import type { ISODate } from './dates'
+import { entryOtAmount, formatDuration, hours2Of, isPaidLeave, isWorkedDay, getsDailyWage, hourlyRate, totalHours, type LeavePay } from './pay'
 import { RATE_INFO, RATE_KEYS, type RateKey } from './rates'
 import type { IncomeItem, OtEntry, PayType } from './types'
 
@@ -95,6 +96,17 @@ export function dayParts(e: OtEntry, pay: LeavePay, items: IncomeItem[]): DayPar
 
 export const dayTotal = (e: OtEntry, pay: LeavePay, items: IncomeItem[]): number =>
   dayParts(e, pay, items).reduce((sum, p) => sum + p.amount, 0)
+
+/** วันที่ลงล่วงหน้าไว้และยังไม่ถึง: ยังไม่อยู่ในยอดเงิน ชั่วโมงรวม หรือ Level (null = ไม่มี) */
+export function plannedOf(entries: OtEntry[], today: ISODate, pay: LeavePay, items: IncomeItem[]): { days: number; hours: number; amount: number } | null {
+  const ahead = entries.filter((e) => e.workDate > today)
+  if (ahead.length === 0) return null
+  return {
+    days: ahead.length,
+    hours: ahead.reduce((sum, e) => sum + totalHours(e), 0),
+    amount: ahead.reduce((sum, e) => sum + dayTotal(e, pay, items), 0),
+  }
+}
 
 /** สรุปวันเดียวเป็นข้อความสั้น */
 export function dayText(e: OtEntry, payType: PayType = 'monthly'): string {

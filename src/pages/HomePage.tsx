@@ -5,13 +5,14 @@ import { PageSkeleton } from '../components/Skeleton'
 import { Card } from '../components/ui'
 import { useDataActions, useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { addDays, isISODate, parts, todayISO, type ISODate } from '../domain/dates'
-import { kindOf } from '../domain/dayRecord'
+import { kindOf, plannedOf } from '../domain/dayRecord'
 import { entryOtAmount, inRange, paydayFor, paydayText, profileCycleFor, setCutoffOverride, summarizeCycle, totalHours, weeklyOt } from '../domain/pay'
 import { hasWage } from '../domain/salary'
 import CalendarView from '../features/calendar/CalendarView'
 import HomeHeader from '../features/home/HomeHeader'
 import HoursCard from '../features/home/HoursCard'
 import MoneyCard from '../features/home/MoneyCard'
+import PlannedNote from '../features/home/PlannedNote'
 import TodayCard from '../features/home/TodayCard'
 import { useLevelQuery } from '../features/level/useLevel'
 import CutoffSheet from '../features/summary/CutoffSheet'
@@ -47,7 +48,9 @@ export default function HomePage() {
   const isFirst = viewFrom !== null && cycle.start <= viewFrom
   const s = summarizeCycle(profile, items, entries, cycle, today)
   const payday = paydayFor(cycle, profile.payday)
-  const holidays = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end) && kindOf(e, s.payType) === 'holiday')
+  const done = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end) && e.workDate <= today) // วันที่ลงล่วงหน้ายังไม่นับ
+  const planned = plannedOf(entries.filter((e) => e.workDate <= cycle.end), today, { payType: s.payType, wage: s.wage }, items)
+  const holidays = done.filter((e) => kindOf(e, s.payType) === 'holiday')
   const isNew = !level.hasEntries
   // เงินออกวันนี้ได้ทั้งของรอบนี้ (จ่ายวันสิ้นรอบ) และรอบก่อน (จ่ายหลังตัดรอบ)
   const now = profileCycleFor(profile, today)
@@ -87,6 +90,7 @@ export default function HomePage() {
       <div className="flex flex-col gap-4 duo:grid duo:grid-cols-2 duo:items-start duo:gap-5">
         <div className="flex min-w-0 flex-col gap-4 duo:gap-5">
           <TodayCard profile={profile} today={today} isNew={isNew} />
+          {planned && <PlannedNote {...planned} showMoney={wage} />}
           {wage ? (
             <>
               <MoneyCard
@@ -109,7 +113,7 @@ export default function HomePage() {
               cycle={cycle}
               weeks={weeks}
               workDays={s.workedDays - s.assumedDays}
-              otDays={entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end) && totalHours(e) > 0).length}
+              otDays={done.filter((e) => totalHours(e) > 0).length}
               today={today}
               daily={s.payType === 'daily'}
               {...nav}
