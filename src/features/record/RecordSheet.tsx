@@ -7,8 +7,9 @@ import { Bone } from '../../components/Skeleton'
 import { PrimaryButton, Spinner } from '../../components/ui'
 import { useDataActions, useEntryQuery, useIncomeItemsQuery, useProfileQuery } from '../../data/queries'
 import {
-  BASE_MAX, dayParts, dayText, draftOf, emptyDraft, entryFrom, kindOf, rateChoices, type HoursDraft, type RecordKind,
+  BASE_MAX, dayParts, dayText, dayTotal, draftOf, emptyDraft, entryFrom, kindOf, rateChoices, type HoursDraft, type RecordKind,
 } from '../../domain/dayRecord'
+import { daysText } from '../../domain/calendar'
 import { formatDayMonth, formatThaiDate, todayISO, type ISODate } from '../../domain/dates'
 import { defaultStatusFor, formatAmount, formatDuration, fromMinutes, splitHours, toMinutes } from '../../domain/pay'
 import { RATE_INFO, type RateKey } from '../../domain/rates'
@@ -22,6 +23,7 @@ type Props = {
   date: ISODate
   step?: 'ot' | 'holiday'
   onSave: (e: OtEntry) => Promise<void>
+  many?: { dates: ISODate[]; save: (kind: RecordKind, draft: HoursDraft) => Promise<void> } // ลงหลายวันแบบเดียวกัน
   onNotice: (text: string) => void
   onClose: () => void
 }
@@ -33,10 +35,10 @@ export default function RecordSheet(props: Props) {
   const entryQ = useEntryQuery(props.date)
   const [profile, items, entry] = [profileQ.data, itemsQ.data, entryQ.data]
   return (
-    <Sheet label={`ลงบันทึก ${formatThaiDate(props.date)}`} onClose={props.onClose}>
+    <Sheet label={`ลงบันทึก ${props.many ? `${props.many.dates.length} วัน` : formatThaiDate(props.date)}`} onClose={props.onClose}>
       {(close) =>
         profile && items && entry !== undefined ? (
-          <Body {...props} profile={profile} items={items} entry={entry} close={close} />
+          <Body {...props} profile={profile} items={items} entry={props.many ? null : entry} close={close} />
         ) : profileQ.error || itemsQ.error || entryQ.error ? (
           <>
             <LoadError />
@@ -59,7 +61,7 @@ export default function RecordSheet(props: Props) {
 
 type BodyProps = Props & { profile: Profile; items: IncomeItem[]; entry: OtEntry | null; close: (after?: () => void) => void }
 
-function Body({ date, step, onSave, onNotice, profile, items, entry, close }: BodyProps) {
+function Body({ date, step, many, onSave, onNotice, profile, items, entry, close }: BodyProps) {
   const navigate = useNavigate()
   const { deleteEntry } = useDataActions()
   const { hidden } = useHideAmounts()
@@ -68,7 +70,9 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
   const wage = salaryForDate(profile, date)
   const money = hasWage(profile) // ยังไม่ใส่เงินเดือน = ไม่พูดเรื่องเงินในแผ่นนี้
   const isToday = date === todayISO()
-  const ahead = date > todayISO()
+  const dates = many?.dates ?? [date]
+  const count = dates.length
+  const ahead = dates.every((d) => d > todayISO())
   const dayWord = isToday ? 'วันนี้' : 'วันนั้น'
   const saved = entry && kindOf(entry, payType)
 
@@ -84,7 +88,8 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
     setBusy(k)
     setFailed(false)
     try {
-      await onSave(entryFrom(date, k, d, entry?.note ?? ''))
+      if (many) await many.save(k, d)
+      else await onSave(entryFrom(date, k, d, entry?.note ?? ''))
       close()
     } catch {
       setFailed(true)
@@ -110,7 +115,7 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
     { value: 'paidLeave', label: 'ลาได้เงิน', hint: !money ? 'เช่น ลาป่วย ลาพักร้อน' : daily ? `เช่น ลาป่วย ได้ค่าแรง${leaveHint}` : 'เช่น ลาป่วย เงินเดือนเท่าเดิม' },
     { value: 'unpaidLeave', label: 'ลาไม่ได้เงิน', hint: !money ? 'วันลาที่บริษัทไม่จ่าย' : daily ? 'วันนั้นไม่นับค่าแรง' : `หักเงินเดือน${leaveHint}` },
   ]
-  if (defaultStatusFor(date, profile.workWeek) === 'off') options.unshift(...options.splice(2, 1)) // วันหยุด: ตัวเลือกที่น่าจะใช้ขึ้นก่อน
+  if (dates.every((d) => defaultStatusFor(d, profile.workWeek) === 'off')) options.unshift(...options.splice(2, 1)) // วันหยุด: ตัวเลือกที่น่าจะใช้ขึ้นก่อน
 
   const errorNote = failed && (
     <p role="alert" className="rounded-2xl border border-danger-line bg-danger-tint px-4 py-3 text-[15px] text-danger">
@@ -129,12 +134,14 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
         )}
         <div className="min-w-0 flex-1">
           <p className="text-[15px] text-ink-muted">
-            {formatThaiDate(date)}
-            {isToday && ' (วันนี้)'}
+            {many ? daysText(dates) : formatThaiDate(date)}
+            {!many && isToday && ' (วันนี้)'}
             {ahead && ' (ล่วงหน้า)'}
           </p>
           <h2 className="text-[23px] max-[360px]:text-xl leading-snug font-bold">
-            {kind === 'ot' ? 'ทำ OT กี่ชั่วโมง' : kind === 'holiday' ? 'ทำงานวันหยุดกี่ชั่วโมง' : `${dayWord}เป็นยังไง`}
+            {many
+              ? kind === 'ot' ? 'ทำ OT วันละกี่ชั่วโมง' : kind === 'holiday' ? 'วันหยุด ทำวันละกี่ชั่วโมง' : `ทั้ง ${count} วันเป็นยังไง`
+              : kind === 'ot' ? 'ทำ OT กี่ชั่วโมง' : kind === 'holiday' ? 'ทำงานวันหยุดกี่ชั่วโมง' : `${dayWord}เป็นยังไง`}
           </h2>
         </div>
         <button type="button" aria-label="ปิด" onClick={() => close()} className={round}>
@@ -167,7 +174,7 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
             })}
           </div>
           {errorNote}
-          <div className="flex gap-2.5">
+          {!many && <div className="flex gap-2.5">
             <button type="button" onClick={openDetail} className="min-h-11 flex-1 text-[15px] font-semibold underline underline-offset-4">
               หลายเรท หรือใส่หมายเหตุ
             </button>
@@ -176,7 +183,7 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
                 ลบบันทึก
               </button>
             )}
-          </div>
+          </div>}
         </>
       ) : (
         <HoursStep
@@ -189,16 +196,17 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
         >
           {money && (
             <div className="border-t border-line pt-2.5">
-              {dayParts(entryFrom(date, kind, draft), { payType, wage }, items).map((p, i) => (
+              {many && <p className="text-[15px] font-semibold">แต่ละวัน</p>}
+            {dayParts(entryFrom(date, kind, draft), { payType, wage }, items).map((p, i) => (
                 <p key={i} className="flex justify-between gap-3 text-[15px] text-ink-muted">
                   <span>{p.label}</span>
                   <span>{hidden ? MASK : formatAmount(p.amount)}</span>
                 </p>
               ))}
               <p className="mt-1.5 flex items-baseline justify-between gap-3" aria-live="polite">
-                <span className="text-ink-muted">{daily ? `${dayWord}ได้ประมาณ` : 'ได้เพิ่มจากเงินเดือน'}</span>
+                <span className="text-ink-muted">{many ? `รวม ${count} วัน ประมาณ` : daily ? `${dayWord}ได้ประมาณ` : 'ได้เพิ่มจากเงินเดือน'}</span>
                 <b className="text-[26px] leading-snug">
-                  {hidden ? MASK : formatAmount(dayParts(entryFrom(date, kind, draft), { payType, wage }, items).reduce((a, p) => a + p.amount, 0))} บาท
+                  {hidden ? MASK : formatAmount(dates.reduce((sum, d) => sum + dayTotal(entryFrom(d, kind, draft), { payType, wage: salaryForDate(profile, d) }, items), 0))} บาท
                 </b>
               </p>
             </div>
@@ -206,7 +214,7 @@ function Body({ date, step, onSave, onNotice, profile, items, entry, close }: Bo
           {errorNote}
           <PrimaryButton onClick={() => save(kind)} disabled={busy !== null || draft.base + draft.extra === 0} aria-busy={busy !== null}>
             {busy && <Spinner />}
-            {busy ? 'กำลังบันทึก…' : draft.base + draft.extra === 0 ? 'ใส่ชั่วโมงก่อน' : 'บันทึก'}
+            {busy ? 'กำลังบันทึก…' : draft.base + draft.extra === 0 ? 'ใส่ชั่วโมงก่อน' : many ? `บันทึก ${count} วัน` : 'บันทึก'}
           </PrimaryButton>
         </HoursStep>
       )}

@@ -1,4 +1,4 @@
-import { lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
+import { addDays, formatDayMonth, lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
 import { defaultStatusFor, formatDuration, splitHours, totalHours } from './pay'
 import type { OtEntry, WorkWeek } from './types'
 
@@ -82,4 +82,24 @@ export const heatOf = (hours: number): 0 | 1 | 2 | 3 => (hours <= 0 ? 0 : hours 
 const shortHours = (h: number): string => {
   const { h: hh, m } = splitHours(h)
   return m === 0 ? `${hh} ชม.` : `${hh}:${String(m).padStart(2, '0')}`
+}
+
+/** วันที่เลือกไว้หลายวัน เป็นข้อความสั้น: "16–18, 21–25 ธ.ค., 4 ม.ค." · กระจายมากเกินไป = บอกแค่วันแรกถึงวันสุดท้าย */
+export function daysText(dates: ISODate[]): string {
+  const runs: [ISODate, ISODate][] = []
+  for (const d of [...dates].sort()) {
+    const last = runs.at(-1)
+    if (last && addDays(last[1], 1) === d && parts(d).month === parts(last[1]).month) last[1] = d
+    else runs.push([d, d])
+  }
+  if (runs.length === 0) return ''
+  if (runs.length > 5) return `${formatDayMonth(runs[0][0])} ถึง ${formatDayMonth(runs.at(-1)![1])}`
+  return runs
+    .map(([a, b], i) => {
+      const days = a === b ? `${parts(a).day}` : `${parts(a).day}–${parts(b).day}`
+      const next = runs[i + 1]
+      const sameMonth = next && next[0].slice(0, 7) === b.slice(0, 7) // เดือนเดียวกันต่อ ๆ กัน เขียนชื่อเดือนครั้งเดียว
+      return sameMonth ? days : days + formatDayMonth(b).slice(String(parts(b).day).length)
+    })
+    .join(', ')
 }

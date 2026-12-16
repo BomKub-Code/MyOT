@@ -15,6 +15,8 @@ export interface Repo {
   getEntry(date: ISODate): Promise<OtEntry | null>
   saveEntry(e: OtEntry): Promise<void>
   deleteEntry(date: ISODate): Promise<void>
+  /** ลงหลายวันในครั้งเดียว · remove = วันที่ลบออกพร้อมกัน (ใช้ตอนยกเลิกทั้งชุด) */
+  writeEntries(save: OtEntry[], remove?: ISODate[]): Promise<void>
   /** รูปที่ผู้ใช้อัปโหลดเอง (data URL ที่ย่อแล้ว) · บันทึก null = ลบรูป */
   getAvatarImage(): Promise<string | null>
   saveAvatarImage(image: string | null): Promise<void>

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { IconChevronLeft, IconChevronRight } from '../../components/icons'
 import LoadError from '../../components/LoadError'
-import { Card } from '../../components/ui'
+import { Card, PrimaryButton } from '../../components/ui'
 import { useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../../data/queries'
-import { dayCell, monthGrid, shiftMonth, type DayCell } from '../../domain/calendar'
+import { dayCell, daysText, monthGrid, shiftMonth, type DayCell } from '../../domain/calendar'
 import { formatDayMonth, formatMonthYear, formatThaiDate, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT, type ISODate } from '../../domain/dates'
 import { dayText, dayTotal } from '../../domain/dayRecord'
-import { cycleFor, formatAmount, lastRecordDate, paydayFor } from '../../domain/pay'
+import { cycleFor, defaultStatusFor, formatAmount, lastRecordDate, paydayFor } from '../../domain/pay'
 import { hasWage, salaryForDate } from '../../domain/salary'
 import type { OtEntry } from '../../domain/types'
 import { MASK, useHideAmounts } from '../../lib/useHideAmounts'
@@ -20,7 +20,7 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
   const start = makeISO(year, month, 1)
   const end = makeISO(year, month, lastDayOfMonth(year, month))
 
-  const { open, setCalendarDay } = useRecord()
+  const { open, openMany, setCalendarDay } = useRecord()
   const { hidden } = useHideAmounts()
   const profile = useProfileQuery().data ?? null
   const items = useIncomeItemsQuery().data
@@ -35,6 +35,8 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
 
   const [picked, setPicked] = useState<ISODate>(today)
   const selected = picked >= start && picked <= end ? picked : null
+  // โหมดเลือกหลายวัน: จำข้ามเดือนได้ · ค่า true = วันนั้นลงไว้แล้ว (เตือนว่าจะถูกแทน)
+  const [picks, setPicks] = useState<Map<ISODate, boolean> | null>(null)
   useEffect(() => {
     setCalendarDay(selected)
     return () => setCalendarDay(null)
@@ -68,6 +70,21 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
     if (profile?.payType === 'daily' && hasWage(profile) && c.date < today) return 'ยังไม่ได้ลง นับเป็นวันทำงานไว้ก่อน'
     return 'ยังไม่ได้ลง'
   }
+  const canPick = (c: DayCell) => c.kind !== 'future' && c.kind !== 'before'
+  const togglePick = (c: DayCell) =>
+    setPicks((old) => {
+      const next = new Map(old)
+      if (!next.delete(c.date)) next.set(c.date, byDate.has(c.date))
+      return next
+    })
+  // ปุ่มลัดเลือกเฉพาะวันทำงานของเดือนนี้ที่ยังไม่ได้ลง
+  const free = cells.filter((c): c is DayCell => !!c && !!entries && canPick(c) && !byDate.has(c.date) && defaultStatusFor(c.date, profile?.workWeek) === 'work')
+  const week = profile?.workWeek === 'mon-sat' ? 'จ.–ส.' : 'จ.–ศ.'
+  const shortcuts = [
+    { label: `${week} ข้างหน้า`, days: free.filter((c) => c.date > today) },
+    { label: `${week} ที่ค้าง`, days: free.filter((c) => c.date <= today) },
+  ].filter((x) => x.days.length > 0)
+  const overwrites = picks ? [...picks.values()].filter(Boolean).length : 0
   const go = (delta: number) => {
     const m = shiftMonth(year, month, delta)
     onMonth(m.year, m.month, delta)
@@ -97,7 +114,14 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
         </div>
         <div className="grid grid-cols-7 gap-1.5" aria-busy={!entries}>
           {cells.map((c, i) =>
-            c ? <Day key={c.date} cell={c} on={c.date === selected} onPick={() => setPicked(c.date)} /> : <span key={`blank-${i}`} />,
+            c ? <Day
+                key={c.date}
+                cell={c}
+                on={!picks && c.date === selected}
+                marked={picks?.has(c.date) ?? false}
+                disabled={!canPick(c)}
+                onPick={() => (!picks ? setPicked(c.date) : entries && togglePick(c))} // ยังโหลดไม่เสร็จ = ไม่รู้ว่าวันไหนลงไว้แล้ว
+              /> : <span key={`blank-${i}`} />,
           )}
         </div>
         <p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted">
@@ -114,7 +138,18 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
       </div>
 
       {error && <LoadError />}
-      {cell && !error && (
+      {picks && !error && (
+        <PickCard
+          dates={[...picks.keys()]}
+          overwrites={overwrites}
+          shortcuts={shortcuts}
+          onAdd={(days) => setPicks(new Map([...picks, ...days.map((c): [ISODate, boolean] => [c.date, false])]))}
+          onClear={() => setPicks(new Map())}
+          onCancel={() => setPicks(null)}
+          onNext={() => openMany([...picks.keys()], () => setPicks(null))}
+        />
+      )}
+      {cell && !picks && !error && (
         <Card className="flex items-center gap-3 rounded-[24px] px-[18px] py-4">
           <div className="min-w-0 flex-1" aria-live="polite">
             <p className="text-[17px] leading-snug font-bold">{formatThaiDate(cell.date)}</p>
@@ -126,19 +161,72 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
           </button>
         </Card>
       )}
+      {!picks && !error && (
+        <button type="button" onClick={() => setPicks(new Map())} className="btn-tap h-[50px] rounded-[14px] text-base">
+          ลงหลายวันพร้อมกัน
+        </button>
+      )}
     </div>
+  )
+}
+
+type PickCardProps = {
+  dates: ISODate[]
+  overwrites: number
+  shortcuts: { label: string; days: DayCell[] }[]
+  onAdd: (days: DayCell[]) => void
+  onClear: () => void
+  onCancel: () => void
+  onNext: () => void
+}
+
+function PickCard({ dates, overwrites, shortcuts, onAdd, onClear, onCancel, onNext }: PickCardProps) {
+  const chip = 'btn-tap h-[46px] rounded-full px-3.5 text-base'
+  return (
+    <Card className="animate-rise-in flex flex-col gap-3 rounded-[24px] px-[18px] pt-4 pb-[18px]">
+      <div className="flex items-center gap-3">
+        <div role="status" className="min-w-0 flex-1">
+          <h3 className="text-[19px] leading-snug font-bold">{dates.length > 0 ? `เลือก ${dates.length} วัน` : 'เลือกวันที่เหมือนกัน'}</h3>
+          <p className="text-[15px] text-ink-muted">{daysText(dates) || 'แตะวันในปฏิทิน เลื่อนเดือนเลือกเพิ่มได้'}</p>
+        </div>
+        <button type="button" onClick={onCancel} className="btn-tap h-[46px] shrink-0 rounded-[14px] px-4 text-base">
+          ยกเลิก
+        </button>
+      </div>
+      {(shortcuts.length > 0 || dates.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {shortcuts.map((x) => (
+            <button key={x.label} type="button" onClick={() => onAdd(x.days)} className={chip}>
+              {x.label}
+            </button>
+          ))}
+          {dates.length > 0 && (
+            <button type="button" onClick={onClear} className={chip}>
+              ล้าง
+            </button>
+          )}
+        </div>
+      )}
+      {overwrites > 0 && (
+        <p role="status" className="rounded-[14px] border-[1.5px] border-danger px-3.5 py-2 text-[15px] text-danger">
+          มี {overwrites} วันที่ลงไว้แล้ว ของเดิมจะถูกแทน
+        </p>
+      )}
+      {dates.length > 0 && <PrimaryButton onClick={onNext}>ต่อไป</PrimaryButton>}
+    </Card>
   )
 }
 
 const HEAT = ['bg-card text-ink', 'bg-heat-1 text-ink', 'bg-heat-2 text-on-heat-2', 'bg-heat-3 text-on-heat-3']
 
-function Day({ cell: c, on, onPick }: { cell: DayCell; on: boolean; onPick: () => void }) {
-  const disabled = c.kind === 'future' || c.kind === 'before'
+function Day({ cell: c, on, marked, disabled, onPick }: { cell: DayCell; on: boolean; marked: boolean; disabled: boolean; onPick: () => void }) {
   const free = c.kind === 'leave' || c.tag === 'หยุด'
-  const fill = disabled || c.kind === 'ahead' ? 'text-ink-muted' : c.kind === 'planned' ? 'bg-brand-50 text-ink' : free ? 'bg-brand-50 text-ink-muted' : c.kind === 'rest' ? 'bg-card text-ink-muted' : HEAT[c.heat]
-  const line = on
-    ? 'border-[2.5px] border-act'
-    : disabled || c.kind === 'ahead'
+  const fill = marked ? 'bg-act text-on-act' : disabled || c.kind === 'ahead' ? 'text-ink-muted' : c.kind === 'planned' ? 'bg-brand-50 text-ink' : free ? 'bg-brand-50 text-ink-muted' : c.kind === 'rest' ? 'bg-card text-ink-muted' : HEAT[c.heat]
+  const line = marked
+    ? 'border border-act'
+    : on
+      ? 'border-[2.5px] border-act'
+      : disabled || c.kind === 'ahead'
       ? 'border border-transparent'
       : c.kind === 'planned'
         ? 'border-2 border-dashed border-brand-700'
@@ -152,9 +240,9 @@ function Day({ cell: c, on, onPick }: { cell: DayCell; on: boolean; onPick: () =
       type="button"
       disabled={disabled}
       aria-label={c.label}
-      aria-pressed={disabled ? undefined : on}
+      aria-pressed={disabled ? undefined : on || marked}
       onClick={onPick}
-      className={`h-13 rounded-[14px] text-base leading-5 transition-colors ${fill} ${line} ${c.kind === 'recorded' || c.kind === 'leave' || c.kind === 'planned' ? 'font-bold' : ''}`}
+      className={`h-13 rounded-[14px] text-base leading-5 transition-colors ${fill} ${line} ${c.kind === 'recorded' || c.kind === 'leave' || c.kind === 'planned' || marked ? 'font-bold' : ''}`}
     >
       {c.day}
       {c.tag && <span className="block text-[11px] leading-[14px] font-semibold whitespace-nowrap">{c.tag}</span>}

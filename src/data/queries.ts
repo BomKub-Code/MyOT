@@ -137,6 +137,28 @@ export function useDataActions() {
       },
       [repo, uid],
     ),
+    /**
+     * ลงหลายวันแบบเดียวกันพร้อมกัน (หมายเหตุเดิมของแต่ละวันไม่หาย) · คืนฟังก์ชันยกเลิกทั้งชุด
+     * อ่านของเดิมจากระบบก่อนทับ เพื่อให้ยกเลิกแล้วได้ค่าเดิมจริง ไม่ใช่ค่าที่จำไว้ในเครื่อง
+     */
+    saveMany: useCallback(
+      async (dates: ISODate[], make: (date: ISODate, note: string) => OtEntry): Promise<() => Promise<void>> => {
+        const sorted = [...dates].sort()
+        const wanted = new Set(sorted)
+        const old = (await repo.listEntries(sorted[0], sorted.at(-1)!)).filter((e) => wanted.has(e.workDate))
+        const before = new Map(old.map((e) => [e.workDate, e]))
+        const write = async (save: OtEntry[], remove: ISODate[]) => {
+          await repo.writeEntries(save, remove)
+          for (const e of save) queryCache.set(keys.entry(uid, e.workDate), e)
+          for (const d of remove) queryCache.set(keys.entry(uid, d), null)
+          queryCache.revalidate(`${uid}|entries|`)
+          queryCache.revalidate(`${uid}|rank|`)
+        }
+        await write(sorted.map((d) => make(d, before.get(d)?.note ?? '')), [])
+        return () => write(old, sorted.filter((d) => !before.has(d)))
+      },
+      [repo, uid],
+    ),
     saveProfile: useCallback(
       async (profile: Profile) => {
         await repo.saveProfile(profile)
