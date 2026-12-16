@@ -1,4 +1,5 @@
 import { addDays, daysBetween, lastDayOfMonth, makeISO, parts, type ISODate } from './dates'
+import { deductionRows, deductionsForCycle, type DeductionRow } from './deductions'
 import { salaryForCycle } from './salary'
 import type { CutoffOverrides, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from './types'
 
@@ -179,7 +180,10 @@ export type CycleSummary = {
   workedDays: number
   items: { id: string; name: string; amount: number; perDay: boolean; days?: number }[]
   base: number // เงินเดือน + รายได้อื่น ± วันลา
-  total: number // base + ot (ยังไม่หักภาษี)
+  total: number // base + ot (ก่อนหัก)
+  deductions: DeductionRow[] // รายการหักที่ผู้ใช้ตั้งไว้ (ไม่ได้ตั้ง = ว่าง)
+  deducted: number
+  net: number // total − deducted ไม่ต่ำกว่า 0
 }
 
 /**
@@ -258,7 +262,13 @@ export function summarizeCycle(
     amount: payType === 'daily' ? wage * paidLeave : -Math.min(wage, (wage / 30) * unpaidLeave) || 0,
   }
   const base = salary + leave.amount + itemRows.reduce((sum, r) => sum + r.amount, 0)
-  return { payType, wage, paidDays, assumedDays, salary, leave, rate, hours, ot, workedDays, items: itemRows, base, total: base + ot.total }
+  const total = base + ot.total
+  const deductions = deductionRows(deductionsForCycle(profile, cycle), salary + leave.amount, cycle.year)
+  const deducted = deductions.reduce((sum, r) => sum + r.amount, 0)
+  return {
+    payType, wage, paidDays, assumedDays, salary, leave, rate, hours, ot, workedDays, items: itemRows, base, total,
+    deductions, deducted, net: Math.max(0, total - deducted),
+  }
 }
 
 const baht = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

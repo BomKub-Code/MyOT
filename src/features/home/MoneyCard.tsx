@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { IconChevronLeft, IconChevronRight, IconEye, IconEyeOff } from '../../components/icons'
 import { Card } from '../../components/ui'
 import { daysBetween, formatDayMonth, formatMonthYear, type ISODate } from '../../domain/dates'
@@ -26,8 +27,9 @@ type Props = {
 export default function MoneyCard({ profile, cycle, summary: s, holidayHours, holidayPay, payday, today, isNew, onPrev, onNext, onToday, onCutoff }: Props) {
   const { hidden, toggle } = useHideAmounts()
   const [open, setOpen] = useState(onToday !== null)
-  const { shown, gain } = useCountUp(s.total, cycle.start)
+  const { shown, gain } = useCountUp(s.net, cycle.start)
   const money = (n: number) => (hidden ? MASK : n < 0 ? `−${formatAmount(-n)}` : formatAmount(n))
+  const cut = s.deductions.length > 0 // รายวันต้นรอบอาจหัก 0 แต่ตั้งไว้แล้ว
   const left = daysBetween(today, cycle.end)
   const length = daysBetween(cycle.start, cycle.end) + 1
   const daily = s.payType === 'daily'
@@ -37,7 +39,9 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
     <Card className="rounded-[24px] px-5 py-[18px]">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-medium text-ink-muted">
-          {onToday ? `เงินรอบ ${formatMonthYear(cycle.year, cycle.month)}` : 'เงินรอบนี้'} ก่อนหักภาษี
+          {cut
+            ? onToday ? `เงินเข้ารอบ ${formatMonthYear(cycle.year, cycle.month)} โดยประมาณ` : 'เงินเข้าประมาณ'
+            : `${onToday ? `เงินรอบ ${formatMonthYear(cycle.year, cycle.month)}` : 'เงินรอบนี้'} ก่อนหักภาษี`}
         </h2>
         <button type="button" onClick={toggle} aria-label={hidden ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'} className="btn-tap flex size-[46px] shrink-0 items-center justify-center rounded-full">
           {hidden ? <IconEyeOff /> : <IconEye />}
@@ -47,6 +51,11 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
         {hidden ? MASK : formatBaht(shown)}
         <span className="text-lg font-medium tracking-normal"> บาท</span>
       </p>
+      {cut && (
+        <p className="mt-1 font-medium">
+          ก่อนหัก {hidden ? MASK : formatBaht(s.total)} · หัก {hidden ? MASK : formatAmount(s.deducted)}
+        </p>
+      )}
       {gain > 0 && !hidden && (
         <p className="animate-rise-in mt-1">
           <span className="inline-block rounded-full bg-act px-3 py-0.5 text-base font-bold text-on-act">+{formatAmount(gain)} บาท</span>
@@ -78,6 +87,22 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
           ))}
           <Row label="ค่า OT" note={otHours > 0 ? formatDuration(otHours) : undefined} value={money(s.ot.total - holidayPay)} />
           {holidayHours > 0 && <Row label="ทำงานวันหยุด" note={formatDuration(holidayHours)} value={money(holidayPay)} />}
+          {cut && (
+            <div className="mt-1 mb-2.5 rounded-2xl bg-brand-50 px-3.5 py-0.5">
+              {s.deductions.map((d, i) => (
+                <div key={i} className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 break-words">{d.name}</span>
+                  <b className="shrink-0 font-semibold">{money(-d.amount)}</b>
+                </div>
+              ))}
+            </div>
+          )}
+          {!onToday && (
+            <Link to="/settings/deductions" state={{ from: 'home' }} className="flex min-h-[46px] items-center gap-2 border-t border-divider font-semibold">
+              <span className="flex-1">{cut ? 'แก้รายการหัก' : 'ใส่รายการหัก เช่น ประกันสังคม'}</span>
+              <IconChevronRight size={18} className="shrink-0 text-ink-muted" />
+            </Link>
+          )}
           {s.assumedDays > 0 && (
             <p className="mt-1 rounded-[14px] bg-brand-50 px-3.5 py-2.5 text-sm leading-relaxed">
               นับ {s.assumedDays} วันที่ยังไม่ได้ลงเป็นวันทำงานไว้ก่อน ถ้าไม่ได้ไป ให้ลงว่าหยุดหรือลา

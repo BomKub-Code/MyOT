@@ -39,6 +39,13 @@ describe('mappers', () => {
     expect(profileFromRow({ ...row, salary_changes: [{ from: '2026-12-21', salary: '19000' }] })).toEqual(p)
   })
 
+  it('profile: รายการหักไปแล้วกลับได้ค่าเดิม · ไม่เคยตั้ง = ไม่ส่ง จึงไม่ทับของเดิมในระบบ', () => {
+    const p: Profile = { salary: 18000, cutoffDay: null, payday: null, deductions: [{ from: '2026-12-01', sso: 'auto', fund: null, others: [{ name: 'กยศ.', amount: 700 }] }] }
+    expect(profileFromRow(profileToRow('u', p)).deductions).toEqual(p.deductions)
+    expect(profileToRow('u', { ...p, deductions: undefined })).not.toHaveProperty('deductions')
+    expect(profileToRow('u', { ...p, deductions: [] })).toHaveProperty('deductions', []) // ปิดทั้งหมดต้องส่งไปล้าง
+  })
+
   it('income item: ไปแล้วกลับได้ค่าเดิม', () => {
     const item = { id: 'i1', name: 'ค่าอาหาร', amount: 20, perDay: true, sortOrder: 1 }
     expect(itemFromRow(itemToRow('u', item))).toEqual(item)

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router'
 import { useDataActions, useIncomeItemsQuery, useProfileQuery } from '../../data/queries'
 import type { ISODate } from '../../domain/dates'
 import { todayISO } from '../../domain/dates'
@@ -17,9 +18,14 @@ export default function RecordProvider({ children }: { children: ReactNode }) {
   const profile = useProfileQuery().data
   const items = useIncomeItemsQuery().data
   const { hidden } = useHideAmounts()
+  const arrived = (useLocation().state as { toast?: string } | null)?.toast // ข้อความจากหน้าที่เพิ่งบันทึกแล้วพากลับมา
   const [sheet, setSheet] = useState<{ date: ISODate; step?: 'ot' | 'holiday' } | null>(null)
-  const [toast, setToast] = useState<Toast | null>(null)
+  const [toast, setToast] = useState<Toast | null>(() => (arrived ? { text: arrived } : null))
   const [calendarDay, setCalendarDay] = useState<ISODate | null>(null)
+
+  useEffect(() => {
+    if (arrived) window.history.replaceState({ ...window.history.state, usr: null }, '') // รีโหลดแล้วไม่ขึ้นซ้ำ
+  }, [arrived])
 
   useEffect(() => {
     if (!toast) return

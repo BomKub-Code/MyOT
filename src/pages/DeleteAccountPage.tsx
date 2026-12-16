@@ -60,7 +60,7 @@ export default function DeleteAccountPage() {
         <ul className="flex list-disc flex-col gap-0.5 pl-5 text-[15px] text-ink-2">
           {!isGuest && <li>บัญชีและการเข้าสู่ระบบด้วย Google</li>}
           <li>ชื่อ วันเกิด เพศ และรูปโปรไฟล์</li>
-          <li>เงินเดือน รายได้อื่น และประวัติเงินเดือน</li>
+          <li>เงินเดือน รายได้อื่น รายการหัก และประวัติเงินเดือน</li>
           <li>บันทึก OT ทุกวัน วันที่เข้าแอป และชื่อในอันดับ</li>
         </ul>
         {!isGuest && (
