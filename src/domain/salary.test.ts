@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { cycleFor, summarizeCycle } from './pay'
+import { profileFromRow, profileToRow } from '../data/mappers'
 import {
-  hourlyRateForDate, removeSalaryChange, salaryForCycle, salaryForDate, salaryHistory, selectableCycles, setPayType, setSalary,
+  hasWage, hourlyRateForDate, removeSalaryChange, removeWage, salaryForCycle, salaryForDate, salaryHistory, selectableCycles, setPayType, setSalary,
 } from './salary'
 import type { OtEntry, Profile } from './types'
 
@@ -96,5 +97,29 @@ describe('เปลี่ยนแบบการจ่าย', () => {
     expect(daily).toMatchObject({ payType: 'daily', salary: 400, salaryChanges: [] })
     expect(hourlyRateForDate(daily, '2026-01-10')).toBe(50)
     expect(hourlyRateForDate(base, '2026-01-10')).toBe(75)
+  })
+})
+
+describe('ยังไม่ใส่เงินเดือน', () => {
+  const none = removeWage({ ...raised, deductions: [{ from: '2026-11-21', sso: 'auto', fund: null, others: [] }] })
+  it('ลบแล้วไม่เหลือเรื่องเงินเลย แต่รอบงานยังอยู่', () => {
+    expect(hasWage(raised)).toBe(true)
+    expect(hasWage(none)).toBe(false)
+    expect(none).toMatchObject({ salary: 0, salaryChanges: [], deductions: [], cutoffDay: 20, payday: 5 })
+    const s = summarizeCycle(none, [], [], cycleFor('2026-12-25', 20))
+    expect([s.total, s.net, s.deducted]).toEqual([0, 0, 0])
+  })
+  it('เก็บแล้วอ่านกลับยังเป็นยังไม่ใส่ และส่งไปล้างรายการหักในระบบด้วย', () => {
+    const row = profileToRow('u', none)
+    expect(row).toMatchObject({ salary: 0, salary_changes: [], deductions: [] })
+    expect(hasWage(profileFromRow({ ...row, salary: '0.00' }))).toBe(false)
+  })
+  it('ใส่ทีหลัง: คิดเงินจากชั่วโมงที่ลงไว้ก่อนแล้วทุกรอบ', () => {
+    const back = setPayType(none, 'monthly', 24000)
+    const ot: OtEntry = { workDate: '2026-10-05', status: 'work', hours15: 2, hours1: 0, hours3: 0, note: '' }
+    expect(summarizeCycle(back, [], [ot], cycleFor('2026-10-05', 20)).ot.total).toBe(300)
+  })
+  it('ตั้งเงินเดือนไว้ล่วงหน้ารอบหน้า นับว่าใส่แล้ว', () => {
+    expect(hasWage({ salary: 0, salaryChanges: [{ from: '2026-12-21', salary: 19000 }] })).toBe(true)
   })
 })

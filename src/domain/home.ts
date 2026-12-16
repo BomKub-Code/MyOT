@@ -1,5 +1,5 @@
 import { parts, type ISODate } from './dates'
-import { totalHours } from './pay'
+import { formatDuration, inRange, totalHours, type WeekOt } from './pay'
 import type { OtEntry } from './types'
 
 /** ช่วงเวลาของฉากและคำทักทาย ตามเวลาเครื่อง */
@@ -13,6 +13,19 @@ export function daypartOf(hour: number): Daypart {
 
 /** OT ตั้งแต่กี่ชั่วโมงขึ้นไปถือว่าวันนี้หนัก */
 const HEAVY_HOURS = 4
+
+/** ประโยคเดียวบอกว่าสัปดาห์ไหนหนัก (ไม่มี OT = null) */
+export function weekInsight(weeks: WeekOt[], today: ISODate): string | null {
+  const top = Math.max(0, ...weeks.map((w) => w.hours ?? 0))
+  if (top === 0) return null
+  const now = weeks.findIndex((w) => inRange(today, w.start, w.end))
+  const mine = weeks[now]?.hours ?? 0
+  const last = weeks[now - 1]?.hours ?? 0
+  if (last > 0 && mine > last) return `สัปดาห์นี้หนักกว่าสัปดาห์ก่อนแล้ว ${formatDuration(mine - last)}`
+  if (mine === top) return 'สัปดาห์นี้หนักสุดของรอบ'
+  if (last === top) return `สัปดาห์ก่อนหนักสุดของรอบ ${formatDuration(top)}`
+  return `สัปดาห์ที่หนักสุด ${formatDuration(top)}`
+}
 
 /** คำทักทาย: เรื่องสำคัญกว่ามาก่อน (เงินออก → วันนี้หนัก → ลา → ไม่มี OT → วันศุกร์ → ตามเวลา) */
 export function greeting(o: { name: string; hour: number; today: ISODate; entry?: OtEntry | null; isPayday?: boolean; isNew?: boolean }): string {

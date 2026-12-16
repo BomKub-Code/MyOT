@@ -3,10 +3,10 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { DrawnCheck } from '../../components/ui'
 
-type Props = { message: string; canBackfill: boolean; onClose: () => void }
+type Props = { homeLabel: string; message: string; canBackfill: boolean; onClose: () => void }
 
 /** หลังบันทึกครั้งแรก: บอกว่าสำเร็จ และไปไหนต่อได้ */
-export default function FirstSavedSheet({ message, canBackfill, onClose }: Props) {
+export default function FirstSavedSheet({ homeLabel, message, canBackfill, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => ref.current?.focus({ preventScroll: true }), [])
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function FirstSavedSheet({ message, canBackfill, onClose }: Props
         <p className="leading-relaxed text-ink-2">{message}</p>
         <div className="mt-3 flex flex-col gap-2.5">
           <Link to="/home" className="flex h-14 items-center justify-center rounded-2xl bg-act text-lg font-bold text-on-act">
-            ดูยอดเงินรอบนี้
+            {homeLabel}
           </Link>
           {canBackfill && (
             <Link to="/calendar" className="btn-tap flex h-13 items-center justify-center rounded-2xl">

@@ -50,7 +50,7 @@ export default function SetupPage() {
         </div>
       ) : (
         <div key="step2" className="animate-rise-in flex flex-1 flex-col gap-5">
-          <Title title="ได้เงินแบบไหน" hint="ใช้คิดค่า OT ให้ ผู้ใช้คนอื่นไม่เห็น" />
+          <Title title="ได้เงินแบบไหน" hint="เลือกแบบที่ได้จริง เพื่อให้เรท OT ตรง" />
           <IncomeForm submitLabel="เริ่มใช้งาน" onSubmit={handleIncome} />
         </div>
       )}

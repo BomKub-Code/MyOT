@@ -10,7 +10,7 @@ import { deductionCount, deductionsForCycle } from '../domain/deductions'
 import { titleFor, type Place } from '../domain/level'
 import { formatAmountInput } from '../domain/number'
 import { profileCycleFor } from '../domain/pay'
-import { salaryForDate } from '../domain/salary'
+import { hasWage, salaryForDate } from '../domain/salary'
 import { MyAvatar } from '../features/avatar/AvatarView'
 import LevelRing from '../features/level/LevelRing'
 import { useLevel } from '../features/level/useLevel'
@@ -37,7 +37,8 @@ export default function SettingsPage() {
     if (repo.pendingCount() > 0 && navigator.onLine) await repo.flush().catch(() => {}) // ลองส่งที่ค้างให้ก่อน
     setSigningOut({ unsent: repo.pendingCount() })
   }
-  const income = profile && !hidden ? formatAmountInput(salaryForDate(profile, todayISO())) + (profile.payType === 'daily' ? ' / วัน' : '') : ''
+  const noWage = profile ? !hasWage(profile) : false
+  const income = noWage ? 'ยังไม่ได้ใส่' : profile && !hidden ? formatAmountInput(salaryForDate(profile, todayISO())) + (profile.payType === 'daily' ? ' / วัน' : '') : ''
   const deductions = profile ? deductionCount(deductionsForCycle(profile, profileCycleFor(profile, todayISO()))) : 0
 
   return (
@@ -81,7 +82,7 @@ export default function SettingsPage() {
 
       <Card className="rounded-[24px] px-[18px] py-1">
         <Item to="/settings/income" value={income}>รายได้และรอบเงินเดือน</Item>
-        <Item to="/settings/deductions" value={deductions > 0 ? `${deductions} รายการ` : 'ยังไม่ได้ตั้ง'}>รายการหัก</Item>
+        <Item to="/settings/deductions" value={noWage ? 'ใส่เงินเดือนก่อน' : deductions > 0 ? `${deductions} รายการ` : 'ยังไม่ได้ตั้ง'}>รายการหัก</Item>
         <Item to="/settings/profile" value="ชื่อ วันเกิด เพศ">ข้อมูลของฉัน</Item>
         <Item to="/settings/avatar?from=settings">รูปโปรไฟล์</Item>
         <Item to="/settings/look" value={THEME_TEXT[theme]}>หน้าตาแอป</Item>
