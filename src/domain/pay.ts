@@ -224,6 +224,7 @@ export function unrecordedWeekdays(
 /**
  * สรุปรอบเงินเดือน
  * today: วันที่ลงล่วงหน้ายังไม่นับจนกว่าจะถึงวันนั้น และรายวันนับวันธรรมดาที่ผ่านมาแล้วแต่ยังไม่บันทึกเป็นวันทำงาน (ไม่ใส่ = นับตามที่ลงไว้ทั้งหมด)
+ * withPlanned: รวมวันที่ลงล่วงหน้าด้วย = ยอดของรอบถ้าทำตามที่ลงไว้
  */
 export function summarizeCycle(
   profile: Profile,
@@ -231,11 +232,12 @@ export function summarizeCycle(
   entries: OtEntry[],
   cycle: PayCycle,
   today?: ISODate,
+  withPlanned = false,
 ): CycleSummary {
   const payType = profile.payType ?? 'monthly'
   const wage = salaryForCycle(profile, cycle)
   const rate = hourlyRate(wage, payType)
-  const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end) && (!today || e.workDate <= today))
+  const inCycle = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end) && (!today || withPlanned || e.workDate <= today))
   // รายวัน: ได้ค่าแรงวันที่บันทึกเป็น "วันทำงาน" + วันธรรมดาที่ยังไม่บันทึก
   // (ลาและวันหยุดไม่ได้ ชั่วโมงวันหยุดคิดเป็น OT)
   const assumedDays = payType === 'daily' && today ? unrecordedWeekdays(cycle, inCycle, today, profile.workWeek, profile.startedOn) : 0

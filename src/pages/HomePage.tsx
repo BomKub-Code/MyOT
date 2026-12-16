@@ -5,7 +5,7 @@ import { PageSkeleton } from '../components/Skeleton'
 import { Card } from '../components/ui'
 import { useDataActions, useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { addDays, isISODate, parts, todayISO, type ISODate } from '../domain/dates'
-import { kindOf, plannedOf } from '../domain/dayRecord'
+import { kindOf } from '../domain/dayRecord'
 import { entryOtAmount, inRange, paydayFor, paydayText, profileCycleFor, setCutoffOverride, summarizeCycle, totalHours, weeklyOt } from '../domain/pay'
 import { hasWage } from '../domain/salary'
 import CalendarView from '../features/calendar/CalendarView'
@@ -49,7 +49,6 @@ export default function HomePage() {
   const s = summarizeCycle(profile, items, entries, cycle, today)
   const payday = paydayFor(cycle, profile.payday)
   const done = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end) && e.workDate <= today) // วันที่ลงล่วงหน้ายังไม่นับ
-  const planned = plannedOf(entries.filter((e) => e.workDate <= cycle.end), today, { payType: s.payType, wage: s.wage }, items)
   const holidays = done.filter((e) => kindOf(e, s.payType) === 'holiday')
   const isNew = !level.hasEntries
   // เงินออกวันนี้ได้ทั้งของรอบนี้ (จ่ายวันสิ้นรอบ) และรอบก่อน (จ่ายหลังตัดรอบ)
@@ -90,7 +89,7 @@ export default function HomePage() {
       <div className="flex flex-col gap-4 duo:grid duo:grid-cols-2 duo:items-start duo:gap-5">
         <div className="flex min-w-0 flex-col gap-4 duo:gap-5">
           <TodayCard profile={profile} today={today} isNew={isNew} />
-          {planned && <PlannedNote {...planned} showMoney={wage} />}
+          {isCurrent && <PlannedNote profile={profile} items={items} entries={entries} cycle={cycle} today={today} />}
           {wage ? (
             <>
               <MoneyCard
