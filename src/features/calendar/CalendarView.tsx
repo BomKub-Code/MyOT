@@ -6,9 +6,9 @@ import { useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery 
 import { dayCell, daysText, monthGrid, shiftMonth, type DayCell } from '../../domain/calendar'
 import { formatDayMonth, formatMonthYear, formatThaiDate, lastDayOfMonth, makeISO, parts, todayISO, WEEKDAYS_SHORT, type ISODate } from '../../domain/dates'
 import { dayText, dayTotal } from '../../domain/dayRecord'
-import { cycleFor, defaultStatusFor, formatAmount, lastRecordDate, paydayFor } from '../../domain/pay'
+import { cutoffRole, cutoffsAround, cycleFor, defaultStatusFor, formatAmount, lastRecordDate, paydayRole, paydaysAround, setCutoffOverride, setPaydayOverride, type DayRole } from '../../domain/pay'
 import { hasWage, salaryForDate } from '../../domain/salary'
-import type { OtEntry } from '../../domain/types'
+import type { OtEntry, Profile } from '../../domain/types'
 import { MASK, useHideAmounts } from '../../lib/useHideAmounts'
 import { useRecord } from '../record/recordContext'
 
@@ -46,14 +46,8 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
   const { cycle, cells, byDate } = useMemo(() => {
     const byDate = new Map((entries ?? []).map((e) => [e.workDate, e]))
     const cycle = profile && cycleFor(start, profile.cutoffDay, profile.cutoffOverrides) // รอบที่มีวันที่ 1 ของเดือนนี้
-    const prev = shiftMonth(year, month, -1)
-    const paydays = new Set<ISODate>()
-    if (profile && cycle && hasWage(profile)) {
-      paydays.add(paydayFor(cycle, profile.payday))
-      // เงินของรอบก่อนอาจเข้าในเดือนนี้ (เช่น จ่ายวันที่ 5)
-      paydays.add(paydayFor(cycleFor(makeISO(prev.year, prev.month, 1), profile.cutoffDay, profile.cutoffOverrides), profile.payday))
-    }
-    const ctx = { today, cutoffDates: new Set(cycle ? [cycle.end] : []), paydays, recordFrom, recordTo, workWeek: profile?.workWeek, startedOn: profile?.startedOn }
+    const paydays = new Set(profile && hasWage(profile) ? paydaysAround(profile, year, month) : [])
+    const ctx = { today, cutoffDates: new Set(profile ? cutoffsAround(profile, year, month) : []), paydays, recordFrom, recordTo, workWeek: profile?.workWeek, startedOn: profile?.startedOn }
     return { cycle, byDate, cells: monthGrid(year, month).map((d) => d && dayCell(d, byDate.get(d), ctx)) }
   }, [profile, entries, start, year, month, today, recordFrom, recordTo])
 
@@ -150,15 +144,18 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
         />
       )}
       {cell && !picks && !error && (
-        <Card className="flex items-center gap-3 rounded-[24px] px-[18px] py-4">
-          <div className="min-w-0 flex-1" aria-live="polite">
-            <p className="text-[17px] leading-snug font-bold">{formatThaiDate(cell.date)}</p>
-            <p className="text-[15px] break-words text-ink-muted">{status(cell)}</p>
-            {entry?.note && <p className="text-sm break-words text-ink-muted">“{entry.note}”</p>}
+        <Card className="rounded-[24px] px-[18px] py-4">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1" aria-live="polite">
+              <p className="text-[17px] leading-snug font-bold">{formatThaiDate(cell.date)}</p>
+              <p className="text-[15px] break-words text-ink-muted">{status(cell)}</p>
+              {entry?.note && <p className="text-sm break-words text-ink-muted">“{entry.note}”</p>}
+            </div>
+            <button type="button" onClick={() => open(cell.date)} className="btn-tap h-[46px] shrink-0 rounded-[14px] px-4 text-base">
+              {entry ? 'แก้ไข' : cell.kind === 'ahead' ? 'ลงล่วงหน้า' : 'ลงบันทึก'}
+            </button>
           </div>
-          <button type="button" onClick={() => open(cell.date)} className="btn-tap h-[46px] shrink-0 rounded-[14px] px-4 text-base">
-            {entry ? 'แก้ไข' : cell.kind === 'ahead' ? 'ลงล่วงหน้า' : 'ลงบันทึก'}
-          </button>
+          {profile && <DayRoles profile={profile} date={cell.date} />}
         </Card>
       )}
       {!picks && !error && (
@@ -168,6 +165,61 @@ export default function CalendarView({ year, month, onMonth, heading: H }: Props
       )}
     </div>
   )
+}
+
+/** วันนี้เป็นวันตัดรอบหรือวันเงินออกไหม · วันใกล้ ๆ ตั้งแทนได้เฉพาะรอบนั้น วันอื่นไม่ขึ้นอะไร */
+function DayRoles({ profile, date }: { profile: Profile; date: ISODate }) {
+  const { changeProfile } = useRecord()
+  const [saving, setSaving] = useState(false)
+  const run = async (word: string, role: DayRole, to: ISODate | null, change: (p: Profile) => Profile, undo: (p: Profile) => Profile) => {
+    setSaving(true)
+    await changeProfile(change, undo, to ? `ตั้ง ${formatDayMonth(to)} เป็น${word}แล้ว` : `กลับไป${word}ปกติ ${formatDayMonth(role.normal)}`, `ยกเลิกแล้ว ${word}คือ ${formatDayMonth(role.current)}`)
+    setSaving(false)
+  }
+  const cutoff = cutoffRole(profile, date)
+  const payday = hasWage(profile) ? paydayRole(profile, date) : null
+  const roles = [
+    cutoff && {
+      word: 'วันตัดรอบ',
+      role: cutoff,
+      set: (to: ISODate | null) =>
+        run('วันตัดรอบ', cutoff, to, (p) => setCutoffOverride(p, cutoff.cycle.year, cutoff.cycle.month, to), (p) => setCutoffOverride(p, cutoff.cycle.year, cutoff.cycle.month, cutoff.current)),
+    },
+    payday && {
+      word: 'วันเงินออก',
+      role: payday,
+      set: (to: ISODate | null) => run('วันเงินออก', payday, to, (p) => setPaydayOverride(p, payday.cycle, to), (p) => setPaydayOverride(p, payday.cycle, payday.current)),
+    },
+  ].filter((r) => r !== null)
+
+  return roles.map(({ word, role, set }) => {
+    const round = `รอบ${formatMonthYear(role.cycle.year, role.cycle.month).split(' ')[0]}` // ไม่ใส่ปี จะได้ไม่ตกบรรทัด
+    const row = 'mt-3 flex min-h-[46px] w-full items-center gap-3 border-t border-divider pt-3 text-left'
+    const text = (title: string, hint: string) => (
+      <span className="min-w-0 flex-1">
+        <b className="block leading-snug font-semibold">{title}</b>
+        <span className="block text-[15px] text-ink-muted">{hint}</span>
+      </span>
+    )
+    if (!role.isIt)
+      return (
+        <button key={word} type="button" disabled={saving} onClick={() => set(date)} className={row}>
+          {text(`ตั้งเป็น${word}`, `แทน ${formatDayMonth(role.current)} เฉพาะ${round}`)}
+          <IconChevronRight size={20} className="shrink-0 text-ink-muted" />
+        </button>
+      )
+    const moved = role.normal !== role.current
+    return (
+      <div key={word} className={row}>
+        {text(`${word} ${round}`, moved ? `ปกติ ${formatDayMonth(role.normal)}` : 'ตามปกติ ถ้าเปลี่ยน แตะวันจริงแล้วตั้ง')}
+        {moved && (
+          <button type="button" disabled={saving} onClick={() => set(null)} className="btn-tap h-[46px] shrink-0 rounded-[14px] px-4 text-base">
+            ใช้วันปกติ
+          </button>
+        )}
+      </div>
+    )
+  })
 }
 
 type PickCardProps = {

@@ -21,7 +21,8 @@ const SUGGESTIONS: { name: string; perDay: boolean }[] = [
   { name: 'ค่ารถ', perDay: false },
 ]
 const MAX_ITEMS = 10
-const DAY_OPTIONS = Array.from({ length: 28 }, (_, i) => i + 1)
+const DAY_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1)
+const MAX_CUTOFF_DAY = 28
 
 /** เงินเดือนใหม่ใช้ตั้งแต่: รอบนี้ / รอบหน้า / เลือกรอบก่อน ๆ / ทุกรอบ (แก้ที่ใส่ผิด) */
 type FromMode = 'this' | 'next' | 'pick' | 'all'
@@ -75,6 +76,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   const payTypeChanged = had && payType !== savedPayType
   const salaryChanged =
     !payTypeChanged && currentSalary !== null && salaryValue !== null && salaryValue > 0 && salaryValue !== currentSalary
+  const days = { cutoffDay, payday, workWeek }
   const overrides = history?.cutoffOverrides
   const thisCycle = cycleFor(today, cutoffDay, overrides)
   const [nextCycle, , ...pastCycles] = selectableCycles(today, cutoffDay, 12, 1, overrides)
@@ -100,7 +102,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   const validate = (): IncomeFormValue | null => {
     if (hoursOnly) {
       setErrors([])
-      return { profile: { ...removeWage(history ?? { salary: 0, cutoffDay, payday }), payType, cutoffDay, payday, workWeek }, items: [] }
+      return { profile: { ...removeWage(history ?? { salary: 0, cutoffDay, payday }), payType, ...days }, items: [] }
     }
     const errs: string[] = []
     if (salaryValue === null || salaryValue <= 0) errs.push(`ใส่${text.word}เป็นตัวเลขที่มากกว่า 0${had ? '' : ' หรือเลือก “จดชั่วโมงอย่างเดียว”'}`)
@@ -117,7 +119,6 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
     })
     setErrors(errs)
     if (errs.length > 0 || salaryValue === null) return null
-    const days = { cutoffDay, payday, workWeek }
     let profile: Profile = { payType, salary: salaryValue, ...days }
     if (history) {
       profile = { ...history, ...days }
@@ -232,7 +233,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
         <div className="grid grid-cols-2 gap-3">
           <label className="flex min-w-0 flex-col gap-1.5 font-semibold">
             บริษัทตัดรอบ
-            <DaySelect value={cutoffDay} onChange={setCutoffDay} />
+            <DaySelect value={cutoffDay} onChange={setCutoffDay} max={MAX_CUTOFF_DAY} />
           </label>
           {!hoursOnly && (
             <label className="flex min-w-0 flex-col gap-1.5 font-semibold">
@@ -243,7 +244,7 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
         </div>
         <p className="text-[15px] leading-relaxed" role="status">
           รอบนี้ {cycleRange(thisCycle)}
-          {!hoursOnly && ` · เงินออก ${formatDayMonth(paydayFor(thisCycle, payday))}`}
+          {!hoursOnly && ` · เงินออก ${formatDayMonth(paydayFor(thisCycle, { ...days, paydayOverrides: history?.paydayOverrides }))}`}
           <span className="block text-ink-muted">ดูได้จากสลิป ไม่แน่ใจแก้ทีหลังได้</span>
         </p>
       </div>
@@ -378,11 +379,11 @@ export default function IncomeForm({ initialProfile, initialItems = [], submitLa
   )
 }
 
-function DaySelect({ value, onChange }: { value: number | null; onChange: (d: number | null) => void }) {
+function DaySelect({ value, onChange, max = 30 }: { value: number | null; onChange: (d: number | null) => void; max?: number }) {
   return (
     <Select value={value ?? 'end'} onChange={(e) => onChange(e.target.value === 'end' ? null : Number(e.target.value))}>
       <option value="end">สิ้นเดือน</option>
-      {DAY_OPTIONS.map((d) => (
+      {DAY_OPTIONS.slice(0, max).map((d) => (
         <option key={d} value={d}>
           วันที่ {d}
         </option>

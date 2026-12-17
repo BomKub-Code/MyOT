@@ -19,7 +19,9 @@ create table public.profiles (
   cutoff_day  smallint check (cutoff_day between 1 and 28), -- null = ตัดรอบสิ้นเดือน
   -- วันตัดรอบที่เลื่อนเฉพาะบางเดือน เช่น {"2026-12": "2026-12-18"}
   cutoff_overrides jsonb not null default '{}'::jsonb check (jsonb_typeof(cutoff_overrides) = 'object'),
-  payday      smallint check (payday between 1 and 28),     -- null = จ่ายสิ้นเดือน
+  payday      smallint check (payday between 1 and 30),     -- null = จ่ายสิ้นเดือน
+  -- วันเงินออกที่เลื่อนเฉพาะบางเดือน เช่น {"2026-12": "2026-12-29"}
+  payday_overrides jsonb not null default '{}'::jsonb check (jsonb_typeof(payday_overrides) = 'object'),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );

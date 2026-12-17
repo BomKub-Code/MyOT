@@ -56,7 +56,7 @@ export default function HoursCard({ cycle, weeks, workDays, otDays, today, daily
           </div>
         )}
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="btn-tap mt-3 h-[46px] w-full rounded-[14px] text-base">
-          {open ? 'ซ่อน' : 'ดูรอบก่อน หรือเปลี่ยนวันตัดรอบ'}
+          {open ? 'ซ่อน' : 'ดูรอบก่อน'}
         </button>
         {onToday && (
           <button type="button" onClick={onToday} className="mt-2 h-[46px] w-full rounded-[14px] bg-brand-600 font-semibold text-white">

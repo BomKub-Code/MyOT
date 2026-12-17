@@ -3,6 +3,12 @@ import { entryFromRow, entryToRow, itemFromRow, itemToRow, profileFromRow, profi
 import type { Profile } from '../domain/types'
 
 describe('mappers', () => {
+  it('วันเงินออกที่เลื่อน: ไป-กลับเท่าเดิม และไม่มีช่อง = ไม่ส่งไปทับของในระบบ', () => {
+    const p: Profile = { salary: 18000, cutoffDay: null, payday: 5, paydayOverrides: { '2026-12': '2026-12-29' } }
+    expect(profileFromRow(profileToRow('u1', p))).toMatchObject({ paydayOverrides: { '2026-12': '2026-12-29' } })
+    const row = profileToRow('u1', { salary: 18000, cutoffDay: null, payday: 5 })
+    expect(row).not.toHaveProperty('payday_overrides')
+  })
   it('profile: แถว ↔ แอป (numeric ที่มาเป็นสตริงถูกแปลงเป็นตัวเลข)', () => {
     expect(profileFromRow({ user_id: 'u', salary: '18000.00', cutoff_day: 20, payday: null })).toEqual({
       displayName: null, birthYear: null, payType: 'monthly', workWeek: 'mon-fri', salary: 18000, salaryChanges: [], cutoffDay: 20, cutoffOverrides: {}, payday: null,

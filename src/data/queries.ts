@@ -166,6 +166,17 @@ export function useDataActions() {
       },
       [repo, uid],
     ),
+    /** แก้จากโปรไฟล์ล่าสุดในเครื่อง ไม่ทับช่องอื่นที่เพิ่งแก้ */
+    updateProfile: useCallback(
+      async (change: (p: Profile) => Profile) => {
+        const now = queryCache.get<Profile | null>(keys.profile(uid))
+        if (!now) return
+        const next = change(now)
+        await repo.saveProfile(next)
+        queryCache.set(keys.profile(uid), next)
+      },
+      [repo, uid],
+    ),
     /** image = รูปที่ใช้คู่กับแบบ "photo" · แบบอื่นส่ง null เพื่อลบรูปเก่าออกจากระบบ ไม่เก็บไว้โดยไม่ได้ใช้ */
     saveAvatar: useCallback(
       async (profile: Profile, avatar: Avatar, image: string | null) => {
