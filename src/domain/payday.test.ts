@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cutoffRole, cutoffsAround, cycleOf, isPaydayOn, paydayFor, paydayRole, paydaysAround, setCutoffOverride, setPaydayOverride, type PaydayRule } from './pay'
+import { cutoffRole, cutoffsAround, cycleOf, isPaydayOn, paydayFor, paydayRole, paydaysAround, setCutoffOverride, setPaydayOverride, unpaidCycle, type PaydayRule } from './pay'
 
 const c = (year: number, month: number) => ({ year, month })
 const fifth = { cutoffDay: 20, payday: 5 }
@@ -53,4 +53,13 @@ describe('วันที่ 29–30 และเดือนสั้น', () =
     const cycle = cycleOf(2026, 12, 20, { '2026-12': '2026-12-26' })
     expect(paydayFor(cycle, { cutoffDay: 20, payday: 25 })).toBe('2026-12-25')
   })
+})
+
+describe('รอบที่รอเงินเข้า', () => {
+  const at = (p: PaydayRule, d: string) => unpaidCycle(p, d)?.end ?? null
+  it('ตัดรอบแล้วเงินยังไม่ออก = ยังเป็นรอบเดิมจนถึงวันเงินออก', () => {
+    expect(['2026-12-20', '2026-12-21', '2027-01-05', '2027-01-06'].map((d) => at(fifth, d))).toEqual([null, '2026-12-20', '2026-12-20', null])
+  })
+  it('ใช้วันเงินออกที่เลื่อนแล้ว', () => expect(['2026-12-29', '2026-12-30'].map((d) => at(moved, d))).toEqual(['2026-12-20', null]))
+  it('จ่ายวันสิ้นรอบ = ไม่มีรอบค้าง', () => expect(at({ cutoffDay: null, payday: null }, '2027-01-01')).toBeNull())
 })
