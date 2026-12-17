@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useAuth } from '../auth/useAuth'
 import type { Avatar } from '../domain/avatar'
 import { addDays, todayISO, lastDayOfMonth, makeISO, parts, type ISODate } from '../domain/dates'
-import { cycleFor, firstRecordDate } from '../domain/pay'
+import { cycleFor, firstRecordDate, unpaidCycle } from '../domain/pay'
+import { hasWage } from '../domain/salary'
 import type { Membership, Ranking, RankPeriod } from '../domain/leaderboard'
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
 import { queryCache } from './queryCache'
@@ -28,7 +29,7 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>): { data: T
     if (!key) return
     queryCache.fetch(key, () => fnRef.current()).catch(() => setErrorKey(key))
   }, [key])
-  return { data, error: errorKey === key && data === undefined }
+  return { data, error: key !== null && errorKey === key && data === undefined }
 }
 
 const keys = {
@@ -229,7 +230,8 @@ export async function prefetchData(repo: Repo, uid: string, today = todayISO()) 
   ])
   if (profile) {
     const c = cycleFor(today, profile.cutoffDay, profile.cutoffOverrides)
-    await quiet(queryCache.fetch(keys.entries(uid, c.start, c.end), () => repo.listEntries(c.start, c.end)))
+    const unpaid = hasWage(profile) ? unpaidCycle(profile, today) : null // หน้าหลักโชว์รอบนี้ก่อนจนเงินออก
+    await Promise.all([c, ...(unpaid ? [unpaid] : [])].map(({ start, end }) => quiet(queryCache.fetch(keys.entries(uid, start, end), () => repo.listEntries(start, end)))))
   }
 }
 

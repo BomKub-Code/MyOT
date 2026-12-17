@@ -170,6 +170,15 @@ const cyclesAround = (year: number, month: number): CycleMonth[] =>
     return { year: Math.floor(i / 12), month: (i % 12) + 1 }
   })
 
+/**
+ * รอบที่ตัดไปแล้วแต่เงินยังไม่ออก (รวมวันเงินออกเอง) · null = ไม่มีเงินรอบก่อนค้างอยู่
+ * หน้าหลักโชว์ยอดของรอบนี้ไปก่อน วันถัดจากเงินออกจึงเปลี่ยนเป็นรอบใหม่
+ */
+export function unpaidCycle(p: PaydayRule & Pick<Profile, 'cutoffOverrides'>, today: ISODate): PayCycle | null {
+  const prev = profileCycleFor(p, addDays(profileCycleFor(p, today).start, -1))
+  return paydayFor(prev, p) >= today ? prev : null
+}
+
 /** วันเงินเข้าทั้งหมดที่อาจอยู่ในเดือน year/month */
 export const paydaysAround = (p: PaydayRule, year: number, month: number): ISODate[] => cyclesAround(year, month).map((c) => paydayFor(c, p))
 
