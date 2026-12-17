@@ -22,7 +22,7 @@ type Props = CycleNavProps & {
 }
 
 /** เงินของรอบ: ยอดเดียวใหญ่ ๆ ที่มากดดูเมื่ออยากรู้ */
-export default function MoneyCard({ profile, cycle, summary: s, holidayHours, holidayPay, payday, today, isNew, onPrev, onNext, onToday, onCutoff }: Props) {
+export default function MoneyCard({ profile, cycle, summary: s, holidayHours, holidayPay, payday, today, isNew, onPrev, onNext, onToday }: Props) {
   const { hidden, toggle } = useHideAmounts()
   const [open, setOpen] = useState(onToday !== null)
   const { shown, gain } = useCountUp(s.net, cycle.start)
@@ -101,7 +101,7 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
               นับค่าแรงให้ตั้งแต่ {formatDayMonth(profile.startedOn)} (วันที่เริ่มใช้แอป) ก่อนหน้านั้นนับเฉพาะวันที่คุณลงเอง
             </p>
           )}
-          <CycleNav onPrev={onPrev} onNext={onNext} onCutoff={onCutoff} />
+          <CycleNav onPrev={onPrev} onNext={onNext} />
           <p className="mt-2.5 text-[13px] leading-relaxed text-ink-muted">ยอดเป็นการประมาณ อาจต่างจากสลิปเล็กน้อยตามการปัดเศษของบริษัท</p>
         </div>
       )}

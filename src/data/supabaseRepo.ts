@@ -15,7 +15,7 @@ export function createSupabaseRepo(db: Pick<Db, 'from' | 'rpc'>, userId: string)
 
   return {
     async getProfile() {
-      const { data, error } = await db.from('profiles').select('user_id, created_at, display_name, birth_year, birth_date, gender, avatar, pay_type, work_week, salary, salary_changes, deductions, cutoff_day, cutoff_overrides, payday').eq('user_id', userId).maybeSingle()
+      const { data, error } = await db.from('profiles').select('user_id, created_at, display_name, birth_year, birth_date, gender, avatar, pay_type, work_week, salary, salary_changes, deductions, cutoff_day, cutoff_overrides, payday, payday_overrides').eq('user_id', userId).maybeSingle()
       if (error) fail('โหลดโปรไฟล์', error)
       return data ? profileFromRow(data as ProfileRow) : null
     },

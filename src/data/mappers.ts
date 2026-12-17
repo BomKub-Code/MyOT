@@ -23,6 +23,7 @@ export type ProfileRow = {
   cutoff_overrides?: Record<string, string> | null
   cutoff_day: number | null
   payday: number | null
+  payday_overrides?: Record<string, string> | null
 }
 export type IncomeItemRow = {
   id: string
@@ -62,6 +63,7 @@ export const profileFromRow = (r: ProfileRow): Profile => ({
   cutoffDay: r.cutoff_day,
   cutoffOverrides: r.cutoff_overrides ?? {},
   payday: r.payday,
+  ...(r.payday_overrides ? { paydayOverrides: r.payday_overrides } : {}),
 })
 export const profileToRow = (userId: string, p: Profile) => ({
   user_id: userId,
@@ -78,6 +80,7 @@ export const profileToRow = (userId: string, p: Profile) => ({
   cutoff_day: p.cutoffDay,
   cutoff_overrides: p.cutoffOverrides ?? {},
   payday: p.payday,
+  ...(p.paydayOverrides ? { payday_overrides: p.paydayOverrides } : {}), // ไม่มีช่องนี้ = ไม่แตะของเดิมในระบบ
   updated_at: new Date().toISOString(),
 })
 
