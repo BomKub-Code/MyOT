@@ -36,13 +36,13 @@ describe('รอบเงินเดือน', () => {
     expect(cycleFor('2027-03-01', 28)).toEqual({ start: '2027-03-01', end: '2027-03-28', year: 2027, month: 3 })
   })
   it('จ่ายสิ้นเดือน → 31 ธ.ค.', () => {
-    expect(paydayFor(cycleFor('2026-12-18', 20), null)).toBe('2026-12-31')
+    expect(paydayFor(cycleFor('2026-12-18', 20), { cutoffDay: 20, payday: null })).toBe('2026-12-31')
   })
   it('ตัดรอบ 20 จ่ายวันที่ 25 → 25 ธ.ค.', () => {
-    expect(paydayFor(cycleFor('2026-12-18', 20), 25)).toBe('2026-12-25')
+    expect(paydayFor(cycleFor('2026-12-18', 20), { cutoffDay: 20, payday: 25 })).toBe('2026-12-25')
   })
   it('ตัดรอบ 20 จ่ายวันที่ 5 → 5 ม.ค. ปีถัดไป', () => {
-    expect(paydayFor(cycleFor('2026-12-18', 20), 5)).toBe('2027-01-05')
+    expect(paydayFor(cycleFor('2026-12-18', 20), { cutoffDay: 20, payday: 5 })).toBe('2027-01-05')
   })
   it('จาก 18 ธ.ค. ถึง 31 ธ.ค. อีก 13 วัน', () => {
     expect(daysBetween('2026-12-18', '2026-12-31')).toBe(13)

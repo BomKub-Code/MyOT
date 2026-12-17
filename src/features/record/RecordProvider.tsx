@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
+import { NetworkError } from '../../data/errors'
 import { useDataActions, useIncomeItemsQuery, useProfileQuery } from '../../data/queries'
 import type { ISODate } from '../../domain/dates'
 import { todayISO } from '../../domain/dates'
 import { dayText, dayTotal, emptyDraft, entryFrom, type HoursDraft, type RecordKind } from '../../domain/dayRecord'
 import { formatAmount, totalHours } from '../../domain/pay'
 import { salaryForDate } from '../../domain/salary'
-import type { OtEntry } from '../../domain/types'
+import type { OtEntry, Profile } from '../../domain/types'
 import { useHideAmounts } from '../../lib/useHideAmounts'
 import Dock, { type Toast } from '../../components/Dock'
 import { RecordContext, type RecordActions } from './recordContext'
@@ -16,7 +17,7 @@ const UNDO = 'ยกเลิก'
 
 /** แผ่นลงบันทึกและข้อความยืนยัน ใช้ได้จากทุกแท็บ */
 export default function RecordProvider({ children }: { children: ReactNode }) {
-  const { saveEntry, saveMany } = useDataActions()
+  const { saveEntry, saveMany, updateProfile } = useDataActions()
   const profile = useProfileQuery().data
   const items = useIncomeItemsQuery().data
   const { hidden } = useHideAmounts()
@@ -68,8 +69,14 @@ export default function RecordProvider({ children }: { children: ReactNode }) {
         action: { label: UNDO, run: undoAll },
       })
     }
+    const changeProfile = async (change: (p: Profile) => Profile, undo: (p: Profile) => Profile, text: string, undoneText: string) => {
+      const fail = (e: unknown) => setToast({ text: e instanceof NetworkError ? 'ต้องต่อเน็ตก่อนจึงจะเปลี่ยนได้' : 'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง' })
+      const back = () => updateProfile(undo).then(() => setToast({ text: undoneText }), fail)
+      await updateProfile(change).then(() => setToast({ text, action: { label: UNDO, run: back } }), fail)
+    }
     return {
       open,
+      changeProfile,
       openMany: (dates: ISODate[], onSaved: () => void) => {
         setToast(null)
         setSheet({ date: [...dates].sort()[0], many: { dates, onSaved } })
@@ -80,7 +87,7 @@ export default function RecordProvider({ children }: { children: ReactNode }) {
       calendarDay,
       setCalendarDay,
     }
-  }, [saveEntry, saveMany, profile, items, hidden, calendarDay])
+  }, [saveEntry, saveMany, updateProfile, profile, items, hidden, calendarDay])
 
   return (
     <RecordContext value={actions}>

@@ -7,6 +7,8 @@ export type DayStatus = 'work' | 'off' | 'leave'
 
 /** วันตัดรอบที่เลื่อนเฉพาะบางเดือน: "YYYY-MM" (เดือนของรอบ) → วันตัดรอบ YYYY-MM-DD */
 export type CutoffOverrides = Record<string, string>
+/** วันเงินออกที่เลื่อนเฉพาะบางเดือน: เดือนของรอบ → วันที่ เช่น {"2026-12": "2026-12-29"} */
+export type PaydayOverrides = Record<string, string>
 
 /** monthly = เงินเดือน, daily = ค่าแรงรายวัน (ได้เฉพาะวันที่มาทำงาน) */
 export type PayType = 'monthly' | 'daily'
@@ -41,6 +43,7 @@ export type Profile = {
   cutoffDay: number | null // null = ตัดรอบสิ้นเดือน
   cutoffOverrides?: CutoffOverrides // เดือนที่ตัดรอบไม่ตรงวันปกติ (ไม่มี = ไม่เคยเลื่อน)
   payday: number | null // null = จ่ายสิ้นเดือน
+  paydayOverrides?: PaydayOverrides // เดือนที่เงินออกไม่ตรงวันปกติ (ไม่มี = ไม่เคยเลื่อน)
 }
 
 export type IncomeItem = {

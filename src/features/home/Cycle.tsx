@@ -24,20 +24,19 @@ export function CycleBar({ cycle, today }: { cycle: PayCycle; today: ISODate }) 
 export type CycleNavProps = {
   onPrev: (() => void) | null
   onNext: (() => void) | null
-  onCutoff: () => void
 }
 
-export function CycleNav({ onPrev, onNext, onCutoff }: CycleNavProps) {
+export function CycleNav({ onPrev, onNext }: CycleNavProps) {
+  const btn = 'btn-tap flex h-[46px] flex-1 items-center justify-center gap-1 rounded-[14px] px-2 text-[15px]'
   return (
     <div className="mt-3 flex gap-2">
-      <button type="button" aria-label="รอบก่อน" disabled={!onPrev} onClick={() => onPrev?.()} className="btn-tap flex size-[46px] shrink-0 items-center justify-center rounded-[14px]">
-        <IconChevronLeft />
+      <button type="button" disabled={!onPrev} onClick={() => onPrev?.()} className={btn}>
+        <IconChevronLeft size={18} />
+        รอบก่อน
       </button>
-      <button type="button" onClick={onCutoff} className="btn-tap h-[46px] flex-1 rounded-[14px] px-2 text-[15px]">
-        เปลี่ยนวันตัดรอบนี้
-      </button>
-      <button type="button" aria-label="รอบถัดไป" disabled={!onNext} onClick={() => onNext?.()} className="btn-tap flex size-[46px] shrink-0 items-center justify-center rounded-[14px]">
-        <IconChevronRight />
+      <button type="button" disabled={!onNext} onClick={() => onNext?.()} className={btn}>
+        รอบถัดไป
+        <IconChevronRight size={18} />
       </button>
     </div>
   )

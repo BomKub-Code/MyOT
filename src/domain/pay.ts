@@ -130,21 +130,80 @@ export function setCutoffOverride<P extends Pick<Profile, 'cutoffDay' | 'cutoffO
   return { ...profile, cutoffOverrides: next }
 }
 
-/** วันที่เลือกเป็นวันตัดรอบของรอบ year/month ได้ (วันปกติ ± MAX_CUTOFF_SHIFT) */
-export function cutoffChoices(year: number, month: number, cutoffDay: number | null): ISODate[] {
-  const normal = defaultCycleEnd(year, month, cutoffDay)
-  return Array.from({ length: MAX_CUTOFF_SHIFT * 2 + 1 }, (_, i) => addDays(normal, i - MAX_CUTOFF_SHIFT))
+/** ส่วนของโปรไฟล์ที่ใช้หาวันเงินเข้า */
+export type PaydayRule = Pick<Profile, 'cutoffDay' | 'payday' | 'paydayOverrides'>
+type CycleMonth = Pick<PayCycle, 'year' | 'month'>
+
+/** เลื่อนวันเงินออกจากวันปกติได้ไม่เกินกี่วัน (ทั้งก่อนและหลัง) */
+export const MAX_PAYDAY_SHIFT = 10
+
+/**
+ * วันเงินเข้าปกติของรอบ: วันจ่ายมาก่อนหรือตรงกับวันตัดรอบ = จ่ายเดือนถัดไป
+ * เทียบจากค่าที่ตั้ง ไม่ใช่วันตัดจริงของรอบ เพื่อให้ ก.พ. และรอบที่เลื่อนวันตัดไม่กระโดดไปอีกเดือน
+ */
+export function normalPayday(c: CycleMonth, p: Pick<Profile, 'cutoffDay' | 'payday'>): ISODate {
+  if (p.payday === null) return makeISO(c.year, c.month, lastDayOfMonth(c.year, c.month))
+  const [y, m] = p.payday > (p.cutoffDay ?? 31) ? [c.year, c.month] : nextMonth(c.year, c.month)
+  return makeISO(y, m, Math.min(p.payday, lastDayOfMonth(y, m)))
 }
 
-/** วันเงินเข้าของรอบ: ถ้าวันจ่ายมาก่อนหรือตรงกับวันตัดรอบ ให้เลื่อนไปเดือนถัดไป */
-export function paydayFor(cycle: PayCycle, payday: number | null): ISODate {
-  const { year, month, day: endDay } = parts(cycle.end)
-  if (payday === null) return makeISO(year, month, lastDayOfMonth(year, month))
-  if (payday > endDay) return makeISO(year, month, Math.min(payday, lastDayOfMonth(year, month)))
-  const ny = month === 12 ? year + 1 : year
-  const nm = month === 12 ? 1 : month + 1
-  return makeISO(ny, nm, Math.min(payday, lastDayOfMonth(ny, nm)))
+/** วันเงินเข้าของรอบ: ใช้วันที่เลื่อนไว้ถ้ามี (และไม่ห่างจากวันปกติเกินกำหนด) */
+export function paydayFor(cycle: CycleMonth, p: PaydayRule): ISODate {
+  const normal = normalPayday(cycle, p)
+  const moved = p.paydayOverrides?.[cycleKey(cycle.year, cycle.month)]
+  return moved && Math.abs(daysBetween(normal, moved)) <= MAX_PAYDAY_SHIFT ? moved : normal
 }
+
+/** เลื่อนวันเงินเข้าเฉพาะรอบ (date = null หรือวันปกติ = กลับไปใช้วันปกติ) รอบอื่นไม่เปลี่ยน */
+export function setPaydayOverride<P extends PaydayRule>(profile: P, cycle: CycleMonth, date: ISODate | null): P {
+  const next = { ...(profile.paydayOverrides ?? {}) }
+  const key = cycleKey(cycle.year, cycle.month)
+  if (date === null || date === normalPayday(cycle, profile)) delete next[key]
+  else next[key] = date
+  return { ...profile, paydayOverrides: next }
+}
+
+/** รอบรอบ ๆ เดือน year/month: วันตัดรอบหรือวันเงินเข้าที่เลื่อนข้ามเดือนอาจมาจากรอบพวกนี้ */
+const cyclesAround = (year: number, month: number): CycleMonth[] =>
+  [-2, -1, 0, 1].map((delta) => {
+    const i = year * 12 + month - 1 + delta
+    return { year: Math.floor(i / 12), month: (i % 12) + 1 }
+  })
+
+/** วันเงินเข้าทั้งหมดที่อาจอยู่ในเดือน year/month */
+export const paydaysAround = (p: PaydayRule, year: number, month: number): ISODate[] => cyclesAround(year, month).map((c) => paydayFor(c, p))
+
+/** วันตัดรอบทั้งหมดที่อาจอยู่ในเดือน year/month */
+export const cutoffsAround = (p: Pick<Profile, 'cutoffDay' | 'cutoffOverrides'>, year: number, month: number): ISODate[] =>
+  cyclesAround(year, month).map((c) => cycleEnd(c.year, c.month, p.cutoffDay, p.cutoffOverrides))
+
+/** วันหนึ่งในปฏิทินเกี่ยวกับวันตัดรอบหรือวันเงินออกของรอบไหน */
+export type DayRole = {
+  cycle: CycleMonth
+  normal: ISODate // วันปกติของรอบนั้น
+  current: ISODate // วันที่ใช้อยู่ (อาจเลื่อนแล้ว)
+  isIt: boolean // วันนี้คือวันที่ใช้อยู่ · false = ตั้งเป็นวันนี้แทนได้
+}
+
+function roleOf(date: ISODate, max: number, normalOf: (c: CycleMonth) => ISODate, currentOf: (c: CycleMonth) => ISODate): DayRole | null {
+  const { year, month } = parts(date)
+  const all = cyclesAround(year, month).map((cycle) => ({ cycle, normal: normalOf(cycle), current: currentOf(cycle) }))
+  const it = all.find((r) => r.current === date)
+  if (it) return { ...it, isIt: true }
+  const gap = (r: { normal: ISODate }) => Math.abs(daysBetween(r.normal, date))
+  const near = all.reduce((a, b) => (gap(b) < gap(a) ? b : a))
+  return gap(near) <= max ? { ...near, isIt: false } : null
+}
+
+/** null = ไกลจากวันตัดรอบปกติเกินกว่าจะเลื่อนมาได้ */
+export const cutoffRole = (p: Pick<Profile, 'cutoffDay' | 'cutoffOverrides'>, date: ISODate): DayRole | null =>
+  roleOf(date, MAX_CUTOFF_SHIFT, (c) => defaultCycleEnd(c.year, c.month, p.cutoffDay), (c) => cycleEnd(c.year, c.month, p.cutoffDay, p.cutoffOverrides))
+
+/** null = ไกลจากวันเงินออกปกติเกินกว่าจะเลื่อนมาได้ */
+export const paydayRole = (p: PaydayRule, date: ISODate): DayRole | null => roleOf(date, MAX_PAYDAY_SHIFT, (c) => normalPayday(c, p), (c) => paydayFor(c, p))
+
+/** วันที่ date เงินออกไหม (ของรอบไหนก็ได้) */
+export const isPaydayOn = (p: PaydayRule, date: ISODate): boolean => paydaysAround(p, parts(date).year, parts(date).month).includes(date)
 
 /** แบ่งรอบเป็นช่วงละ 7 วัน นับจากวันเริ่มรอบ */
 export function cycleWeeks(cycle: PayCycle): { start: ISODate; end: ISODate }[] {

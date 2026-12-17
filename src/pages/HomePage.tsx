@@ -3,10 +3,10 @@ import { useSearchParams } from 'react-router'
 import LoadError from '../components/LoadError'
 import { PageSkeleton } from '../components/Skeleton'
 import { Card } from '../components/ui'
-import { useDataActions, useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
+import { useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { addDays, isISODate, parts, todayISO, type ISODate } from '../domain/dates'
 import { kindOf } from '../domain/dayRecord'
-import { entryOtAmount, inRange, paydayFor, paydayText, profileCycleFor, setCutoffOverride, summarizeCycle, totalHours, weeklyOt } from '../domain/pay'
+import { entryOtAmount, inRange, isPaydayOn, paydayFor, paydayText, profileCycleFor, summarizeCycle, totalHours, weeklyOt } from '../domain/pay'
 import { hasWage } from '../domain/salary'
 import CalendarView from '../features/calendar/CalendarView'
 import HomeHeader from '../features/home/HomeHeader'
@@ -15,7 +15,6 @@ import MoneyCard from '../features/home/MoneyCard'
 import PlannedNote from '../features/home/PlannedNote'
 import TodayCard from '../features/home/TodayCard'
 import { useLevelQuery } from '../features/level/useLevel'
-import CutoffSheet from '../features/summary/CutoffSheet'
 import WeeklyChart from '../features/summary/WeeklyChart'
 import { useIsDuo } from '../lib/useMediaQuery'
 
@@ -25,8 +24,6 @@ export default function HomePage() {
   const [params, setParams] = useSearchParams()
   const d = params.get('d')
   const duo = useIsDuo()
-  const { saveProfile } = useDataActions()
-  const [editingCutoff, setEditingCutoff] = useState(false)
   const t = parts(today)
   const [month, setMonth] = useState({ year: t.year, month: t.month })
 
@@ -47,23 +44,16 @@ export default function HomePage() {
   const isCurrent = cycle.end >= today
   const isFirst = viewFrom !== null && cycle.start <= viewFrom
   const s = summarizeCycle(profile, items, entries, cycle, today)
-  const payday = paydayFor(cycle, profile.payday)
+  const payday = paydayFor(cycle, profile)
   const done = entries.filter((e) => inRange(e.workDate, cycle.start, cycle.end) && e.workDate <= today) // วันที่ลงล่วงหน้ายังไม่นับ
   const holidays = done.filter((e) => kindOf(e, s.payType) === 'holiday')
   const isNew = !level.hasEntries
   // เงินออกวันนี้ได้ทั้งของรอบนี้ (จ่ายวันสิ้นรอบ) และรอบก่อน (จ่ายหลังตัดรอบ)
   const now = profileCycleFor(profile, today)
   const wage = hasWage(profile) // ยังไม่ใส่เงินเดือน = ไม่มีเรื่องเงินทั้งหน้า
-  const isPayday = wage && [now, profileCycleFor(profile, addDays(now.start, -1))].some((c) => paydayFor(c, profile.payday) === today)
+  const isPayday = wage && isPaydayOn(profile, today)
 
   const view = (date: ISODate | null) => setParams(date ? { d: date } : {}, { preventScrollReset: true })
-  const saveCutoff = async (end: ISODate | null) => {
-    const next = setCutoffOverride(profile, cycle.year, cycle.month, end)
-    await saveProfile(next)
-    // อยู่ที่รอบที่เพิ่งแก้ต่อ (ถ้าเลื่อนวันตัดมาก่อนวันนี้ รอบนี้จะกลายเป็นรอบที่ผ่านแล้ว)
-    const newEnd = profileCycleFor(next, cycle.start).end
-    view(today >= cycle.start && today <= newEnd ? null : cycle.start)
-  }
   const goNext = () => {
     const next = addDays(cycle.end, 1)
     view(next >= now.start ? null : next)
@@ -74,7 +64,6 @@ export default function HomePage() {
     onPrev: isFirst ? null : () => view(addDays(cycle.start, -1)),
     onNext: isCurrent ? null : goNext,
     onToday: isCurrent ? null : () => view(null),
-    onCutoff: () => setEditingCutoff(true),
   }
   const chart = (
     <Card className="rounded-[24px] px-5 py-[18px]">
@@ -125,9 +114,6 @@ export default function HomePage() {
           </Card>
         )}
       </div>
-      {editingCutoff && (
-        <CutoffSheet cycle={cycle} cutoffDay={profile.cutoffDay} onSave={saveCutoff} onClose={() => setEditingCutoff(false)} />
-      )}
     </div>
   )
 }

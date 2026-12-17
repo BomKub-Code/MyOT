@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cutoffChoices, cycleFor, cycleOf, profileCycleFor, setCutoffOverride, summarizeCycle } from './pay'
+import { cycleFor, cycleOf, profileCycleFor, setCutoffOverride, summarizeCycle } from './pay'
 import { salaryForDate, selectableCycles } from './salary'
 import type { Profile } from './types'
 
@@ -35,13 +35,6 @@ describe('เลื่อนวันตัดรอบเฉพาะเดื�
   it('กลับไปใช้วันปกติ / เลือกวันปกติ = ลบการเลื่อน', () => {
     expect(setCutoffOverride(moved, 2026, 12, null).cutoffOverrides).toEqual({})
     expect(setCutoffOverride(moved, 2026, 12, '2026-12-20').cutoffOverrides).toEqual({})
-  })
-
-  it('วันที่เลือกได้: วันปกติ ± 7 วัน', () => {
-    const cs = cutoffChoices(2026, 12, 20)
-    expect(cs).toHaveLength(15)
-    expect(cs[0]).toBe('2026-12-13')
-    expect(cs[14]).toBe('2026-12-27')
   })
 
   it('ค่าที่ห่างจากวันปกติเกิน 7 วัน (เช่น หลังเปลี่ยนวันตัดรอบปกติ) ไม่ถูกใช้', () => {
