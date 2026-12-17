@@ -18,11 +18,13 @@ type Props = CycleNavProps & {
   payday: { date: ISODate; label: string }
   today: ISODate
   isNew: boolean
+  unpaid: boolean // ตัดรอบแล้ว รอเงินเข้า
+  backLabel: string
   onToday: (() => void) | null // กำลังดูรอบเก่า → กลับมารอบนี้
 }
 
 /** เงินของรอบ: ยอดเดียวใหญ่ ๆ ที่มากดดูเมื่ออยากรู้ */
-export default function MoneyCard({ profile, cycle, summary: s, holidayHours, holidayPay, payday, today, isNew, onPrev, onNext, onToday }: Props) {
+export default function MoneyCard({ profile, cycle, summary: s, holidayHours, holidayPay, payday, today, isNew, unpaid, backLabel, onPrev, onNext, onToday }: Props) {
   const { hidden, toggle } = useHideAmounts()
   const [open, setOpen] = useState(onToday !== null)
   const { shown, gain } = useCountUp(s.net, cycle.start)
@@ -35,7 +37,9 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
     <Card className="rounded-[24px] px-5 py-[18px]">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-medium text-ink-muted">
-          {cut
+          {unpaid
+            ? `${cut ? 'เงินเข้า' : 'เงิน'}รอบ${formatMonthYear(cycle.year, cycle.month).split(' ')[0]} ${cut ? 'ประมาณ' : 'ก่อนหักภาษี'}`
+            : cut
             ? onToday ? `เงินเข้ารอบ ${formatMonthYear(cycle.year, cycle.month)} โดยประมาณ` : 'เงินเข้าประมาณ'
             : `${onToday ? `เงินรอบ ${formatMonthYear(cycle.year, cycle.month)}` : 'เงินรอบนี้'} ก่อนหักภาษี`}
         </h2>
@@ -59,7 +63,7 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
       )}
       {isNew && <p className="mt-1.5 text-[15px] font-semibold">{daily ? 'ลงวันแรกแล้วค่าแรงจะขึ้นตรงนี้' : 'ตอนนี้มีแค่เงินเดือน ลงแล้วยอดจะขยับ'}</p>}
       <p className="mt-1.5 text-[15px] text-ink-muted">
-        เงินเข้า {formatDayMonth(payday.date)} {payday.label}
+        {unpaid && payday.date > today && 'รอ'}เงินเข้า {formatDayMonth(payday.date)} {payday.label}
       </p>
 
       <CycleBar cycle={cycle} today={today} />
@@ -110,7 +114,7 @@ export default function MoneyCard({ profile, cycle, summary: s, holidayHours, ho
       </button>
       {onToday && (
         <button type="button" onClick={onToday} className="mt-2 h-[46px] w-full rounded-[14px] bg-brand-600 font-semibold text-white">
-          กลับไปรอบนี้
+          {backLabel}
         </button>
       )}
     </Card>

@@ -8,14 +8,14 @@ import { hasWage } from '../../domain/salary'
 import type { IncomeItem, OtEntry, Profile } from '../../domain/types'
 import { MASK, useHideAmounts } from '../../lib/useHideAmounts'
 
-type Props = { profile: Profile; items: IncomeItem[]; entries: OtEntry[]; cycle: PayCycle; today: ISODate }
+type Props = { profile: Profile; items: IncomeItem[]; entries: OtEntry[]; cycle: PayCycle; today: ISODate; word?: string }
 
 /** วันที่ลงล่วงหน้าไว้ในรอบนี้และรอบหน้า บอกแยกจากยอดเงินจริง เพราะยังไม่ได้ทำ */
-export default function PlannedNote({ profile, items, entries, cycle, today }: Props) {
+export default function PlannedNote({ profile, items, entries, cycle, today, word = 'รอบนี้' }: Props) {
   const next = profileCycleFor(profile, addDays(cycle.end, 1))
   const nextEntries = useEntriesQuery({ start: next.start, end: next.end }).data ?? []
   const rows = [
-    { word: 'รอบนี้', cycle, entries },
+    { word, cycle, entries },
     { word: 'รอบหน้า', cycle: next, entries: nextEntries },
   ].flatMap(({ word, cycle: c, entries: all }) => {
     const s = summarizeCycle(profile, items, all, c, today, true)
