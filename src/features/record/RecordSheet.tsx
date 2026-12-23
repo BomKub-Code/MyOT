@@ -304,17 +304,20 @@ function BigHours({ value, max, onChange }: HoursProps) {
         <button type="button" aria-label="ลด 30 นาที" disabled={value <= 0} onClick={() => onChange(move(value, -STEP, max))} className={btn}>
           <IconMinus size={28} />
         </button>
-        <button type="button" onClick={() => setTyping(true)} aria-label={`OT ${formatDuration(value)} แตะเพื่อพิมพ์`} className="rounded-2xl px-3 text-center">
-          <b key={value} className="animate-pop block text-[60px] leading-[1.1] font-bold">
-            {clock(value)}
-          </b>
-          <span className="text-[15px] text-ink-muted">ชั่วโมง · แตะตัวเลขเพื่อพิมพ์</span>
-        </button>
+        {typing ? (
+          <HoursTyping label="OT" size="big" value={value} max={max} onChange={onChange} onClose={() => setTyping(false)} />
+        ) : (
+          <button type="button" onClick={() => setTyping(true)} aria-label={`OT ${formatDuration(value)} แตะเพื่อพิมพ์`} className="rounded-2xl px-3 text-center">
+            <b key={value} className="animate-pop block text-[60px] leading-[1.1] font-bold">
+              {clock(value)}
+            </b>
+            <span className="text-[15px] text-ink-muted">ชั่วโมง · แตะตัวเลขเพื่อพิมพ์</span>
+          </button>
+        )}
         <button type="button" aria-label="เพิ่ม 30 นาที" disabled={value >= max} onClick={() => onChange(move(value, STEP, max))} className={btn}>
           <IconPlus size={28} />
         </button>
       </div>
-      {typing && <HoursTyping label="OT" value={value} max={max} onDone={(v) => (setTyping(false), v !== null && onChange(v))} />}
     </div>
   )
 }
@@ -330,19 +333,25 @@ function RowHours({ title, hint, rate, value, max, onChange }: HoursProps & { ti
           <span className="block text-sm text-ink-muted">{hint}</span>
           <span className="mt-1 inline-block rounded-full bg-brand-50 px-2.5 text-sm font-semibold">{RATE_INFO[rate].label}</span>
         </div>
-        <button type="button" aria-label={`ลด${title} 30 นาที`} disabled={value <= 0} onClick={() => onChange(move(value, -STEP, max))} className={btn}>
-          <IconMinus size={24} />
-        </button>
-        <button type="button" onClick={() => setTyping(true)} aria-label={`${title} ${formatDuration(value)} แตะเพื่อพิมพ์`} className="h-[54px] w-[62px] max-[360px]:w-12 rounded-xl text-center text-[28px] font-bold">
-          <span key={value} className="animate-pop inline-block">
-            {clock(value)}
-          </span>
-        </button>
-        <button type="button" aria-label={`เพิ่ม${title} 30 นาที`} disabled={value >= max} onClick={() => onChange(move(value, STEP, max))} className={btn}>
-          <IconPlus size={24} />
-        </button>
+        {typing ? (
+          // ระหว่างพิมพ์ ช่อง ชม.:นาที กับปุ่ม ✓ ใช้ที่ของปุ่ม −/+ (แถวนี้แคบ)
+          <HoursTyping label={title} size="row" value={value} max={max} onChange={onChange} onClose={() => setTyping(false)} />
+        ) : (
+          <>
+            <button type="button" aria-label={`ลด${title} 30 นาที`} disabled={value <= 0} onClick={() => onChange(move(value, -STEP, max))} className={btn}>
+              <IconMinus size={24} />
+            </button>
+            <button type="button" onClick={() => setTyping(true)} aria-label={`${title} ${formatDuration(value)} แตะเพื่อพิมพ์`} className="h-[54px] w-[62px] max-[360px]:w-12 rounded-xl text-center text-[28px] font-bold">
+              <span key={value} className="animate-pop inline-block">
+                {clock(value)}
+              </span>
+            </button>
+            <button type="button" aria-label={`เพิ่ม${title} 30 นาที`} disabled={value >= max} onClick={() => onChange(move(value, STEP, max))} className={btn}>
+              <IconPlus size={24} />
+            </button>
+          </>
+        )}
       </div>
-      {typing && <HoursTyping label={title} value={value} max={max} onDone={(v) => (setTyping(false), v !== null && onChange(v))} />}
     </div>
   )
 }
