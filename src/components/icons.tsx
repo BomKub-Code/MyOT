@@ -47,3 +47,6 @@ export const IconClose = ({ className, size = 20 }: P) => (
 export const IconUser = ({ className, size = 22 }: P) => (
   <svg {...base(size)} className={className}><circle cx="12" cy="8.5" r="4" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>
 )
+export const IconCheck = ({ className, size = 22 }: P) => (
+  <svg {...base(size)} className={className}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+)
