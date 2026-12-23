@@ -6,17 +6,18 @@ import { Card } from '../components/ui'
 import { useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
 import { addDays, isISODate, parts, todayISO, type ISODate } from '../domain/dates'
 import { kindOf } from '../domain/dayRecord'
+import { incomeHistory, recentCycles } from '../domain/incomeHistory'
 import { entryOtAmount, inRange, isPaydayOn, paydayFor, paydayText, profileCycleFor, summarizeCycle, totalHours, unpaidCycle, weeklyOt } from '../domain/pay'
 import { hasWage } from '../domain/salary'
 import CalendarView from '../features/calendar/CalendarView'
 import HomeHeader from '../features/home/HomeHeader'
 import HoursCard from '../features/home/HoursCard'
+import IncomeChart from '../features/home/IncomeChart'
 import MoneyCard from '../features/home/MoneyCard'
 import NewCycleCard from '../features/home/NewCycleCard'
 import PlannedNote from '../features/home/PlannedNote'
 import TodayCard from '../features/home/TodayCard'
 import { useLevelQuery } from '../features/level/useLevel'
-import WeeklyChart from '../features/summary/WeeklyChart'
 import { useIsDuo } from '../lib/useMediaQuery'
 
 /**
@@ -46,9 +47,15 @@ export default function HomePage() {
   const { data: items, error: itemsError } = useIncomeItemsQuery()
   const range = profile ? profileCycleFor(profile, anchor) : null
   const { data: entries, error: entriesError } = useEntriesQuery(range ? { start: range.start, end: range.end } : null)
+  // กราฟรายได้: 6 รอบล่าสุด (ดูรอบที่เก่ากว่านั้น = 6 รอบที่จบที่รอบนั้น)
+  const HISTORY = 6
+  const latest = profile ? recentCycles(profile, today, HISTORY, viewFrom) : null
+  const history = profile && latest && anchor < latest[0].start ? recentCycles(profile, anchor, HISTORY, viewFrom) : latest
+  const historyRange = history ? { start: history[0].start, end: history[history.length - 1].end } : null
+  const { data: historyEntries, error: historyError } = useEntriesQuery(historyRange)
 
-  if (levelError || itemsError || entriesError || nowError || unpaidError) return <LoadError />
-  if (!profile || !items || !entries || !level || !now || !nowEntries || (unpaid && !unpaidEntries)) return <PageSkeleton cards={[170, 260, 180]} />
+  if (levelError || itemsError || entriesError || nowError || unpaidError || historyError) return <LoadError />
+  if (!profile || !items || !entries || !level || !now || !nowEntries || !history || !historyEntries || (unpaid && !unpaidEntries)) return <PageSkeleton cards={[170, 260, 180]} />
 
   const cycle = profileCycleFor(profile, anchor)
   const isCurrent = cycle.start === now.start
@@ -78,8 +85,12 @@ export default function HomePage() {
   }
   const chart = (
     <Card className="rounded-[24px] px-5 py-[18px]">
-      <h2 className="mb-3 text-base font-semibold">OT แต่ละสัปดาห์</h2>
-      <WeeklyChart key={cycle.start} weeks={weeks} today={today} />
+      <IncomeChart
+        rows={incomeHistory(profile, items, historyEntries, history, today)}
+        selected={cycle.start}
+        daily={s.payType === 'daily'}
+        onPick={(start) => view(start === home.start ? null : start)}
+      />
     </Card>
   )
 
