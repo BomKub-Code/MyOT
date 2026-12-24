@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { IconChevronDown } from '../components/icons'
 import PageHead from '../components/PageHead'
 import { useProfileQuery } from '../data/queries'
-import { DAY_POINTS, MAX_LEVEL, OT_HOUR_POINTS, TITLES } from '../domain/level'
+import { CHECKIN_POINTS, DAY_POINTS, MAX_LEVEL, OT_HOUR_POINTS, TITLES } from '../domain/level'
 import { RANK_HOURS_PER_DAY } from '../domain/leaderboard'
 import type { PayType } from '../domain/types'
 
@@ -54,7 +54,8 @@ function faqs(payType: PayType): { q: string; a: string[] }[] {
     {
       q: 'Level คิดจากอะไร',
       a: [
-        `ลงวันทำงาน 1 วันได้ ${DAY_POINTS} แต้ม OT 1 ชม. ได้ ${OT_HOUR_POINTS} แต้ม วันลาและวันหยุดไม่ได้แต้มแต่ไม่ถูกหัก`,
+        `ลงวันทำงาน 1 วันได้ ${DAY_POINTS} แต้ม OT 1 ชม. ได้ ${OT_HOUR_POINTS} แต้ม วันลาและวันหยุดไม่ได้แต้มวันทำงานแต่ไม่ถูกหัก`,
+        `บันทึกของวันนี้ (มีหรือไม่มี OT ก็ได้) ได้แต้มเช็กอินอีก ${CHECKIN_POINTS} แต้ม วันละครั้ง ลบแล้วลงใหม่ไม่ได้ซ้ำ`,
         `มี ${MAX_LEVEL} Level ช่วงแรกเลื่อนเร็ว ช่วงหลังใช้แต้มมากขึ้น ฉายาเปลี่ยนทุก 10 Level`,
         TITLES.map((t) => `Lv.${t.from} ${t.name}`).join(' · '),
       ],

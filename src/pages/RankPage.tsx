@@ -197,7 +197,7 @@ function Ranking({ member }: { member: Membership }) {
       )}
 
       <p className="text-[15px] leading-relaxed text-ink-muted">
-        วันทำงาน 10 แต้ม · OT ชม. ละ 2 แต้ม นับไม่เกินวันละ {RANK_HOURS_PER_DAY} ชม.
+        วันทำงาน 10 แต้ม · เช็กอินวันละ 5 แต้ม · OT ชม. ละ 2 แต้ม นับไม่เกินวันละ {RANK_HOURS_PER_DAY} ชม.
         <br />
         เห็นกันแค่ผลรวม ไม่มีเงินเดือนหรือวันลา
       </p>

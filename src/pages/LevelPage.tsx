@@ -2,8 +2,9 @@ import { Link } from 'react-router'
 import LoadError from '../components/LoadError'
 import { PageSkeleton } from '../components/Skeleton'
 import { Card } from '../components/ui'
+import { RANK_HOURS_PER_DAY } from '../domain/leaderboard'
 import { formatDuration } from '../domain/pay'
-import { DAY_POINTS, OT_HOUR_POINTS, pointsFor, titleFor, TITLES, type Level } from '../domain/level'
+import { CHECKIN_POINTS, DAY_POINTS, OT_HOUR_POINTS, pointsFor, titleFor, TITLES, type Level } from '../domain/level'
 import { MyAvatar } from '../features/avatar/AvatarView'
 import LevelTabs from '../features/level/LevelTabs'
 import LevelRing from '../features/level/LevelRing'
@@ -73,12 +74,36 @@ function View({ level: l }: { level: Level }) {
           })}
         </ol>
       </Card>
-      <p className="text-[15px] leading-relaxed text-ink-muted">
-        ทำงาน 1 วัน = {DAY_POINTS} แต้ม · OT 1 ชม. = {OT_HOUR_POINTS} แต้ม
-        <br />
-        วันลาและวันหยุดไม่ได้แต้ม แต่ไม่ถูกหัก
-      </p>
+      <Card className="rounded-[24px] px-[18px] py-1">
+        <h2 className="pt-3 text-lg font-bold">ได้แต้มยังไง</h2>
+        <dl className="tabular-nums">
+          <Source name="เช็กอินวันนี้" hint="ตอบว่าวันนี้เป็นยังไง มีหรือไม่มี OT ได้เท่ากัน" points={`+${CHECKIN_POINTS}`} />
+          <Source name="วันทำงานที่บันทึก" hint="วันละครั้ง" points={`+${DAY_POINTS}`} />
+          <Source name="ชั่วโมง OT" hint={`อันดับนับไม่เกินวันละ ${RANK_HOURS_PER_DAY} ชม.`} points={`+${OT_HOUR_POINTS} / ชม.`} />
+        </dl>
+      </Card>
+      <Card className="rounded-[24px] px-[18px] py-4">
+        <h2 className="mb-1.5 font-bold">แต้มเช็กอิน</h2>
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-[15px] leading-relaxed text-ink-2">
+          <li>ได้เฉพาะบันทึกของวันนี้ วันละครั้ง</li>
+          <li>ลงย้อนหลังหรือล่วงหน้าไม่ได้แต้มนี้</li>
+          <li>แก้หรือลบบันทึกได้ แต้มคงอยู่และไม่ได้ซ้ำ</li>
+          <li>ไม่มีเน็ต: ส่งได้ช้าสุดถึงพรุ่งนี้</li>
+        </ul>
+      </Card>
     </>
+  )
+}
+
+function Source({ name, hint, points }: { name: string; hint: string; points: string }) {
+  return (
+    <div className="flex min-h-16 items-center gap-3 border-t border-divider py-1.5 first:border-t-0">
+      <dt className="min-w-0 flex-1">
+        <span className="block font-semibold">{name}</span>
+        <span className="block text-[13px] text-ink-muted">{hint}</span>
+      </dt>
+      <dd className="shrink-0 font-bold">{points}</dd>
+    </div>
   )
 }
 

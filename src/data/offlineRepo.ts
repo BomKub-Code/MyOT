@@ -13,6 +13,8 @@ type Cache = {
   pending: PendingOp[]
   avatarImage?: string | null // สำเนารูปที่อัปโหลด
   pendingVisits?: ISODate[] // วันที่เข้าแอปตอนไม่มีเน็ต ส่งพร้อมครั้งถัดไป
+  checkins?: ISODate[] // สำเนาวันที่เช็กอินแล้ว
+  pendingCheckins?: ISODate[] // เช็กอินที่ยังส่งไม่ได้
 }
 
 /** แจ้งหน้าจอเมื่อจำนวนรายการค้างเปลี่ยน */
@@ -67,6 +69,21 @@ export function createOfflineRepo(remote: Repo, userId: string, storage: Storage
       if (op.kind === 'save') c.entries[op.entry.workDate] = op.entry
       else delete c.entries[op.date]
     })
+
+  const sendCheckins = async () => {
+    for (const date of read().pendingCheckins ?? []) {
+      try {
+        await remote.checkIn(date)
+      } catch (e) {
+        if (isNetwork(e)) return // ยังไม่มีเน็ต ไว้ลองใหม่
+        throw e
+      }
+      update((c) => {
+        c.pendingCheckins = (c.pendingCheckins ?? []).filter((d) => d !== date)
+        c.checkins = [...new Set([...(c.checkins ?? []), date])]
+      })
+    }
+  }
 
   const repo: OfflineRepo = {
     async getProfile() {
@@ -210,6 +227,27 @@ export function createOfflineRepo(remote: Repo, userId: string, storage: Storage
       }
     },
 
+    async listCheckins() {
+      try {
+        const fresh = await remote.listCheckins()
+        update((c) => {
+          c.checkins = fresh
+        })
+      } catch (e) {
+        if (!isNetwork(e)) throw e
+      }
+      const c = read()
+      return [...new Set([...(c.checkins ?? []), ...(c.pendingCheckins ?? [])])]
+    },
+
+    // ไม่นับเป็นรายการค้างที่โชว์ผู้ใช้ (บันทึกของวันนั้นนับอยู่แล้ว)
+    async checkIn(date) {
+      update((c) => {
+        c.pendingCheckins = [...new Set([...(c.pendingCheckins ?? []), date])]
+      })
+      await sendCheckins()
+    },
+
     // อันดับเป็นข้อมูลรวมของหลายคน ไม่เก็บสำเนาที่นี่ (หน้าจอแสดงรายการล่าสุดที่เคยโหลดเอง)
     getMembership: () => remote.getMembership(),
     joinLeaderboard: (name) => remote.joinLeaderboard(name),
@@ -236,6 +274,7 @@ export function createOfflineRepo(remote: Repo, userId: string, storage: Storage
           c.pending = c.pending.filter((p) => p !== op && JSON.stringify(p) !== JSON.stringify(op))
         })
       }
+      await sendCheckins().catch(() => {}) // แต้มส่งไม่ผ่าน ไม่ให้กระทบการส่งบันทึก
       return read().pending.length
     },
 
