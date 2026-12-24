@@ -28,6 +28,11 @@ export type Deductions = {
 /** รายการหักที่ใช้ตั้งแต่วันเริ่มรอบ from */
 export type DeductionChange = Deductions & { from: string }
 
+/** เงินที่เข้าจริงของรอบหนึ่ง · lines = ตัวเลขในสลิปเฉพาะบรรทัดที่กรอก (OT เป็นชั่วโมง นอกนั้นเป็นบาท) */
+export type PayRecord = { total: number; lines?: Record<string, number> }
+/** เดือนของรอบ "YYYY-MM" → เงินที่เข้าจริง */
+export type ActualPay = Record<string, PayRecord>
+
 export type Profile = {
   startedOn?: string // วันที่เริ่มใช้แอป YYYY-MM-DD (อ่านจาก created_at ไม่มี = ไม่จำกัดวันย้อนหลัง)
   displayName?: string | null // ชื่อที่อยากให้เรียก (ไม่มี = ยังไม่ได้ตั้ง → ถามครั้งเดียว)
@@ -44,6 +49,7 @@ export type Profile = {
   cutoffOverrides?: CutoffOverrides // เดือนที่ตัดรอบไม่ตรงวันปกติ (ไม่มี = ไม่เคยเลื่อน)
   payday: number | null // null = จ่ายสิ้นเดือน
   paydayOverrides?: PaydayOverrides // เดือนที่เงินออกไม่ตรงวันปกติ (ไม่มี = ไม่เคยเลื่อน)
+  actualPay?: ActualPay // ยอดจากสลิปที่ผู้ใช้กรอกไว้เทียบ (ไม่มี = ไม่เคยกรอก)
 }
 
 export type IncomeItem = {

@@ -4,6 +4,7 @@ import LoadError from '../components/LoadError'
 import { PageSkeleton } from '../components/Skeleton'
 import { Card } from '../components/ui'
 import { useEntriesQuery, useHistoryLimit, useIncomeItemsQuery, useProfileQuery } from '../data/queries'
+import { isPaidOut } from '../domain/actualPay'
 import { addDays, isISODate, parts, todayISO, type ISODate } from '../domain/dates'
 import { kindOf } from '../domain/dayRecord'
 import { incomeHistory, recentCycles } from '../domain/incomeHistory'
@@ -15,6 +16,7 @@ import HoursCard from '../features/home/HoursCard'
 import IncomeChart from '../features/home/IncomeChart'
 import MoneyCard from '../features/home/MoneyCard'
 import NewCycleCard from '../features/home/NewCycleCard'
+import PayCheck from '../features/home/PayCheck'
 import PlannedNote from '../features/home/PlannedNote'
 import TodayCard from '../features/home/TodayCard'
 import { useLevelQuery } from '../features/level/useLevel'
@@ -77,6 +79,17 @@ export default function HomePage() {
     view(next === home.start ? null : next)
   }
 
+  // เทียบกับสลิป: หน้าแรกถามรอบล่าสุดที่เงินเข้าแล้ว · ดูรอบเก่าอยู่ = ถามของรอบนั้น
+  const paid = wage
+    ? (isHome ? [...history].reverse() : [cycle]).find((c) => isPaidOut(profile, c, paydayFor(c, profile), today))
+    : undefined
+  const paidEntries = isHome ? historyEntries : entries
+  const paidSummary = paid ? summarizeCycle(profile, items, paidEntries, paid, today) : null
+  const payCheck = (part: 'ask' | 'row') =>
+    paid && paidSummary && paidSummary.net > 0 ? (
+      <PayCheck key={`${part}-${paid.start}`} part={part} profile={profile} cycle={paid} summary={paidSummary} entries={paidEntries} />
+    ) : null
+
   const weeks = weeklyOt(cycle, entries, today)
   const nav = {
     onPrev: isFirst ? null : () => view(addDays(cycle.start, -1) === home.end ? null : addDays(cycle.start, -1)),
@@ -103,6 +116,7 @@ export default function HomePage() {
           {(isHome || isCurrent) && <PlannedNote profile={profile} items={items} entries={nowEntries} cycle={now} today={today} word={waiting ? 'รอบใหม่' : undefined} />}
           {wage ? (
             <>
+              {payCheck('ask')}
               <MoneyCard
                 key={isHome ? 'now' : 'past'}
                 profile={profile}
@@ -118,6 +132,7 @@ export default function HomePage() {
                 {...nav}
               />
               {waiting && isHome && <NewCycleCard cycle={now} summary={summarizeCycle(profile, items, nowEntries, now, today)} onOpen={() => view(now.start)} />}
+              {payCheck('row')}
               {chart}
             </>
           ) : (

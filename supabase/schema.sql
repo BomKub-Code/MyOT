@@ -22,6 +22,8 @@ create table public.profiles (
   payday      smallint check (payday between 1 and 30),     -- null = จ่ายสิ้นเดือน
   -- วันเงินออกที่เลื่อนเฉพาะบางเดือน เช่น {"2026-12": "2026-12-29"}
   payday_overrides jsonb not null default '{}'::jsonb check (jsonb_typeof(payday_overrides) = 'object'),
+  -- เงินที่เข้าจริงของแต่ละรอบ เช่น {"2026-12": {"total": 18500, "lines": {"hours15": 20}}}
+  actual_pay  jsonb not null default '{}'::jsonb check (jsonb_typeof(actual_pay) = 'object'),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
