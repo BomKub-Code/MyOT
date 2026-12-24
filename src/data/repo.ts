@@ -22,6 +22,10 @@ export interface Repo {
   saveAvatarImage(image: string | null): Promise<void>
   /** จำว่าเข้าแอปในวันเหล่านี้ (วันที่มีอยู่แล้วข้ามไป) · ผู้ดูแลใช้ดูภาพรวม แอปไม่ได้แสดง */
   recordVisits(dates: ISODate[]): Promise<void>
+  /** วันที่เช็กอินไว้ (ได้แต้มวันละครั้ง) */
+  listCheckins(): Promise<ISODate[]>
+  /** เช็กอินของวันนี้ · วันที่มีอยู่แล้วข้ามไป ไม่มีคำสั่งลบ */
+  checkIn(date: ISODate): Promise<void>
   /** อันดับ (ต้องต่อเน็ต) · null = ยังไม่เข้าร่วม */
   getMembership(): Promise<Membership | null>
   /** เข้าร่วม หรือเปลี่ยนชื่อที่แสดงถ้าเข้าร่วมอยู่แล้ว */

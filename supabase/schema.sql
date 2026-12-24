@@ -179,9 +179,33 @@ revoke all on public.leaderboard_members from anon, authenticated;
 grant select, delete on public.leaderboard_members to authenticated;
 grant insert (user_id, display_name), update (user_id, display_name) on public.leaderboard_members to authenticated; -- แก้ joined_on เองไม่ได้
 
+-- เช็กอินรายวัน: 1 แถวต่อ 1 คนต่อ 1 วัน ได้แต้มครั้งเดียว · ลบหรือแก้บันทึก OT แล้วแถวนี้ยังอยู่
+create table public.daily_checkins (
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  check_date  date not null,
+  primary key (user_id, check_date)
+);
+
+alter table public.daily_checkins enable row level security;
+
+create policy "read own checkins" on public.daily_checkins
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- เพิ่มได้เฉพาะ "วันนี้" ตามเวลาไทยของเซิร์ฟเวอร์ (เผื่อเมื่อวาน สำหรับส่งตามหลังเน็ตกลับมา) · แก้หรือลบไม่ได้
+create policy "add own checkins" on public.daily_checkins
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and check_date between (now() at time zone 'Asia/Bangkok')::date - 1 and (now() at time zone 'Asia/Bangkok')::date
+  );
+
+revoke all on public.daily_checkins from anon, authenticated;
+grant select, insert on public.daily_checkins to authenticated;
+
 -- อันดับของเดือน (p_month 1–12) หรือทั้งปี (p_month = null) · 50 อันดับแรก + แถวของตัวเอง
 -- ข้ามกฎ "เห็นเฉพาะของตัวเอง" เพื่อรวมแต้ม จึงต้องคืนเฉพาะผลรวม ห้ามเพิ่ม user_id เงิน วันลา หมายเหตุ หรือรายวัน
--- แต้ม: วันทำงานละ 10 + OT ชม. ละ 2 นับ OT ไม่เกินวันละ 4 ชม. (ตรงกับ src/domain/leaderboard.ts)
+-- แต้ม: วันทำงานละ 10 + OT ชม. ละ 2 นับ OT ไม่เกินวันละ 4 ชม. + เช็กอินวันละ 5 (ตรงกับ src/domain/leaderboard.ts)
 create or replace function public.get_leaderboard(p_year integer, p_month integer default null)
 returns table (
   place         integer,
@@ -223,19 +247,29 @@ begin
     where e.work_date <= today -- วันที่ลงล่วงหน้ายังไม่ได้แต้ม
       and (e.status = 'work' or (e.status = 'off' and e.hours_15 + e.hours_1 + e.hours_2 + e.hours_3 > 0))
   ),
-  totals as (
-    select d.user_id,
-           floor(count(*) * 10 + sum(d.hours) * 2 + 0.000001) as all_points -- แต้ม Level: นับทุกวัน ไม่จำกัด OT
+  scored as (
+    select d.user_id, d.work_date as on_date, d.joined_on, d.hours,
+           10 + d.hours * 2 as all_points, 10 + least(d.hours, 4) * 2 as rank_points
     from days d
-    group by d.user_id
+    union all
+    select c.user_id, c.check_date, m.joined_on, 0, 5, 5
+    from public.daily_checkins c
+    join public.leaderboard_members m on m.user_id = c.user_id
+    where c.check_date <= today
+  ),
+  totals as (
+    select s.user_id,
+           floor(sum(s.all_points) + 0.000001) as all_points -- แต้ม Level: นับทุกวัน ไม่จำกัด OT
+    from scored s
+    group by s.user_id
   ),
   period as (
-    select d.user_id,
-           floor(count(*) * 10 + sum(least(d.hours, 4)) * 2 + 0.000001)::integer as points,
-           round(sum(d.hours), 2) as ot_hours
-    from days d
-    where d.work_date between greatest(from_d, date_trunc('month', d.joined_on)::date) and to_d
-    group by d.user_id
+    select s.user_id,
+           floor(sum(s.rank_points) + 0.000001)::integer as points,
+           round(sum(s.hours), 2) as ot_hours
+    from scored s
+    where s.on_date between greatest(from_d, date_trunc('month', s.joined_on)::date) and to_d
+    group by s.user_id
   ),
   ranked as (
     select p.*, rank() over (order by p.points desc)::integer as place, (count(*) over ())::integer as players,
