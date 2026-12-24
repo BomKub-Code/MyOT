@@ -38,4 +38,17 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // แยกไลบรารีออกจากโค้ดแอป: ไลบรารีไม่ค่อยเปลี่ยน ตอนอัปเดตแอปจึงไม่ต้องโหลดใหม่
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 })
