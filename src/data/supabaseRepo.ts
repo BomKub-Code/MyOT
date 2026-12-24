@@ -105,6 +105,19 @@ export function createSupabaseRepo(db: Pick<Db, 'from' | 'rpc'>, userId: string)
       if (error) fail('บันทึกการเข้าแอป', error)
     },
 
+    async listCheckins() {
+      // ใหม่ก่อน: ถ้าเกินจำนวนแถวที่ระบบคืน วันนี้ยังอยู่ในผลเสมอ
+      const { data, error } = await db.from('daily_checkins').select('check_date').eq('user_id', userId).order('check_date', { ascending: false })
+      if (error) fail('โหลดเช็กอิน', error)
+      return ((data ?? []) as { check_date: string }[]).map((r) => r.check_date)
+    },
+
+    async checkIn(date) {
+      const { error } = await db.from('daily_checkins').upsert({ user_id: userId, check_date: date }, { onConflict: 'user_id,check_date', ignoreDuplicates: true })
+      // ฐานข้อมูลรับเฉพาะวันนี้/เมื่อวาน · ส่งช้ากว่านั้นหรือนาฬิกาเครื่องผิด = ไม่ได้แต้ม ไม่ต้องลองซ้ำ
+      if (error && (error as { code?: string }).code !== '42501') fail('เช็กอิน', error)
+    },
+
     async getMembership() {
       const { data, error } = await db.from('leaderboard_members').select('display_name, joined_on').eq('user_id', userId).maybeSingle()
       if (error) fail('โหลดสถานะอันดับ', error)

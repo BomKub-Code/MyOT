@@ -4,6 +4,8 @@ import type { OtEntry } from './types'
 /** วันทำงานเป็นแต้มหลัก OT เป็นแต้มเสริม (คน OT น้อยก็เลื่อนระดับได้) */
 export const DAY_POINTS = 10
 export const OT_HOUR_POINTS = 2
+/** ตอบว่าวันนี้เป็นยังไง (มีหรือไม่มี OT ได้เท่ากัน) วันละครั้ง */
+export const CHECKIN_POINTS = 5
 
 export const MAX_LEVEL = 100
 
@@ -50,10 +52,10 @@ export type Level = {
  * นับจากวันที่ลงไว้จริงเท่านั้น: วันที่แอปนับค่าแรงให้เองของคนรายวันไม่ได้แต้ม (ไม่งั้นรายเดือนเสียเปรียบ)
  * วันลาและวันหยุดที่ไม่ได้ไปทำงาน ไม่ได้แต้มแต่ไม่ถูกหัก
  */
-export function levelOf(entries: OtEntry[]): Level {
+export function levelOf(entries: OtEntry[], checkins = 0): Level {
   const worked = entries.filter(isWorkedDay)
   const otHours = worked.reduce((sum, e) => sum + e.hours1 + e.hours15 + hours2Of(e) + e.hours3, 0)
-  const points = Math.floor(worked.length * DAY_POINTS + otHours * OT_HOUR_POINTS + 1e-6)
+  const points = Math.floor(worked.length * DAY_POINTS + otHours * OT_HOUR_POINTS + checkins * CHECKIN_POINTS + 1e-6)
   let level = 1
   while (level < MAX_LEVEL && points >= pointsFor(level + 1)) level++
   const from = pointsFor(level)

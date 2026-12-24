@@ -6,7 +6,7 @@ import { totalHours } from '../domain/pay'
 import type { IncomeItem, OtEntry, Profile } from '../domain/types'
 import type { Repo } from './repo'
 
-type Store = { profile: Profile | null; items: IncomeItem[]; entries: Record<string, OtEntry>; visits?: string[]; avatarImage?: string | null; member?: Membership | null }
+type Store = { profile: Profile | null; items: IncomeItem[]; entries: Record<string, OtEntry>; visits?: string[]; checkins?: string[]; avatarImage?: string | null; member?: Membership | null }
 
 /** เก็บข้อมูลใน localStorage ของเบราว์เซอร์ ใช้ในโหมดทดลอง */
 export function createLocalRepo(userId: string): Repo {
@@ -76,6 +76,14 @@ export function createLocalRepo(userId: string): Repo {
         s.visits = [...new Set([...(s.visits ?? []), ...dates])].sort()
       })
     },
+    async listCheckins() {
+      return read().checkins ?? []
+    },
+    async checkIn(date) {
+      update((s) => {
+        s.checkins = [...new Set([...(s.checkins ?? []), date])].sort()
+      })
+    },
     async getMembership() {
       return read().member ?? null
     },
@@ -93,16 +101,16 @@ export function createLocalRepo(userId: string): Repo {
     },
     // โหมดทดลองมีคนเดียว: อันดับจึงมีแค่ตัวเอง (ของจริงรวมในฐานข้อมูล)
     async getRanking(period) {
-      const { member, entries, profile } = read()
+      const { member, entries, profile, checkins = [] } = read()
       const all = Object.values(entries).filter((e) => e.workDate <= todayISO())
       const mine = member ? all.filter((e) => visibleIn(e.workDate, period, member.joinedOn)) : []
-      const points = rankPoints(mine)
+      const points = rankPoints(mine, member ? checkins.filter((d) => d <= todayISO() && visibleIn(d, period, member.joinedOn)).length : 0)
       if (!member || points === 0) return { players: 0, rows: [] }
       const avatar = parseAvatar(profile?.avatar)
       return {
         players: 1,
         rows: [{
-          place: 1, name: member.displayName, avatar: { ...avatar, kind: avatar.kind === 'face' ? 'face' : 'letter' }, level: levelOf(all).level,
+          place: 1, name: member.displayName, avatar: { ...avatar, kind: avatar.kind === 'face' ? 'face' : 'letter' }, level: levelOf(all, checkins.length).level,
           points, otHours: mine.reduce((h, e) => h + totalHours(e), 0), isMe: true,
         }],
       }

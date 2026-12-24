@@ -38,6 +38,7 @@ const keys = {
   member: (uid: string) => `${uid}|member`,
   rank: (uid: string, p: RankPeriod) => `${uid}|rank|${p.year}-${p.month ?? 'all'}`,
   items: (uid: string) => `${uid}|items`,
+  checkins: (uid: string) => `${uid}|checkins`,
   entry: (uid: string, date: ISODate) => `${uid}|entry|${date}`,
   entries: (uid: string, start: ISODate, end: ISODate) => `${uid}|entries|${start}|${end}`,
 }
@@ -72,6 +73,23 @@ export function useIncomeItemsQuery() {
 export function useEntryQuery(date: ISODate) {
   const repo = useRepo()
   return useQuery<OtEntry | null>(keys.entry(useUid(), date), () => repo.getEntry(date))
+}
+export function useCheckinsQuery() {
+  const repo = useRepo()
+  return useQuery<ISODate[]>(keys.checkins(useUid()), () => repo.listCheckins())
+}
+/** บันทึกของวันนี้ = เช็กอิน · ส่งไม่สำเร็จไม่ทำให้การบันทึกล้ม */
+async function checkInIfToday(repo: Repo, uid: string, dates: ISODate[]) {
+  const today = todayISO()
+  if (!dates.includes(today)) return
+  try {
+    await repo.checkIn(today)
+  } catch {
+    return
+  }
+  const now = queryCache.get<ISODate[]>(keys.checkins(uid))
+  if (now && !now.includes(today)) queryCache.set(keys.checkins(uid), [...now, today])
+  queryCache.revalidate(`${uid}|rank|`)
 }
 /** range = null ระหว่างยังไม่รู้ช่วงวันที่ (เช่น ต้องรอวันตัดรอบจากโปรไฟล์) */
 export function useEntriesQuery(range: { start: ISODate; end: ISODate } | null) {
@@ -123,6 +141,7 @@ export function useDataActions() {
     saveEntry: useCallback(
       async (e: OtEntry) => {
         await repo.saveEntry(e)
+        await checkInIfToday(repo, uid, [e.workDate])
         queryCache.set(keys.entry(uid, e.workDate), e)
         queryCache.revalidate(`${uid}|entries|`)
         queryCache.revalidate(`${uid}|rank|`)
@@ -156,6 +175,7 @@ export function useDataActions() {
           queryCache.revalidate(`${uid}|rank|`)
         }
         await write(sorted.map((d) => make(d, before.get(d)?.note ?? '')), [])
+        await checkInIfToday(repo, uid, sorted)
         return () => write(old, sorted.filter((d) => !before.has(d)))
       },
       [repo, uid],

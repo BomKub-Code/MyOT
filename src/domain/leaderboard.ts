@@ -1,6 +1,6 @@
 import type { Avatar } from './avatar'
 import { parts, type ISODate } from './dates'
-import { DAY_POINTS, OT_HOUR_POINTS } from './level'
+import { CHECKIN_POINTS, DAY_POINTS, OT_HOUR_POINTS } from './level'
 import { isWorkedDay, totalHours } from './pay'
 import type { OtEntry } from './types'
 
@@ -22,10 +22,10 @@ export type Ranking = { players: number; rows: RankRow[] }
 export type Membership = { displayName: string; joinedOn: ISODate }
 
 /** แต้มอันดับของช่วงหนึ่ง · ของจริงคิดในฐานข้อมูล (get_leaderboard) สูตรต้องตรงกัน */
-export function rankPoints(entries: OtEntry[]): number {
+export function rankPoints(entries: OtEntry[], checkins = 0): number {
   const worked = entries.filter(isWorkedDay)
   const hours = worked.reduce((sum, e) => sum + Math.min(RANK_HOURS_PER_DAY, totalHours(e)), 0)
-  return Math.floor(worked.length * DAY_POINTS + hours * OT_HOUR_POINTS + 1e-6)
+  return Math.floor(worked.length * DAY_POINTS + hours * OT_HOUR_POINTS + checkins * CHECKIN_POINTS + 1e-6)
 }
 
 /** วันในช่วงนี้ที่เปิดเผยได้: ตั้งแต่ต้นเดือนที่เข้าร่วม */
