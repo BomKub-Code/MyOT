@@ -29,6 +29,9 @@ export const IconMinus = ({ className, size = 20 }: P) => (
 export const IconPlus = ({ className, size = 20 }: P) => (
   <svg {...base(size)} className={className}><path d="M5 12h14" /><path d="M12 5v14" /></svg>
 )
+export const IconWallet = ({ className, size = 20 }: P) => (
+  <svg {...base(size)} strokeWidth={2} className={className}><path d="M4 7h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h12" /><path d="M16 13h.01" /></svg>
+)
 export const IconEye = ({ className, size = 22 }: P) => (
   <svg {...base(size)} className={className}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
 )
