@@ -109,7 +109,7 @@ export default function IncomeChart({ rows, selected, daily, onPick }: Props) {
               <span className="w-[84px] text-right font-bold">{money(d.amount)}</span>
             </div>
             <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-paper">
-              <div className={`h-full rounded-full ${d.color}`} style={{ width: hidden ? 0 : `${pct(d.amount)}%` }} />
+              <div className={`h-full rounded-full ${d.color}`} style={{ width: `${pct(d.amount)}%` }} />
             </div>
             {d.note && <span className="text-[13px] text-ink-muted">{d.note}</span>}
           </div>
