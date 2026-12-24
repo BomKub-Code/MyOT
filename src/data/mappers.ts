@@ -3,7 +3,7 @@ import { parseDeductions } from '../domain/deductions'
 import { parseGender } from '../domain/person'
 import { todayISO } from '../domain/dates'
 import type { Membership, Ranking } from '../domain/leaderboard'
-import type { DayStatus, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from '../domain/types'
+import type { ActualPay, DayStatus, IncomeItem, OtEntry, PayType, Profile, WorkWeek } from '../domain/types'
 
 // แปลงระหว่างแถวในฐานข้อมูล (snake_case, ตาม supabase/schema.sql) กับชนิดข้อมูลในแอป
 
@@ -24,6 +24,7 @@ export type ProfileRow = {
   cutoff_day: number | null
   payday: number | null
   payday_overrides?: Record<string, string> | null
+  actual_pay?: ActualPay | null
 }
 export type IncomeItemRow = {
   id: string
@@ -64,6 +65,7 @@ export const profileFromRow = (r: ProfileRow): Profile => ({
   cutoffOverrides: r.cutoff_overrides ?? {},
   payday: r.payday,
   ...(r.payday_overrides ? { paydayOverrides: r.payday_overrides } : {}),
+  ...(r.actual_pay && Object.keys(r.actual_pay).length > 0 ? { actualPay: r.actual_pay } : {}),
 })
 export const profileToRow = (userId: string, p: Profile) => ({
   user_id: userId,
@@ -81,6 +83,7 @@ export const profileToRow = (userId: string, p: Profile) => ({
   cutoff_overrides: p.cutoffOverrides ?? {},
   payday: p.payday,
   ...(p.paydayOverrides ? { payday_overrides: p.paydayOverrides } : {}), // ไม่มีช่องนี้ = ไม่แตะของเดิมในระบบ
+  ...(p.actualPay ? { actual_pay: p.actualPay } : {}),
   updated_at: new Date().toISOString(),
 })
 
