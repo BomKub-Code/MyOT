@@ -311,7 +311,7 @@ function BigHours({ value, max, onChange }: HoursProps) {
             <b key={value} className="animate-pop block text-[60px] leading-[1.1] font-bold">
               {clock(value)}
             </b>
-            <span className="text-[15px] text-ink-muted">ชั่วโมง · แตะตัวเลขเพื่อพิมพ์</span>
+            <span className="text-[15px] text-ink-muted">ชั่วโมง · แตะเลขเพื่อใส่นาที</span>
           </button>
         )}
         <button type="button" aria-label="เพิ่ม 30 นาที" disabled={value >= max} onClick={() => onChange(move(value, STEP, max))} className={btn}>
