@@ -301,7 +301,7 @@ function RecordForm({ date, isToday, today, profile, entry }: FormProps) {
         <section className="animate-rise-in flex flex-col gap-2" aria-labelledby="hours-title">
           <div ref={hoursRef} className="flex flex-col gap-2">
             <h2 id="hours-title" className="text-[15px] font-semibold text-ink-soft">
-              {isDaily && mode === 'holiday' ? 'ชั่วโมงทำงานแยกตามเรท' : 'ชั่วโมง OT แยกตามเรท'} <span className="font-normal text-ink-muted">· แตะตัวเลขเพื่อพิมพ์</span>
+              {isDaily && mode === 'holiday' ? 'ชั่วโมงทำงานแยกตามเรท' : 'ชั่วโมง OT แยกตามเรท'} <span className="font-normal text-ink-muted">· แตะเลขเพื่อใส่นาที</span>
             </h2>
             <Card className="rounded-[20px] px-4 py-1">
               {/* เรทตามแบบการจ่าย (รายเดือน 1/1.5/3, รายวัน 1.5/2/3) เรียงจากต่ำไปสูง */}
